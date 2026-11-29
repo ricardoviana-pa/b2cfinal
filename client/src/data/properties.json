@@ -10012,6 +10012,41 @@
     "reviews": [
       {
         "rating": 4,
+        "text": "Bien",
+        "guestDisplayName": "Elodie",
+        "guestName": "Elodie",
+        "guestPhoto": null,
+        "guestLocation": null,
+        "date": "2026-11-29T15:22:25.034Z",
+        "categories": [
+          {
+            "name": "cleanliness",
+            "score": 4
+          },
+          {
+            "name": "accuracy",
+            "score": 5
+          },
+          {
+            "name": "checkin",
+            "score": 5
+          },
+          {
+            "name": "communication",
+            "score": 5
+          },
+          {
+            "name": "location",
+            "score": 5
+          },
+          {
+            "name": "value",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "rating": 4,
         "text": "Overall had a really enjoyable stay here! Please take note of the reviews regarding the noise from the upstairs flat which I assume is also a short term rental.  We were woken up a few times with people coming in and what felt like throwing things around the apartment in the middle of the night.  There was also nearby construction works during the day with a jackhammer - the hosts were good in attempting to place us elsewhere but only had availability 10km out of the city centre which didn't sui",
         "guestDisplayName": "Ashleigh",
         "guestName": "Ashleigh",
@@ -10896,8 +10931,8 @@
         "categories": []
       }
     ],
-    "averageRating": 4.42,
-    "reviewCount": 26,
+    "averageRating": 4.41,
+    "reviewCount": 27,
     "lastModified": "2026-11-24",
     "contentHash": "459c76a94a46395d26cc3eba6b540a614e43cc4c"
   },
