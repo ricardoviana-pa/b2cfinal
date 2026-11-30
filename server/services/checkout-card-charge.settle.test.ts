@@ -8,6 +8,25 @@
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+// A lógica de negócio testa-se contra o Guesty simulado pelos endereços
+// antigos: o módulo dos endpoints novos responde aqui pelo caminho legado.
+// Os endpoints novos têm testes próprios em guesty-reservation-v3.test.ts.
+vi.mock("./guesty-reservation-v3", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./guesty-reservation-v3")>();
+  const { guestyClient } = await import("../lib/guesty");
+  return {
+    ...actual,
+    ...actual.legacyEndpoints,
+    // O Guesty simulado abaixo distingue a leitura do dinheiro pelo filtro
+    // "money status" que o código antigo mandava.
+    readReservation: (id: string, o: { money?: boolean } = {}) =>
+      o.money
+        ? guestyClient.request("GET", `/v1/reservations/${id}`, { query: { fields: "money status" } })
+        : actual.legacyEndpoints.readReservation(id),
+  };
+});
+
+
 type Payment = { _id: string; amount: number; status: string; note: string };
 const guesty = {
   folioTotal: 0,
@@ -322,7 +341,9 @@ describe("settleCardCharge — idempotência do registo no Guesty", () => {
     expect(pi.metadata).toMatchObject({ feeAdjusted: "1", priceGap: "242.10" });
     expect(guesty.notes).toContain("NAO e divida do hospede");
     expect(guesty.notes).toContain("Acerto automatico nao entrou: acertar em Guest folio > Adjust line item > Accommodation fare, menos 242.10 EUR");
-    expect(mail.sent).toHaveLength(1);
+    // O email sai em segundo plano: espera-se por ele em vez de 20 ms fixos
+    // (com a suite inteira a correr chegava tarde e caía no teste seguinte).
+    await vi.waitFor(() => expect(mail.sent).toHaveLength(1));
     const text = mail.sent[0].lines.join("\n");
     expect(mail.sent[0].subject).toContain("ACERTAR TARIFA NO GUESTY");
     expect(text).toContain("o Guesty recusou o acerto pela API");
@@ -339,7 +360,7 @@ describe("settleCardCharge — idempotência do registo no Guesty", () => {
 
     expect(guesty.priceAdjustments).toEqual([]);
     expect(pi.metadata.priceGap).toBe("2524.07");
-    expect(mail.sent).toHaveLength(1);
+    await vi.waitFor(() => expect(mail.sent).toHaveLength(1));
     expect(mail.sent[0].lines.join("\n")).toContain("mais de 35% do folio");
   });
 
