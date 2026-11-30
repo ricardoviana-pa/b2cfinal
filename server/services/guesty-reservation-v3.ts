@@ -49,9 +49,24 @@ function errText(err: unknown): string {
 /** Não é resposta do Guesty ao pedido (rede, 5xx sem repetição, timeout):
  *  um POST pode ter ficado gravado, por isso não se repete noutro endpoint. */
 function mayHaveWritten(err: unknown): boolean {
+  if (saysNothingWasCreated(err)) return false;
   if (isAmbiguousGuestyFailure(err)) return true;
   if (!(err instanceof GuestyClientError)) return true;
   return err.status >= 500 || err.status === 408;
+}
+
+/**
+ * O Guesty respondeu e disse que nada ficou criado. Visto em produção a 30 nov
+ * 2026: POST /payments/record responde 503 PAYMENT_RESERVATION_NOT_READY com
+ * `data.paymentCreated: false` ("no payment was created"). É um 5xx mas não é
+ * ambíguo, por isso pode ir pelo endpoint antigo sem risco de registo duplo.
+ */
+function saysNothingWasCreated(err: unknown): boolean {
+  if (!(err instanceof GuestyClientError)) return false;
+  const d: any = err.details;
+  const body: any = d && typeof d === "object" && "response" in d ? d.response : d;
+  const e = body?.error;
+  return e?.data?.paymentCreated === false || e?.code === "PAYMENT_RESERVATION_NOT_READY";
 }
 
 /** A reserva tal como o GET /v3 a devolve, ou null se não veio. */
@@ -131,9 +146,12 @@ export async function readReservation(
       fetchReservationV3Raw(reservationId),
       opts.money ? fetchReservationPaymentsV3(reservationId) : Promise.resolve(undefined),
     ]);
-    if (v3) return legacyShapeFromV3(v3, payments);
+    if (v3 && v3.notes && typeof v3.notes === "object") return legacyShapeFromV3(v3, payments);
+    // Sem o objeto `notes` a reserva não serve: quem acrescenta à nota lia
+    // "vazia" e gravava por cima. Na produção vem sempre (nov 2026); se um dia
+    // faltar, conta como leitura falhada.
     failure = new GuestyClientError({
-      message: "Reservation not found in reservations-v3",
+      message: v3 ? "reservations-v3 sem notes" : "Reservation not found in reservations-v3",
       status: 404,
       method: "GET",
       endpoint: "/v1/reservations-v3",
@@ -176,7 +194,7 @@ export async function recordReservationPayment(input: {
     return;
   } catch (err) {
     if (mayHaveWritten(err) || !legacyReservationsAvailable()) throw err;
-    console.warn(`[Guesty v3] POST /payments/record recusado em ${input.reservationId} (${errText(err)}) — a registar pelo endpoint legado`);
+    console.error(`[Guesty v3] POST /payments/record recusado em ${input.reservationId} (${errText(err)}) — a registar pelo endpoint legado`);
   }
   await legacyEndpoints.recordReservationPayment(input);
 }
@@ -193,11 +211,11 @@ export async function writeReservationOtherNote(
   currentNotes: unknown,
   other: string,
 ): Promise<void> {
-  const notes: Record<string, string> = {};
+  const notes: Record<string, unknown> = {};
   if (currentNotes && typeof currentNotes === "object") {
-    for (const key of ["cleaning", "guest", "specialRequests", "keyCode"]) {
-      const v = (currentNotes as any)[key];
-      if (typeof v === "string" && v) notes[key] = v;
+    for (const [key, v] of Object.entries(currentNotes as Record<string, unknown>)) {
+      if (key === "other" || v == null || v === "") continue;
+      notes[key] = v;
     }
   }
   notes.other = other;
@@ -208,7 +226,7 @@ export async function writeReservationOtherNote(
     return;
   } catch (err) {
     if (mayHaveWritten(err) || !legacyReservationsAvailable()) throw err;
-    console.warn(`[Guesty v3] PUT notes recusado em ${reservationId} (${errText(err)}) — a gravar pelo endpoint legado`);
+    console.error(`[Guesty v3] PUT notes recusado em ${reservationId} (${errText(err)}) — a gravar pelo endpoint legado`);
   }
   await legacyEndpoints.writeReservationOtherNote(reservationId, currentNotes, other);
 }
@@ -220,7 +238,7 @@ export async function writeReservationOtherNote(
  *
  * O antigo levava `skipSetupIntent`, que a referência nova não documenta;
  * não se manda, para não arriscar um 400 por campo desconhecido. Se o novo
- * recusar (4xx) e o antigo ainda existir, vai pelo antigo como antes.
+ * falhar e o antigo ainda existir, vai pelo antigo como antes.
  */
 export async function createGuestPaymentMethod(input: {
   guestId: string;
@@ -246,8 +264,11 @@ export async function createGuestPaymentMethod(input: {
       }
       return;
     } catch (err) {
-      if (mayHaveWritten(err) || !legacyReservationsAvailable()) throw err;
-      console.warn(`[Guesty v3] POST /payment-methods recusado em ${input.reservationId} (${errText(err)}) — a usar o endpoint legado`);
+      // Aqui cai no antigo mesmo depois de um 5xx: o Guesty responde 500 a
+      // erros de dados ("Guest not found", visto a 30 nov 2026) e, no pior
+      // caso, o mesmo cartão fica duas vezes na carteira. Não mexe em dinheiro.
+      if (!legacyReservationsAvailable()) throw err;
+      console.error(`[Guesty v3] POST /payment-methods recusado em ${input.reservationId} (${errText(err)}) — a usar o endpoint legado`);
     }
   } else if (!legacyReservationsAvailable()) {
     throw new Error(`sem confirmationCode para ${input.reservationId}: o Guesty exige-o para ligar o cartao`);

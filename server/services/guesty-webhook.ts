@@ -29,8 +29,9 @@ export function parseGuestyWebhook(payload: any): GuestyWebhookEvent {
   if (/^reservation\.new$/i.test(eventType)) eventType = "reservation.created";
   eventType = eventType.replace(/^Reservation\./, "reservation.");
 
-  const data = payload?.data ?? {};
-  const reservation = data?.reservation || data || payload;
+  // Como o código antigo: sem `data`, a reserva é o próprio corpo.
+  const data = payload?.data;
+  const reservation = data?.reservation || payload?.reservation || data || payload;
   const stays: any[] = Array.isArray(reservation?.stay) ? reservation.stay : [];
   const listingId =
     str(reservation?.listingId) ||

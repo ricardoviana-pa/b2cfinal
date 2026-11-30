@@ -124,6 +124,13 @@ describe("readReservation (reservations-v3 + /payments)", () => {
     expect(request).toHaveBeenLastCalledWith("GET", `/v1/reservations/${RES}`);
   });
 
+  it("v3 sem o objeto notes conta como falha (não se grava por cima de uma nota que não se leu)", async () => {
+    request.mockResolvedValueOnce([v3({ notes: undefined })]).mockResolvedValueOnce({ _id: RES, notes: { other: "x" } });
+    const r = await readReservation(RES);
+    expect(request.mock.calls[1][1]).toBe(`/v1/reservations/${RES}`);
+    expect(r.notes.other).toBe("x");
+  });
+
   it("depois de 1 mar 2027 não há recurso: a falha sobe", async () => {
     vi.setSystemTime(new Date("2027-03-01T00:00:01Z"));
     request.mockRejectedValueOnce(refused(500));
@@ -164,6 +171,30 @@ describe("recordReservationPayment (POST /v1/payments/record)", () => {
     await expect(recordReservationPayment(input)).rejects.toThrow();
     expect(request).toHaveBeenCalledTimes(1);
   });
+
+  it("503 'reserva ainda não pronta' com paymentCreated:false (visto em produção): vai pelo antigo", async () => {
+    const notReady = new GuestyClientError({
+      message: "Guesty request failed (503, outcome unknown: not retried)",
+      status: 503,
+      method: "POST",
+      endpoint: "/v1/payments/record",
+      details: {
+        outcome: "unknown",
+        response: {
+          error: {
+            message: "Reservation is not ready for payments yet, no payment was created. Please retry later.",
+            code: "PAYMENT_RESERVATION_NOT_READY",
+            status: 503,
+            data: { paymentCreated: false },
+          },
+        },
+      },
+    });
+    request.mockRejectedValueOnce(notReady).mockResolvedValueOnce({});
+    await recordReservationPayment(input);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request.mock.calls[1][1]).toBe(`/v1/reservations/${RES}/payments`);
+  });
 });
 
 describe("writeReservationOtherNote (PUT /v1/reservations-v3/{id}/notes)", () => {
@@ -172,6 +203,14 @@ describe("writeReservationOtherNote (PUT /v1/reservations-v3/{id}/notes)", () =>
     await writeReservationOtherNote(RES, v3().notes, "nota antiga\n\nnota nova");
     expect(request).toHaveBeenCalledWith("PUT", `/v1/reservations-v3/${RES}/notes`, {
       body: { notes: { keyCode: "1234", other: "nota antiga\n\nnota nova" } },
+    });
+  });
+
+  it("reenvia também campos de notes que não conhece (nada se perde se o PUT substituir tudo)", async () => {
+    request.mockResolvedValueOnce({});
+    await writeReservationOtherNote(RES, { other: "a", keyCode: null, internal: "y", cleaning: "" }, "b");
+    expect(request).toHaveBeenCalledWith("PUT", `/v1/reservations-v3/${RES}/notes`, {
+      body: { notes: { internal: "y", other: "b" } },
     });
   });
 
@@ -199,6 +238,20 @@ describe("createGuestPaymentMethod (POST /v1/payment-methods)", () => {
     expect(request).toHaveBeenLastCalledWith("POST", "/v1/guests/guest-1/payment-methods", {
       body: { stripeCardToken: "pm_1", paymentProviderId: "prov-1", reservationId: RES, reuse: true, skipSetupIntent: true },
     });
+  });
+
+  it("500 do Guesty ('Guest not found', visto em produção): também vai pelo antigo", async () => {
+    request.mockRejectedValueOnce(refused(500)).mockResolvedValueOnce({});
+    await createGuestPaymentMethod(input);
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request.mock.calls[1][1]).toBe("/v1/guests/guest-1/payment-methods");
+  });
+
+  it("depois de 1 mar 2027 a falha sobe", async () => {
+    vi.setSystemTime(new Date("2027-03-02T10:00:00Z"));
+    request.mockRejectedValueOnce(refused(500));
+    await expect(createGuestPaymentMethod(input)).rejects.toThrow();
+    expect(request).toHaveBeenCalledTimes(1);
   });
 
   it("sem código de confirmação usa o antigo enquanto existe", async () => {
@@ -257,6 +310,11 @@ describe("parseGuestyWebhook", () => {
     expect(
       parseGuestyWebhook({ event: "reservation.new", data: { reservation: { _id: RES, listingId: "listing-1", status: "Confirmed" } } }),
     ).toMatchObject({ eventType: "reservation.created", reservationId: RES, listingId: "listing-1", guestyStatus: "confirmed" });
+  });
+
+  it("corpo sem data: a reserva é o próprio corpo, como antes", () => {
+    const e = parseGuestyWebhook({ event: "reservation.updated", _id: RES, listingId: "l-9", status: "Canceled" });
+    expect(e).toMatchObject({ reservationId: RES, listingId: "l-9", guestyStatus: "canceled" });
   });
 
   it("antigo updated mantém o nome", () => {
