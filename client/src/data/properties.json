@@ -2212,7 +2212,7 @@
     "maxGuests": 14,
     "priceFrom": 550,
     "pricePerNight": 550,
-    "cleaningFee": 459,
+    "cleaningFee": 321,
     "minNights": 2,
     "currency": "EUR",
     "images": [
@@ -3389,7 +3389,7 @@
     "maxGuests": 6,
     "priceFrom": 160,
     "pricePerNight": 160,
-    "cleaningFee": 184,
+    "cleaningFee": 125,
     "minNights": 2,
     "currency": "EUR",
     "images": [
@@ -11654,7 +11654,7 @@
     "maxGuests": 16,
     "priceFrom": 550,
     "pricePerNight": 550,
-    "cleaningFee": 439,
+    "cleaningFee": 309,
     "minNights": 2,
     "currency": "EUR",
     "images": [
@@ -13380,7 +13380,7 @@
     "maxGuests": 12,
     "priceFrom": 400,
     "pricePerNight": 400,
-    "cleaningFee": 398,
+    "cleaningFee": 294,
     "minNights": 2,
     "currency": "EUR",
     "images": [
@@ -15568,7 +15568,7 @@
     "maxGuests": 4,
     "priceFrom": 90,
     "pricePerNight": 90,
-    "cleaningFee": 145,
+    "cleaningFee": 98,
     "minNights": 2,
     "currency": "EUR",
     "images": [
@@ -16481,7 +16481,7 @@
     "maxGuests": 12,
     "priceFrom": 300,
     "pricePerNight": 300,
-    "cleaningFee": 430,
+    "cleaningFee": 309,
     "minNights": 2,
     "currency": "EUR",
     "images": [
@@ -18794,7 +18794,7 @@
     "maxGuests": 14,
     "priceFrom": 350,
     "pricePerNight": 350,
-    "cleaningFee": 480,
+    "cleaningFee": 350,
     "minNights": 2,
     "currency": "EUR",
     "images": [
@@ -22880,7 +22880,7 @@
     "maxGuests": 12,
     "priceFrom": 350,
     "pricePerNight": 350,
-    "cleaningFee": 493,
+    "cleaningFee": 353,
     "minNights": 2,
     "currency": "EUR",
     "images": [
@@ -24028,7 +24028,7 @@
     "maxGuests": 14,
     "priceFrom": 450,
     "pricePerNight": 450,
-    "cleaningFee": 362,
+    "cleaningFee": 249,
     "minNights": 2,
     "currency": "EUR",
     "images": [
@@ -29747,7 +29747,7 @@
     "maxGuests": 6,
     "priceFrom": 180,
     "pricePerNight": 180,
-    "cleaningFee": 140,
+    "cleaningFee": 97,
     "minNights": 2,
     "currency": "EUR",
     "images": [
@@ -30665,7 +30665,7 @@
     "maxGuests": 6,
     "priceFrom": 160,
     "pricePerNight": 160,
-    "cleaningFee": 205,
+    "cleaningFee": 125,
     "minNights": 2,
     "currency": "EUR",
     "images": [
