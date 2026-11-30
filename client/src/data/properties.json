@@ -14606,6 +14606,7 @@
         "Baking sheet",
         "Barbeque utensils",
         "Bed linens",
+        "Body soap",
         "Cable TV",
         "Carbon monoxide detector",
         "Cleaning Disinfection",
@@ -14624,6 +14625,7 @@
         "Enhanced cleaning practices",
         "Essentials",
         "Extra pillows and blankets",
+        "Family/kid friendly",
         "Fire extinguisher",
         "First aid kit",
         "Fishing",
@@ -14639,6 +14641,7 @@
         "Horseback Riding",
         "Hot water",
         "Iron",
+        "Kayak",
         "Kettle",
         "Kitchen",
         "Laptop friendly workspace",
@@ -14652,6 +14655,7 @@
         "Oven",
         "Patio or balcony",
         "Private entrance",
+        "Private pool",
         "Refrigerator",
         "Rural",
         "Shampoo",
@@ -15158,8 +15162,8 @@
     ],
     "averageRating": 4.95,
     "reviewCount": 20,
-    "lastModified": "2026-11-27",
-    "contentHash": "3b5029916e291a4178916abd40405a6154983e3e"
+    "lastModified": "2026-11-30",
+    "contentHash": "7d5f29ae93c391ef5342dc326ace8d05e3e29d2a"
   },
   {
     "id": "guesty-6a4297f706510a0014f79dd1",
@@ -25284,405 +25288,6 @@
     "reviewCount": 8,
     "lastModified": "2026-11-25",
     "contentHash": "16ba9210e927d7f92894940efeede031d08871c9"
-  },
-  {
-    "id": "guesty-696533aaf142270014026d70",
-    "slug": "skyline-retreat-with-pool-by-portugal-active-026d70",
-    "name": "Skyline Retreat with pool by Portugal Active",
-    "tagline": "Five-storey calm above Viana do Castelo, pool and Atlantic light included",
-    "tier": "select",
-    "destination": "minho",
-    "locality": "Viana do Castelo",
-    "bedrooms": 5,
-    "bathrooms": 5,
-    "maxGuests": 8,
-    "priceFrom": 250,
-    "pricePerNight": 250,
-    "cleaningFee": 476,
-    "minNights": 2,
-    "currency": "EUR",
-    "images": [
-      "https://assets.guesty.com/image/upload/v1777033632/production/6957de4388cba42d9e7a905e/cpd17z19umurqfhov5ve.jpg",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/7869209d-2f9e-4c-wUM4-",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/771f6a9f-0d01-48-bKXwc",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/bd257495-55f3-46-AE4-s",
-      "https://assets.guesty.com/image/upload/v1777033633/production/6957de4388cba42d9e7a905e/dhw3lgdey90m6euglq4i.jpg",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/0256b1cb-e62a-47-dVMJS",
-      "https://assets.guesty.com/image/upload/v1777033632/production/6957de4388cba42d9e7a905e/ivjimudww0ies22vdatg.jpg",
-      "https://assets.guesty.com/image/upload/v1777033635/production/6957de4388cba42d9e7a905e/gzk4t8ueajh9bixczhd0.jpg",
-      "https://assets.guesty.com/image/upload/v1777033638/production/6957de4388cba42d9e7a905e/fual6n6tnjh0on8cyprz.jpg",
-      "https://assets.guesty.com/image/upload/v1777033641/production/6957de4388cba42d9e7a905e/imyztrae2hbiid3zki0b.jpg",
-      "https://assets.guesty.com/image/upload/v1777033632/production/6957de4388cba42d9e7a905e/ge4ynnxmlsvafedc5zdq.jpg",
-      "https://assets.guesty.com/image/upload/v1777033634/production/6957de4388cba42d9e7a905e/e4qgvql8rrsdy5dg8n79.jpg",
-      "https://assets.guesty.com/image/upload/v1777033640/production/6957de4388cba42d9e7a905e/cnnomwnrvcuckbxhwcso.jpg",
-      "https://assets.guesty.com/image/upload/v1777033634/production/6957de4388cba42d9e7a905e/oezqrzohpnlprxp4pnzi.jpg",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/30f60896-a9c8-43-mtUZ8",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/526eb7d5-cb85-41-3ZizY",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/e32bcf51-516e-46-NNx07",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/0eec2a3f-df70-49-bIOai",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/92d1e5fc-60d3-4f-gDy6e",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/1ac9c19a-0c49-4d-nCiQs",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/600c11cf-655f-42-YT9VO",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/b4629a0f-8593-4a-meQKf",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/a517a5b2-24f4-4e-prSCy",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/215d2577-6f8f-49-g2iMh",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/1ec9a192-212a-4f-ak-Xz",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/da4cc81a-fb2d-45-fleHa",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/2d95dc99-c508-41-xZKbG",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/ab44b6e3-7e0e-47--EE86",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/aede8f08-7c29-40-w7-Tf",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/9f3d7482-e1b8-47-QYktY",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/d5dac155-892a-42-RHMT8",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/982bcf87-09bf-48-AGOgE",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/fe8aec9f-f2de-4f-gdekQ",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/a1248a3c-a4c1-46-ZNl5c",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/c1bca87c-85b8-4b-j-bLr",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/faf3b585-f1fa-4e-ODhCe",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/071ea536-ef74-47-HTn2J",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/b637aaca-be66-4c-w8zka",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/c0d1d2cb-f6c5-4c-4uIz5",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/3968f282-626b-46-mG8Nr",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/180d9d9e-5486-47-Z-YEL",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/60c68769-551e-4d-J21Dy",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/b2274e29-e71e-41-OWtu7",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/d9baeb6d-8e08-4d-tnk9q",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/8c1b125b-d7ed-45-nejBS",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/f4bb6e11-0709-43-3-dt2",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/7fc9bcaa-ae1e-48-SRPP7",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/80e910d4-312e-4b-wnI6L",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/cc88517b-bce8-46-xA-1J",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/f6f2e738-0a74-4f-cWRpt",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/0c1c1e19-6b24-4f-ji4DS",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/d121e6c9-116f-4c-hWIem",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/98e6b832-8d78-40-Ie5lx",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/02655322-7542-4f-Y4nev",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/637d4b43-ec34-44--ZIXM",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/40dedd38-167e-46-NbQoz",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/d2411810-a1b2-4c-qhGcn",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/f7c45987-f749-49-auED6",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/9d1b20a1-dbb0-44-UXDkk",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/ed3267a3-828b-45-493U5",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/e34d51fd-1e46-44-NRVc_",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/5cbf54b0-78c3-46-FGxc3",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/d6e5cf4a-c00f-44-gYSeq",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/aa3dcd8a-32fe-47-aw6bT",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/8517c6f2-295b-4f-E_HjO",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/de528140-b5f2-41-vaJ4S",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/d295575c-ec3a-4c-t7Ly9",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/77d47306-f123-4e-hCfo1",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/ec7afe52-b835-4c-S5eE0",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/ac539bd5-19c1-4f-pA1bE",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/213d10a8-f942-45-X0Fge",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/75f6fc38-833f-4b-GbME4",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/bec6bf57-a36f-46-lQcdj",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/420ef741-5dc3-44-wU2Ag",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/711b7be7-0f38-46-JXz59",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/5a1a7d79-fde7-4b-7qvW3",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/79b38ec6-ff88-4f-Fir1v",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/7f6e3b20-c794-4c-grTKR",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/72c2c879-4249-4c-97pqi",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/53f8afb1-30b6-4b-7KE2l",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/f7b23192-be07-4d-iDj5m",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/190e8543-bb09-48-ul_xX",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/c11b31f0-14cd-4a-mkCYe",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/28119cae-ae38-48-4wdpX",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/276518f4-7a99-4b-zL1Ai",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/42ce7cc8-86df-43-YSs-N",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/10f41053-2aba-47-siJNZ",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/53494f9b-c063-4e-CW4_G",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/d1c8034a-0d9c-41-TfLAN",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/4d3d76b3-7b01-43-4gcF0",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/9eaa2909-326e-44-2ePwo",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/82a57081-438f-4e-k1h8j",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/d2c632e3-83a2-46-GK8WX",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/37d8e7d9-553c-4c-ND3HH",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/71aea734-45d6-4c--rMBK",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/35bf3c53-fe7e-4f-CdZzS",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/85d8ab3e-6227-4a-JYDls",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/b09c7c4e-0ad5-44-PPN5D",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/246d9aec-0107-4c-S_weO",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/9e168c3a-e2b7-43-N0MA2",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/24618d86-2693-4e-cR5_0",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/a034c710-23e9-4b-a4Rs_",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/77ff4b2f-132f-4d-x7maF",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/a30ff54b-41a1-45-BtRjy",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/89f3e734-5f4c-40-_woBF",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/ede3a296-a13b-4f-Mm5qa",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/1e45e960-6431-4c-WBbMA",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/67f46ccd-d7dd-41-pjvXz",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/46e2aa1c-d872-43-3Bi6y",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/5edf3c92-3f0b-47-7-_om",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/e3a7e627-558e-49-s0gFZ",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/cfe0c318-703c-49-50PFb",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/90b717ff-b9cf-44-pUuKF",
-      "https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533aaf142270014026d70/739973ea-6035-47-YKS2p"
-    ],
-    "description": "Skyline Retreat spreads across four levels, with five en-suite bedrooms, air conditioning throughout, and private balconies that catch views over the city and out toward the Atlantic. Downstairs, a bright living and dining area opens onto a garden terrace with a pool, outdoor dining table and barbecue, while the fitted kitchen, elevator, gym and garage add the practical comforts of a proper base rather than a mere holiday let.\n\nYou're in Viana do Castelo, in Portugal's Minho region, with cycling routes, fishing and water sports close by, plus museums and shops in town for slower afternoons — horseback riding is also on offer for those who want to see the countryside at a different pace.\n\nDays start on the balcony with coffee and the skyline below, move through long lunches at the outdoor table, and settle into evenings by the pool as the light drops over the rooftops. The kitchen, properly equipped, makes it easy to cook together rather than eat out every night.\n\nSuited to families or groups of up to eight who want space and view without giving up convenience, with Portugal Active's local team on hand throughout the stay.",
-    "descriptionSections": null,
-    "amenities": {
-      "property": [
-        "Air conditioning",
-        "BBQ grill",
-        "Baking sheet",
-        "Barbeque utensils",
-        "Bathtub",
-        "Bed linens",
-        "City View",
-        "Cleaning Disinfection",
-        "Cleaning products",
-        "Clothing storage",
-        "Coffee",
-        "Coffee maker",
-        "Cookware",
-        "Crib",
-        "Cycling",
-        "Desk",
-        "Dining table",
-        "Dishes and silverware",
-        "Dishwasher",
-        "Dryer",
-        "Elevator",
-        "Enhanced cleaning practices",
-        "Fire extinguisher",
-        "First aid kit",
-        "Fishing",
-        "Free parking on premises",
-        "Free parking on street",
-        "Freezer",
-        "Garage",
-        "Garden View",
-        "Garden or backyard",
-        "Gym",
-        "Hair dryer",
-        "Hangers",
-        "Heating",
-        "High chair",
-        "High touch surfaces disinfected",
-        "Horseback Riding",
-        "Hot tub",
-        "Hot water",
-        "Iron",
-        "Kettle",
-        "Kitchen",
-        "Laptop friendly workspace",
-        "Long term stays allowed",
-        "Microwave",
-        "Museums",
-        "Outdoor pool",
-        "Outdoor seating (furniture)",
-        "Oven",
-        "Patio or balcony",
-        "Private entrance",
-        "Refrigerator",
-        "Shampoo",
-        "Shopping",
-        "Shower gel",
-        "Stove",
-        "Suitable for children (2-12 years)",
-        "Suitable for infants (under 2 years)",
-        "TV",
-        "Toaster",
-        "Washer",
-        "Water Sports",
-        "Wine glasses",
-        "Wireless Internet"
-      ],
-      "bedrooms": [],
-      "kitchen": [],
-      "services": []
-    },
-    "petsAllowed": false,
-    "stayIncludes": [],
-    "style": "",
-    "tags": [],
-    "occasions": [],
-    "bookingUrl": "",
-    "guestyId": "696533aaf142270014026d70",
-    "guestyUrl": "",
-    "whatsappMessage": "Hi, I am interested in Skyline Retreat with pool by Portugal Active",
-    "sortOrder": 0,
-    "isActive": true,
-    "isPortfolio": false,
-    "seoTitle": "Skyline Retreat with pool by Portugal Active — Portugal Active",
-    "seoDescription": "Skyline Retreat by Portugal Active is a stunning five-bedroom villa with a private pool and panoramic views over the Atlantic Ocean and the charming city of Via",
-    "address": {
-      "full": "",
-      "street": "Rua da Catalôa 260",
-      "city": "Viana do Castelo",
-      "state": "Viana do Castelo",
-      "zipcode": "",
-      "country": "Portugal",
-      "lat": 41.70637809999999,
-      "lng": -8.8273099
-    },
-    "licenseNumber": null,
-    "rooms": [
-      {
-        "name": "Bedroom 1",
-        "beds": [
-          {
-            "type": "SINGLE_BED",
-            "quantity": 1
-          }
-        ]
-      },
-      {
-        "name": "Bedroom 2",
-        "beds": [
-          {
-            "type": "SINGLE_BED",
-            "quantity": 2
-          }
-        ]
-      },
-      {
-        "name": "Bedroom 3",
-        "beds": [
-          {
-            "type": "SINGLE_BED",
-            "quantity": 1
-          }
-        ]
-      },
-      {
-        "name": "Bedroom 4",
-        "beds": [
-          {
-            "type": "QUEEN_BED",
-            "quantity": 1
-          }
-        ]
-      },
-      {
-        "name": "Bedroom 5",
-        "beds": [
-          {
-            "type": "QUEEN_BED",
-            "quantity": 1
-          }
-        ]
-      }
-    ],
-    "propertyType": "Villa",
-    "checkInTime": "16:00",
-    "checkOutTime": "11:00",
-    "areaSquareFeet": 1668.4061151,
-    "reviews": [
-      {
-        "rating": 4,
-        "text": "The house is lovely, big airy rooms, efficient aircon, lovely outside space, well equipped kitchen. Easy enough to walk to bakery, supermarket & into town. Uphill and steps on the way back so either burn some calories or it’s easy to get an Uber!",
-        "guestDisplayName": "Jill",
-        "guestName": "Jill",
-        "guestPhoto": null,
-        "guestLocation": null,
-        "date": "2026-06-24T18:33:23.483Z",
-        "categories": [
-          {
-            "name": "cleanliness",
-            "score": 5
-          },
-          {
-            "name": "accuracy",
-            "score": 5
-          },
-          {
-            "name": "checkin",
-            "score": 5
-          },
-          {
-            "name": "communication",
-            "score": 5
-          },
-          {
-            "name": "location",
-            "score": 5
-          },
-          {
-            "name": "value",
-            "score": 4
-          }
-        ]
-      },
-      {
-        "rating": 5,
-        "text": "We had a wonderful time at this beautiful place. Unfortunately we didn't have enough time to use the outside amenities. The views from the balconies are spectacular! The kitchen is very well organized and equipped wirh everything you need to make thr meals.",
-        "guestDisplayName": "Mawlika",
-        "guestName": "Mawlika",
-        "guestPhoto": null,
-        "guestLocation": null,
-        "date": "2026-05-16T17:36:03.539Z",
-        "categories": [
-          {
-            "name": "cleanliness",
-            "score": 5
-          },
-          {
-            "name": "accuracy",
-            "score": 5
-          },
-          {
-            "name": "checkin",
-            "score": 5
-          },
-          {
-            "name": "communication",
-            "score": 5
-          },
-          {
-            "name": "location",
-            "score": 5
-          },
-          {
-            "name": "value",
-            "score": 5
-          }
-        ]
-      },
-      {
-        "rating": 5,
-        "text": "Amei este sítio! Simplesmente incrível irei voltar 100% !",
-        "guestDisplayName": "Marta",
-        "guestName": "Marta",
-        "guestPhoto": null,
-        "guestLocation": null,
-        "date": "2025-11-15",
-        "categories": []
-      },
-      {
-        "rating": 5,
-        "text": "Anfitrião de excelência, super disponível, sem dúvida uma das melhores estadias que já tive.",
-        "guestDisplayName": "Tiago",
-        "guestName": "Tiago",
-        "guestPhoto": null,
-        "guestLocation": null,
-        "date": "2025-09-15",
-        "categories": []
-      },
-      {
-        "rating": 5,
-        "text": "Dat was echt goed",
-        "guestDisplayName": "Hossein",
-        "guestName": "Hossein",
-        "guestPhoto": null,
-        "guestLocation": null,
-        "date": "2025-08-15",
-        "categories": []
-      },
-      {
-        "rating": 5,
-        "text": "Super spacy house with 5 bedrooms and even more bathrooms/toilets. High standard. Easy walk to the city center in 25 minutes. Calm area with bakery and supermarket next door. Parking behind gate or on the street available. Air conditioning in almost every room and two nice outside areas for relaxing and dining. Portugal Active was very helpful during check in and quickly solved some minor missing things as we were the first guest in this house. Viana do Castello is a very nice and calm city with",
-        "guestDisplayName": "Lars",
-        "guestName": "Lars",
-        "guestPhoto": null,
-        "guestLocation": null,
-        "date": "2025-08-15",
-        "categories": []
-      }
-    ],
-    "averageRating": 4.83,
-    "reviewCount": 6,
-    "lastModified": "2026-10-25",
-    "contentHash": "1d5c4c6558d1264c3b5da4932f3c0cbc5250d7d6"
   },
   {
     "id": "guesty-6965332c6d209c001510e1c1",
