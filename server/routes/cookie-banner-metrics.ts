@@ -15,7 +15,7 @@ export function parseBannerMetric(raw: unknown) {
 /** Daily totals only; no individual event rows, IDs, cookies, URL or ad signals. */
 export function registerCookieBannerMetricsRoute(app: Express) {
   const limiter = rateLimit({ keyGenerator: visitorRateLimitKey, windowMs: 60_000, max: 30, standardHeaders: false, legacyHeaders: false });
-  app.post("/api/cookie-banner-metrics", limiter, async (req: Request, res: Response) => {
+  app.post(["/api/cookie-banner-metrics", "/api/management-cookie-banner-metrics"], limiter, async (req: Request, res: Response) => {
     res.status(204).end();
     const metric = parseBannerMetric(req.body);
     if (!metric) return;
@@ -23,8 +23,10 @@ export function registerCookieBannerMetricsRoute(app: Express) {
       const { getDb } = await import("../db");
       const db = await getDb();
       if (!db) return;
+      const table = req.path === "/api/management-cookie-banner-metrics"
+        ? sql`management_cookie_banner_daily` : sql`cookie_banner_daily`;
       await db.execute(sql`
-        INSERT INTO cookie_banner_daily (day, device, event, total)
+        INSERT INTO ${table} (day, device, event, total)
         VALUES (UTC_DATE(), ${metric.device}, ${metric.event}, 1)
         ON DUPLICATE KEY UPDATE total = total + 1
       `);
