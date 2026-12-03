@@ -1,6 +1,6 @@
 /* ==========================================================================
    COOKIE BANNER — Optional measurement preferences
-   Compact bottom bar matching Portugal Active design language
+   High-visibility bottom bar matching Portugal Active design language
    ========================================================================== */
 
 import { useState, useEffect, useRef } from 'react';
@@ -8,6 +8,31 @@ import { Link } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { COOKIE_CHOICE_EVENT, COOKIE_PREFERENCES_EVENT, consumeCookiePreferencesRequest, getCookieChoice, saveCookieChoice, willReloadForEssential } from '@/lib/measurementConsent';
 import { COOKIE_BANNER_OPEN_ATTR } from '@/lib/fixedBottom';
+import { isLiveSiteHostname } from '@shared/deployment';
+
+// Aggregate initial banner exposures and decisions, without identity or browsing history.
+let impressionDevice: 'mobile' | 'desktop' | null = null;
+let decisionRecorded = false;
+function reportBanner(event: 'impression' | 'accept' | 'essential', device: 'mobile' | 'desktop') {
+  if (!isLiveSiteHostname(window.location.hostname)) return;
+  void fetch('/api/cookie-banner-metrics', {
+    method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+    headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ event, device }),
+  }).catch(() => { /* Measurement must never interfere with a choice. */ });
+}
+function reportInitialImpression() {
+  if (getCookieChoice() !== null || impressionDevice !== null) return;
+  impressionDevice = window.matchMedia('(max-width: 767px)').matches ? 'mobile' : 'desktop';
+  reportBanner('impression', impressionDevice);
+}
+function reportInitialDecision(event: 'accept' | 'essential') {
+  if (getCookieChoice() !== null || decisionRecorded) return;
+  reportInitialImpression();
+  if (impressionDevice !== null) {
+    decisionRecorded = true;
+    reportBanner(event, impressionDevice);
+  }
+}
 
 export default function CookieBanner() {
   const { t } = useTranslation();
@@ -16,20 +41,17 @@ export default function CookieBanner() {
   const wrapperRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
     const open = () => {
-      clearTimeout(timer);
       consumeCookiePreferencesRequest();
       setReloadNotice(willReloadForEssential() || getCookieChoice() === 'all');
       setVisible(true);
     };
-    const sync = () => { clearTimeout(timer); setVisible(!getCookieChoice()); };
+    const sync = () => { setVisible(!getCookieChoice()); };
     window.addEventListener(COOKIE_PREFERENCES_EVENT, open);
     window.addEventListener(COOKIE_CHOICE_EVENT, sync);
     if (consumeCookiePreferencesRequest()) open();
-    else if (!getCookieChoice()) timer = setTimeout(open, 2000);
+    else if (!getCookieChoice()) open();
     return () => {
-      clearTimeout(timer);
       window.removeEventListener(COOKIE_PREFERENCES_EVENT, open);
       window.removeEventListener(COOKIE_CHOICE_EVENT, sync);
     };
@@ -47,6 +69,7 @@ export default function CookieBanner() {
       return;
     }
     const el = wrapperRef.current;
+    reportInitialImpression();
     const update = () => root.style.setProperty('--cookie-banner-h', `${el.offsetHeight}px`);
     update();
     root.setAttribute(COOKIE_BANNER_OPEN_ATTR, '');
@@ -60,11 +83,13 @@ export default function CookieBanner() {
   }, [visible]);
 
   const handleAcceptAll = () => {
+    reportInitialDecision('accept');
     saveCookieChoice('all');
     setVisible(false);
   };
 
   const handleEssentialOnly = () => {
+    reportInitialDecision('essential');
     saveCookieChoice('essential');
     setVisible(false);
   };
@@ -77,41 +102,40 @@ export default function CookieBanner() {
       role="region"
       aria-label={t('cookieBanner.title')}
       data-cookie-banner=""
-      className="fixed bottom-0 left-0 right-0 z-[60]"
+      className="fixed bottom-0 left-0 right-0 z-[60] bg-[#F7F2E9]"
       style={{
-        animation: 'cookieSlideUp 0.5s cubic-bezier(0.16,1,0.3,1)',
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
       }}
     >
-      {/* Subtle top edge */}
-      <div className="h-px bg-gradient-to-r from-transparent via-[#8B7355]/30 to-transparent" />
+      {/* Brand accent */}
+      <div className="h-[3px] bg-[#8B7355]" />
 
       <div
-        className="backdrop-blur-xl"
-        style={{ background: 'rgba(26,26,24,0.92)' }}
+        className="bg-[#F7F2E9] shadow-[0_-8px_28px_rgba(26,26,24,0.18)]"
       >
         {/* On a phone the banner is as short as its text allows: smaller,
             tighter text and the two buttons side by side. The two choices
             look the same on every screen: "accept all" was gold and
             "essential only" a dim outline (decisão E12 do Ricardo, 20 nov
             2026). The text itself is the consent notice and is not cut. */}
-        <div className="container py-3 md:py-4 px-4">
+        <div className="container py-4 md:py-5 px-4">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-4">
             {/* Text — compact */}
             <div className="flex-1 min-w-0">
+              <h2 className="text-[21px] md:text-[25px] leading-tight mb-1 text-[#1A1A18]" style={{ fontFamily: 'var(--font-display)' }}>{t('cookieBanner.title')}</h2>
               <p
-                className="text-[13px] leading-snug md:text-[14px] md:leading-relaxed text-[#C9C3B8]"
+                className="text-[13px] leading-snug md:text-[14px] md:leading-relaxed text-[#34322E]"
                 style={{ fontFamily: 'var(--font-body)', fontWeight: 400 }}
               >
                 {t('cookieBanner.description')}{' '}
                 <Link
                   href="/legal/cookies"
-                  className="text-[#C4A87C] hover:text-white underline underline-offset-2 transition-colors whitespace-nowrap"
+                  className="text-[#725638] hover:text-[#1A1A18] underline underline-offset-2 transition-colors whitespace-nowrap"
                 >
                   {t('cookieBanner.policyLink')}
                 </Link>
               </p>
-              {reloadNotice && <p className="mt-2 text-xs text-[#C9C3B8]">{t('cookieBanner.reloadNotice')}</p>}
+              {reloadNotice && <p className="mt-2 text-xs text-[#34322E]">{t('cookieBanner.reloadNotice')}</p>}
             </div>
 
             {/* Buttons — inline. On a phone each takes the width its label
@@ -120,14 +144,16 @@ export default function CookieBanner() {
                 button beside a one-line "ACCEPTER TOUT". */}
             <div className="flex gap-2 md:items-center md:gap-3 flex-shrink-0">
               <button
+                type="button"
                 onClick={handleEssentialOnly}
-                className="pa-action flex-1 basis-auto md:flex-none px-2 md:px-4 xl:px-5 py-2 text-[12px] leading-tight font-medium max-md:tracking-[0.04em]! uppercase text-white border border-white/50 hover:bg-white hover:text-[#1A1A18] transition-colors md:whitespace-nowrap"
+                className="pa-action flex-1 basis-auto md:flex-none px-2 md:px-4 xl:px-5 py-2 text-[12px] leading-tight font-medium max-md:tracking-[0.04em]! uppercase min-h-11 text-[#1A1A18] bg-white border border-[#8B7355] hover:bg-[#E9DFCF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#725638] transition-colors md:whitespace-nowrap"
               >
                 {t('cookieBanner.essentialOnly')}
               </button>
               <button
+                type="button"
                 onClick={handleAcceptAll}
-                className="pa-action flex-1 basis-auto md:flex-none px-2 md:px-4 xl:px-5 py-2 text-[12px] leading-tight font-medium max-md:tracking-[0.04em]! uppercase text-white border border-white/50 hover:bg-white hover:text-[#1A1A18] transition-colors md:whitespace-nowrap"
+                className="pa-action flex-1 basis-auto md:flex-none px-2 md:px-4 xl:px-5 py-2 text-[12px] leading-tight font-medium max-md:tracking-[0.04em]! uppercase min-h-11 text-[#1A1A18] bg-white border border-[#8B7355] hover:bg-[#E9DFCF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#725638] transition-colors md:whitespace-nowrap"
               >
                 {t('cookieBanner.acceptAll')}
               </button>
@@ -136,12 +162,6 @@ export default function CookieBanner() {
         </div>
       </div>
 
-      <style>{`
-        @keyframes cookieSlideUp {
-          from { transform: translateY(100%); opacity: 0; }
-          to { transform: translateY(0); opacity: 1; }
-        }
-      `}</style>
     </div>
   );
 }
