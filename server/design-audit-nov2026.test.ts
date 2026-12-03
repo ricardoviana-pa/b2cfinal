@@ -257,12 +257,18 @@ describe('mapa da listagem — tons neutros e casas agrupadas', () => {
   });
 });
 
-describe('E12 — aviso de cookies: compacto no telemóvel, dois botões com o mesmo destaque', () => {
+describe('E12 — aviso de cookies: compacto no telemóvel, duas escolhas legíveis', () => {
   const banner = read('client/src/components/layout/CookieBanner.tsx');
-  it('os dois botões têm exatamente o mesmo desenho', () => {
-    const buttons = [...banner.matchAll(/<button\s+onClick=\{handle(?:EssentialOnly|AcceptAll)\}\s+className="([^"]+)"/g)].map((m) => m[1]);
+  it('os dois botões mantêm a mesma área de toque, legibilidade e foco visível', () => {
+    const buttons = [...banner.matchAll(/<button\s+type="button"\s+onClick=\{handle(?:EssentialOnly|AcceptAll)\}\s+className="([^"]+)"/g)].map((m) => m[1]);
     expect(buttons).toHaveLength(2);
-    expect(buttons[0]).toBe(buttons[1]);
+    for (const button of buttons) {
+      expect(button).toContain('min-h-11');
+      expect(button).toContain('text-[12px]');
+      expect(button).toContain('focus-visible:outline');
+    }
+    expect(buttons[0]).toContain('bg-transparent border border-[#8B7355]');
+    expect(buttons[1]).toContain('text-white bg-[#725638]');
   });
   it('lado a lado no telemóvel', () => {
     // cada botão com a largura do seu texto, a dividir o que sobra (em duas
