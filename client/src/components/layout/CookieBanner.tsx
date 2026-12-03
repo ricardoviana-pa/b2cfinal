@@ -102,8 +102,10 @@ export default function CookieBanner() {
       role="region"
       aria-label={t('cookieBanner.title')}
       data-cookie-banner=""
-      className="fixed bottom-0 left-0 right-0 z-[60] bg-[#F7F2E9]"
+      className="fixed bottom-0 left-0 right-0 z-[60]"
       style={{
+        background: '#F7F2E9',
+        animation: 'cookieSlideUp 0.5s cubic-bezier(0.16,1,0.3,1)',
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
       }}
     >
@@ -159,7 +161,15 @@ export default function CookieBanner() {
           </div>
         </div>
       </div>
-
+      <style>{`
+        @keyframes cookieSlideUp {
+          from { transform: translateY(100%); opacity: 0; }
+          to { transform: translateY(0); opacity: 1; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          [data-cookie-banner] { animation: none !important; }
+        }
+      `}</style>
     </div>
   );
 }
