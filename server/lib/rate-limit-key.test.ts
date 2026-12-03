@@ -252,6 +252,9 @@ describe("como o servidor a usa", () => {
     const vitals = read("server/routes/vitals.ts");
     expect(limiters(vitals)).toHaveLength(1);
     expect(limiters(vitals)[0]).toContain("keyGenerator: visitorRateLimitKey");
+    const bannerMetrics = read("server/routes/cookie-banner-metrics.ts");
+    expect(limiters(bannerMetrics)).toHaveLength(1);
+    expect(limiters(bannerMetrics)[0]).toContain("keyGenerator: visitorRateLimitKey");
   });
 
   it("não há outro limite por IP no servidor sem alguém decidir a chave dele", () => {
@@ -268,6 +271,7 @@ describe("como o servidor a usa", () => {
     // Um ficheiro novo nesta lista: usar visitorRateLimitKey, ou justificar outra chave.
     expect(withLimiter.sort()).toEqual([
       "server/_core/index.ts",
+      "server/routes/cookie-banner-metrics.ts",
       "server/routes/owner-enquiries-v4.ts",
       "server/routes/owner-enquiries.ts",
       "server/routes/vitals.ts",
