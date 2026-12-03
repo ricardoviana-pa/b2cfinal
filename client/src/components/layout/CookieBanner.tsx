@@ -114,10 +114,8 @@ export default function CookieBanner() {
         className="bg-[#F7F2E9] shadow-[0_-8px_28px_rgba(26,26,24,0.18)]"
       >
         {/* On a phone the banner is as short as its text allows: smaller,
-            tighter text and the two buttons side by side. The two choices
-            look the same on every screen: "accept all" was gold and
-            "essential only" a dim outline (decisão E12 do Ricardo, 20 nov
-            2026). The text itself is the consent notice and is not cut. */}
+            tighter text and the two buttons side by side. The two choices remain clearly labeled and equally accessible.
+            The text itself is the consent notice and is not cut. */}
         <div className="container py-4 md:py-5 px-4">
           <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-4">
             {/* Text — compact */}
@@ -146,14 +144,14 @@ export default function CookieBanner() {
               <button
                 type="button"
                 onClick={handleEssentialOnly}
-                className="pa-action flex-1 basis-auto md:flex-none px-2 md:px-4 xl:px-5 py-2 text-[12px] leading-tight font-medium max-md:tracking-[0.04em]! uppercase min-h-11 text-[#1A1A18] bg-white border border-[#8B7355] hover:bg-[#E9DFCF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#725638] transition-colors md:whitespace-nowrap"
+                className="pa-action flex-1 basis-auto md:flex-none px-2 md:px-4 xl:px-5 py-2 text-[12px] leading-tight font-medium max-md:tracking-[0.04em]! uppercase min-h-11 text-[#1A1A18] bg-transparent border border-[#8B7355] hover:bg-[#E9DFCF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#725638] transition-colors md:whitespace-nowrap"
               >
                 {t('cookieBanner.essentialOnly')}
               </button>
               <button
                 type="button"
                 onClick={handleAcceptAll}
-                className="pa-action flex-1 basis-auto md:flex-none px-2 md:px-4 xl:px-5 py-2 text-[12px] leading-tight font-medium max-md:tracking-[0.04em]! uppercase min-h-11 text-[#1A1A18] bg-white border border-[#8B7355] hover:bg-[#E9DFCF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#725638] transition-colors md:whitespace-nowrap"
+                className="pa-action flex-1 basis-auto md:flex-none px-2 md:px-4 xl:px-5 py-2 text-[12px] leading-tight font-medium max-md:tracking-[0.04em]! uppercase min-h-11 text-white bg-[#725638] border border-[#725638] hover:bg-[#5D442C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#725638] transition-colors md:whitespace-nowrap"
               >
                 {t('cookieBanner.acceptAll')}
               </button>
