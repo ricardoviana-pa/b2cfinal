@@ -665,6 +665,8 @@ ${allUrls.join("\n")}
         )
       `);
       console.info("[Migration] cookie_banner_daily table OK");
+      await (db as any).execute("CREATE TABLE IF NOT EXISTS management_cookie_banner_daily LIKE cookie_banner_daily");
+      console.info("[Migration] management_cookie_banner_daily table OK");
     }
   } catch {
     console.warn("[Migration] cookie_banner_daily failed");
