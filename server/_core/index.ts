@@ -32,6 +32,7 @@ import { registerStripePayPalWebhookRoute } from "../routes/stripe-paypal-webhoo
 import { registerStripeKlarnaWebhookRoute } from "../routes/stripe-klarna-webhook";
 import { registerStripeCardWebhookRoute } from "../routes/stripe-card-webhook";
 import { registerVitalsRoute } from "../routes/vitals";
+import { registerCookieBannerMetricsRoute } from "../routes/cookie-banner-metrics";
 import { registerHealthRoutes } from "../routes/health";
 import { registerOwnerEnquiryRoutes } from "../routes/owner-enquiries";
 import { initialiseOwnerIntakeSchema } from "../services/owner-intake/store";
@@ -205,6 +206,7 @@ async function startServer() {
   // Bloco 2: opt-out dos lembretes de recuperação (link no rodapé dos emails)
   registerRecoveryOptoutRoute(app);
   registerVitalsRoute(app);
+  registerCookieBannerMetricsRoute(app);
   // Saúde do motor da 2.ª parte (pagamento em duas partes) para um monitor
   // externo: 503 se estiver ligado e sem passagem há mais de 30 min. Desligado
   // responde 200 com enabled:false. Não expõe dados de reservas.
@@ -646,6 +648,26 @@ ${allUrls.join("\n")}
     }
   } catch (migErr: any) {
     console.warn("[Migration] web_vitals:", migErr.message);
+  }
+
+  // Anonymous cookie banner daily counters.
+  try {
+    const { getDb } = await import("../db");
+    const db = await getDb();
+    if (db) {
+      await (db as any).execute(`
+        CREATE TABLE IF NOT EXISTS cookie_banner_daily (
+          day DATE NOT NULL,
+          device VARCHAR(10) NOT NULL,
+          event VARCHAR(12) NOT NULL,
+          total BIGINT UNSIGNED NOT NULL DEFAULT 0,
+          PRIMARY KEY (day, device, event)
+        )
+      `);
+      console.info("[Migration] cookie_banner_daily table OK");
+    }
+  } catch {
+    console.warn("[Migration] cookie_banner_daily failed");
   }
 
   // Checkout 2.0 (Fase 1): booking_intents — server-side checkout state.
