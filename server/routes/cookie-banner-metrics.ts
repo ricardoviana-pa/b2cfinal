@@ -14,10 +14,7 @@ export function parseBannerMetric(raw: unknown) {
 
 /** Daily totals only; no individual event rows, IDs, cookies, URL or ad signals. */
 export function registerCookieBannerMetricsRoute(app: Express) {
-  const limiter = rateLimit({
-    keyGenerator: visitorRateLimitKey, windowMs: 60_000, max: 30,
-    standardHeaders: false, legacyHeaders: false,
-  });
+  const limiter = rateLimit({ keyGenerator: visitorRateLimitKey, windowMs: 60_000, max: 30, standardHeaders: false, legacyHeaders: false });
   app.post("/api/cookie-banner-metrics", limiter, async (req: Request, res: Response) => {
     res.status(204).end();
     const metric = parseBannerMetric(req.body);
