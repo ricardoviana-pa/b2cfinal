@@ -42,12 +42,15 @@ describe('HOME_FEATURED_ORDER', () => {
       expect(isChildUnit(key), key).toBe(false);
     }
   });
-  it('keeps Eben Lodge in the strip below the first two rows, and mixes at least three partner homes and four regions in', () => {
-    expect(HOME_FEATURED_ORDER.indexOf(EBEN)).toBeGreaterThanOrEqual(6);
+  it('opens with the partner homes (two full rows), then our own, Eben Lodge below the homes a guest can book', () => {
+    // Ricardo, 3 dez 2026: partner homes first.
+    const firstOwn = HOME_FEATURED_ORDER.findIndex((key) => !key.startsWith('partner-'));
+    expect(firstOwn).toBe(6);
+    expect(HOME_FEATURED_ORDER.slice(firstOwn).every((key) => !key.startsWith('partner-'))).toBe(true);
+    expect(HOME_FEATURED_ORDER.indexOf(EBEN)).toBeGreaterThan(firstOwn);
     expect(byKey.get(EBEN)?.name).toMatch(/Eben Lodge/);
-    // Slot 2 is a home of ours that can be booked online.
-    expect(HOME_FEATURED_ORDER[1].startsWith('partner-')).toBe(false);
-    expect((byKey.get(HOME_FEATURED_ORDER[1]) as any)?.isPortfolio).not.toBe(true);
+    // The first home of ours is one that can be booked online.
+    expect((byKey.get(HOME_FEATURED_ORDER[firstOwn]) as any)?.isPortfolio).not.toBe(true);
     const partnerKeys = HOME_FEATURED_ORDER.filter((key) => key.startsWith('partner-'));
     expect(partnerKeys.length).toBeGreaterThanOrEqual(3);
     for (const key of partnerKeys) expect(byKey.get(key)?.source, key).toBe('partner');
