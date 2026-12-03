@@ -21,3 +21,5 @@ ORDER BY day DESC, device;
 Interaction rate = (accepts + rejects) / impressions. Acceptance rate = accepts / impressions. Never interpret these as unique users or attach the counters to ad attribution.
 
 Before rollout: review translations, mobile/desktop layout including checkout and fixed controls, explicit consent/denial in GTM, and whether infrastructure logs meet retention requirements. Deploy only after review. Compare a future alternate design with these same counters; this PR does not claim a before/after improvement because no baseline existed.
+
+Management uses the same validated aggregate payload at `/api/management-cookie-banner-metrics`, but the totals are stored in `management_cookie_banner_daily`. Run the same SELECT against that table for separate B2B reporting; there is no change to the B2C consent or counter behavior.
