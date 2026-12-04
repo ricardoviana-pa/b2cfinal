@@ -119,7 +119,8 @@ export function curatedPosition(guestyId: string | undefined): number {
 }
 
 /**
- * Rank for the default ("Recommended") gallery order: curated picks first in
+ * Rank of our own homes in the default ("Recommended") gallery order (partner
+ * homes come before all of them, see PARTNER_LEAD_ORDER): curated picks first in
  * array order, then everything uncurated, then the pinned-last homes.
  */
 const UNCURATED_RANK = Number.MAX_SAFE_INTEGER;
@@ -132,6 +133,67 @@ export function galleryRank(guestyId: string | undefined): number {
 /** True when this Guesty id is in the curated top list. */
 export function isCurated(guestyId: string | undefined): boolean {
   return !!guestyId && positionByGuestyId.has(guestyId);
+}
+
+/**
+ * Partner homes open the default ("Recommended") order of the listing, ahead
+ * of our own curated homes (Ricardo, 3 dez 2026: they are the strongest
+ * homes on the site and set the tone on arrival).
+ *
+ * Entries are slugs (partner homes have no Guesty listing). The first six
+ * are the partner homes of the homepage strip, in the same order; the rest
+ * alternate regions (Algarve, Lisbon, Comporta, Douro), the higher "from"
+ * price first inside each region. The homes that had no "from" price in
+ * production on 3 dez 2026 close the partner block. A partner home that is
+ * not on this list still comes before our own homes, after the listed ones.
+ *
+ * To reorder: edit the array, commit, push.
+ */
+export const PARTNER_LEAD_ORDER: string[] = [
+  'albufeira-6-bedroom-villa-tennis-court', // Albufeira Tennis Villa (algarve)
+  'amarante-6-bedroom-heritage-villa-river-view', // Amarante River-View Heritage Villa (douro)
+  'estoril-8-bedroom-beachfront-villa', // Estoril Beachfront Villa (lisbon)
+  'comporta-carvalhal-4-bedroom-villa-heated-pool', // Carvalhal Contemporary Villa (alentejo)
+  'salema-5-bedroom-clifftop-villa-sea-view', // Salema Clifftop Villa (algarve)
+  'douro-6-bedroom-riverfront-villa-vineyard', // Douro Riverfront Vineyard Villa (douro)
+  'carvoeiro-6-bedroom-estate-tennis-court', // Carvoeiro Private Estate (algarve)
+  'sintra-5-bedroom-villa-heated-pool-sauna', // Sintra Hills Sauna Villa (lisbon)
+  'comporta-5-bedroom-villa-ocean-view', // Comporta Ocean-View Villa (alentejo)
+  'douro-8-bedroom-riverbank-villa-private-dock', // Douro Private-Dock Villa (douro)
+  'quinta-do-lago-8-bedroom-golf-villa-indoor-pool', // Quinta do Lago Golf Villa (algarve)
+  'lisbon-marvila-5-bedroom-loft-private-pool', // Lisbon Loft with Private Pool (lisbon)
+  'comporta-pego-4-bedroom-villa-heated-pool', // Praia do Pego Minimalist Villa (alentejo)
+  'douro-9-bedroom-farmhouse-indoor-pool', // Douro Indoor-Pool Farmhouse (douro)
+  'porches-5-bedroom-contemporary-villa-sea-view', // Porches Sea-View Modern Villa (algarve)
+  'sintra-colares-7-bedroom-villa-tennis-indoor-pool', // Colares Beach-Access Villa (lisbon)
+  'comporta-5-bedroom-villa-tennis-court', // Comporta Private-Tennis Villa (alentejo)
+  'douro-7-bedroom-villa-sleeps-18-spa', // Douro Spa Villa for 18 (douro)
+  'almancil-8-bedroom-garden-villa-quinta-do-lago', // Almancil Garden Villa for 16 (algarve)
+  'cascais-guincho-6-bedroom-villa-ocean-view', // Guincho Ocean-View Villa (lisbon)
+  'comporta-5-bedroom-villa-heated-pool-pines', // Comporta Pine-Forest Villa (alentejo)
+  'douro-6-bedroom-quinta-vineyard-heated-pool', // Douro Hilltop Vineyard Quinta (douro)
+  'porches-8-bedroom-oceanfront-villa', // Porches Oceanfront Villa (algarve)
+  'lisbon-3-bedroom-villa-heated-pool-garden', // Lisbon Pool & Garden Villa (lisbon)
+  'pinhao-6-bedroom-vineyard-villa-spa', // Pinhão Vineyard Spa Villa (douro)
+  'albufeira-5-bedroom-villa-infinity-pool', // Albufeira Infinity-Pool Villa (algarve)
+  'cascais-quinta-da-marinha-6-bedroom-golf-villa', // Quinta da Marinha Golf Villa (lisbon)
+  'tavira-4-bedroom-villa-heated-pool-sea-view', // Tavira Modern Sea-View Villa (algarve)
+  'sintra-8-bedroom-villa-tennis-ocean-view', // Sintra Ocean-View Tennis Villa (lisbon)
+  'almancil-6-bedroom-villa-indoor-pool', // Almancil Indoor-Pool Villa (algarve)
+  'comporta-3-bedroom-cabana-beach-club', // Comporta Beach-Club Cabana (alentejo) — no "from" price in production on 3 dez 2026
+  'comporta-5-bedroom-beach-house-brejos', // Comporta Beach House, Brejos (alentejo) — no "from" price in production on 3 dez 2026
+  'comporta-possanco-6-bedroom-villa', // Possanco Heated-Pool Villa (alentejo) — no "from" price in production on 3 dez 2026
+  'armacao-de-pera-5-bedroom-clifftop-villa', // Armação de Pêra Clifftop Villa (algarve) — no "from" price in production on 3 dez 2026
+];
+
+const partnerPositionBySlug = new Map<string, number>(
+  PARTNER_LEAD_ORDER.map((slug, i) => [slug, i]),
+);
+
+/** Position inside the partner block that opens the listing; unlisted partner homes close the block. */
+export function partnerLeadPosition(slug: string | undefined): number {
+  const p = slug ? partnerPositionBySlug.get(slug) : undefined;
+  return p === undefined ? PARTNER_LEAD_ORDER.length : p;
 }
 
 /**
@@ -151,6 +213,9 @@ export function isCurated(guestyId: string | undefined): boolean {
  * 2026, when Ricardo made Carcavelos Manor House (slot 2) the cover photo.
  * The order of the twelve was not changed with it.
  *
+ * Ricardo, 3 dez 2026: partner homes first. The six partner homes take the
+ * first two rows, our six homes follow in the order they had.
+ *
  * Entries are catalogue keys (see `catalogKey`): the Guesty listingId for
  * our own homes, the `partner-<slug>` catalogue id for partner homes, which
  * have no Guesty listing (the id carried the supplier's reference for the
@@ -163,17 +228,19 @@ export function isCurated(guestyId: string | undefined): boolean {
  * from the curated PLP order (lib/featuredHomes.ts).
  */
 export const HOME_FEATURED_ORDER: string[] = [
+  // Rows 1 and 2: partner homes (Ricardo, 3 dez 2026).
   'partner-albufeira-6-bedroom-villa-tennis-court', // Albufeira Tennis Villa (PT0009, Algarve)
-  '6a2ad70638d6620013badaef', // Carcavelos Manor House (Vila Verde, Minho) — site hero
   'partner-amarante-6-bedroom-heritage-villa-river-view', // Amarante River-View Heritage Villa (PT0277, Douro) — 20% commission
-  '69e7350685a8b000124854c5', // Alvarinho Villa 5 Suites & Heated Pool (Amarante, Porto)
-  'partner-salema-5-bedroom-clifftop-villa-sea-view', // Salema Clifftop Villa (PT0253, West Algarve) — 20% commission
-  '696533722def930014e914e2', // Abreu Retreat Palace (Famalicão, Minho)
   'partner-estoril-8-bedroom-beachfront-villa', // Estoril Beachfront Villa (PT0256, Lisbon) — 20% commission
-  '696533466d209c001510ecfe', // Eben Lodge (Carreço, Minho) — slot 8, third row (Ricardo, 14 nov 2026)
-  'partner-douro-6-bedroom-riverfront-villa-vineyard', // Douro Riverfront Vineyard Villa (PT0023) — 20% commission
-  '69c415ceab80a8001247452c', // Azenha do Tio Luís - Riverside Watermill (Caminha, Minho; multi-unit)
   'partner-comporta-carvalhal-4-bedroom-villa-heated-pool', // Carvalhal Contemporary Villa (PT0248, Comporta)
+  'partner-salema-5-bedroom-clifftop-villa-sea-view', // Salema Clifftop Villa (PT0253, West Algarve) — 20% commission
+  'partner-douro-6-bedroom-riverfront-villa-vineyard', // Douro Riverfront Vineyard Villa (PT0023) — 20% commission
+  // Rows 3 and 4: our own homes, in the order they had before.
+  '6a2ad70638d6620013badaef', // Carcavelos Manor House (Vila Verde, Minho) — site hero
+  '69e7350685a8b000124854c5', // Alvarinho Villa 5 Suites & Heated Pool (Amarante, Porto)
+  '696533722def930014e914e2', // Abreu Retreat Palace (Famalicão, Minho)
+  '696533466d209c001510ecfe', // Eben Lodge (Carreço, Minho) — showcase home, below the homes a guest can book (Ricardo, 14 nov 2026)
+  '69c415ceab80a8001247452c', // Azenha do Tio Luís - Riverside Watermill (Caminha, Minho; multi-unit)
   '6965335cbf04fe00137431cb', // Lima River Houses (Viana do Castelo, Minho; multi-unit)
 ];
 

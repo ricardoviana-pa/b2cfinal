@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { sortProperties } from '../client/src/lib/utils';
-import { CURATED_PROPERTY_ORDER, PINNED_LAST_GUESTY_IDS } from '../client/src/config/propertyOrder';
+import { CURATED_PROPERTY_ORDER, PINNED_LAST_GUESTY_IDS, PARTNER_LEAD_ORDER, HOME_FEATURED_ORDER } from '../client/src/config/propertyOrder';
 import { countFacetOptions, matchesFacets, parseHomeFacets, activeFacetCount } from '../client/src/lib/homeFacets';
 import type { Property } from '../client/src/lib/types';
+import partners from '../client/src/data/tripwix-properties.json';
 
 const home = (over: Partial<Property> & { guestyId: string }): Property => ({
   id: over.guestyId, slug: `home-${over.guestyId}`, name: `Home ${over.guestyId}`, bedrooms: 3, maxGuests: 6,
@@ -36,6 +37,28 @@ describe('catalogue order', () => {
       CURATED_PROPERTY_ORDER[0], 'uncurated-house', coastal,
       'uncurated-flat', shoreline,
     ]);
+  });
+
+  it('opens with the partner homes, in PARTNER_LEAD_ORDER, ahead of every home of ours', () => {
+    const partner = (slug: string) => home({ guestyId: '', id: `partner-${slug}`, slug, source: 'partner', propertyType: 'Villa' } as any);
+    const list = [
+      home({ guestyId: 'uncurated-house', propertyType: 'House' }),
+      home({ guestyId: CURATED_PROPERTY_ORDER[0], propertyType: 'House' }),
+      partner('not-on-the-list'),
+      partner(PARTNER_LEAD_ORDER[3]),
+      partner(PARTNER_LEAD_ORDER[0]),
+    ];
+    expect(sortProperties(list, 'recommended').map((p) => p.slug)).toEqual([
+      PARTNER_LEAD_ORDER[0], PARTNER_LEAD_ORDER[3], 'not-on-the-list',
+      `home-${CURATED_PROPERTY_ORDER[0]}`, 'home-uncurated-house',
+    ]);
+  });
+
+  it('lists every partner home once, the homepage ones first and in the same order', () => {
+    const slugs = (partners as { slug: string; isActive?: boolean }[]).filter((p) => p.isActive !== false).map((p) => p.slug);
+    expect([...PARTNER_LEAD_ORDER].sort()).toEqual([...slugs].sort());
+    const onHome = HOME_FEATURED_ORDER.filter((k) => k.startsWith('partner-')).map((k) => k.slice('partner-'.length));
+    expect(PARTNER_LEAD_ORDER.slice(0, onHome.length)).toEqual(onHome);
   });
 
   it('keeps the pinned-last homes out of the curated tier', () => {
