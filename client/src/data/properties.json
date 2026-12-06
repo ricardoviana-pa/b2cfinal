@@ -31729,7 +31729,7 @@
     "propertyType": "Villa",
     "checkInTime": "16:00",
     "checkOutTime": "11:00",
-    "areaSquareFeet": 2152.782,
+    "areaSquareFeet": 30140,
     "reviews": [
       {
         "rating": 5,
@@ -32059,8 +32059,8 @@
     ],
     "averageRating": 4.95,
     "reviewCount": 20,
-    "lastModified": "2026-11-23",
-    "contentHash": "4be0dc5a24c9fa1d5f8419be9b1ca55ae26561b4"
+    "lastModified": "2026-12-06",
+    "contentHash": "3cf299708432a7ab6c6ace001074cf849da2ec33"
   },
   {
     "id": "guesty-6aeb0c8885edf50014362275",
