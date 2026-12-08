@@ -186,7 +186,7 @@ export function sitePlanFromNote(notes: unknown): Pick<FolioSnapshot, "sitePlan"
   return { sitePlan: null, siteScheduledBalance: 0, settleAlerted };
 }
 
-/** Reserva do Open API (GET /v1/reservations[/:id] com `money`) → retrato. */
+/** Reserva no formato do Open API antigo (com `money`) → retrato. Os endpoints novos chegam aqui já nesse formato (folio-guard-guesty.ts). */
 export function snapshotFromReservation(r: any): FolioSnapshot | null {
   const reservationId = String(r?._id ?? r?.id ?? "");
   if (!reservationId) return null;
@@ -657,45 +657,75 @@ function baselineFromRow(r: any): StoredBaseline {
   };
 }
 
+/** Adaptador do cliente do Guesty para as leituras do folio-guard-guesty. */
+function guestyGet(client: { request<T>(method: "GET", endpoint: string, options?: any): Promise<T> }) {
+  return (endpoint: string, query?: Record<string, string | number | string[] | undefined>) =>
+    client.request<any>("GET", endpoint, query ? { query } : undefined);
+}
+
+/** A listagem antiga (GET /v1/reservations), recurso até 1 mar 2027. */
+async function listReservationsLegacy(
+  guestyClient: { request<T>(method: "GET", endpoint: string, options?: any): Promise<T> },
+  checkOutFrom: string,
+): Promise<any[]> {
+  const out: any[] = [];
+  const limit = 100;
+  const filters = JSON.stringify([{ field: "checkOut", operator: "$gte", value: checkOutFrom }]);
+  for (let page = 0; page < 40; page++) {
+    const data = await guestyClient.request<any>("GET", "/v1/reservations", {
+      query: { filters, fields: RESERVATION_FIELDS, limit, skip: page * limit },
+    });
+    const results: any[] = Array.isArray(data?.results) ? data.results : Array.isArray(data) ? data : [];
+    out.push(...results);
+    const count = Number(data?.count);
+    if (results.length < limit || (Number.isFinite(count) && out.length >= count)) break;
+  }
+  // A listagem pode não trazer o `money` (campos aninhados variam entre
+  // versões da Open API). Sem ele não há nada a comparar: lê-se cada
+  // reserva direta à parte, devagar, em vez de concluir "tudo bem".
+  if (out.length && out.every((r) => !r?.money)) {
+    const direct = out.filter((r) => isDirectSource(r?.source)).slice(0, 600);
+    console.warn(`[FolioGuard] listagem sem money: a ler ${direct.length} reservas diretas uma a uma`);
+    const full: any[] = [];
+    for (const r of direct) {
+      const one = await guestyClient
+        .request<any>("GET", `/v1/reservations/${r._id}`, { query: { fields: RESERVATION_FIELDS } })
+        .catch(() => null);
+      if (one) full.push(one);
+      await new Promise((ok) => setTimeout(ok, 250));
+    }
+    return full;
+  }
+  return out;
+}
+
 export function productionFolioGuardDeps(): FolioGuardDeps {
   return {
     async fetchReservation(reservationId) {
       const { guestyClient } = await import("../lib/guesty");
+      const { fetchFolioReservationV3 } = await import("./folio-guard-guesty");
+      const { legacyReservationsAvailable } = await import("./guesty-reservation-v3");
+      try {
+        return await fetchFolioReservationV3(guestyGet(guestyClient), reservationId);
+      } catch (err: any) {
+        if (!legacyReservationsAvailable()) throw err;
+        console.warn(`[Guesty v3] folio-guard: leitura de ${reservationId} falhou (${err?.message || err}) — a ler pelo endpoint legado`);
+      }
       return guestyClient.request<any>("GET", `/v1/reservations/${reservationId}`, {
         query: { fields: RESERVATION_FIELDS },
       });
     },
     async listReservations(checkOutFrom) {
       const { guestyClient } = await import("../lib/guesty");
-      const out: any[] = [];
-      const limit = 100;
-      const filters = JSON.stringify([{ field: "checkOut", operator: "$gte", value: checkOutFrom }]);
-      for (let page = 0; page < 40; page++) {
-        const data = await guestyClient.request<any>("GET", "/v1/reservations", {
-          query: { filters, fields: RESERVATION_FIELDS, limit, skip: page * limit },
-        });
-        const results: any[] = Array.isArray(data?.results) ? data.results : Array.isArray(data) ? data : [];
-        out.push(...results);
-        const count = Number(data?.count);
-        if (results.length < limit || (Number.isFinite(count) && out.length >= count)) break;
+      const { listFolioReservationsV3 } = await import("./folio-guard-guesty");
+      const { legacyReservationsAvailable } = await import("./guesty-reservation-v3");
+      try {
+        return await listFolioReservationsV3(guestyGet(guestyClient), checkOutFrom, { pauseMs: 250 });
+      } catch (err: any) {
+        if (!legacyReservationsAvailable()) throw err;
+        console.warn(`[Guesty v3] folio-guard: pesquisa de reservas falhou (${err?.message || err}) — a listar pelo endpoint legado`);
       }
-      // A listagem pode não trazer o `money` (campos aninhados variam entre
-      // versões da Open API). Sem ele não há nada a comparar: lê-se cada
-      // reserva direta à parte, devagar, em vez de concluir "tudo bem".
-      if (out.length && out.every((r) => !r?.money)) {
-        const direct = out.filter((r) => isDirectSource(r?.source)).slice(0, 600);
-        console.warn(`[FolioGuard] listagem sem money: a ler ${direct.length} reservas diretas uma a uma`);
-        const full: any[] = [];
-        for (const r of direct) {
-          const one = await guestyClient
-            .request<any>("GET", `/v1/reservations/${r._id}`, { query: { fields: RESERVATION_FIELDS } })
-            .catch(() => null);
-          if (one) full.push(one);
-          await new Promise((ok) => setTimeout(ok, 250));
-        }
-        return full;
-      }
-      return out;
+      return listReservationsLegacy(guestyClient, checkOutFrom);
     },
     async loadBaselines(ids) {
       const map = new Map<string, StoredBaseline>();
