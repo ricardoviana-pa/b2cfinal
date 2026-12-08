@@ -221,30 +221,30 @@ describe("writeReservationOtherNote (PUT /v1/reservations-v3/{id}/notes)", () =>
   });
 });
 
-describe("createGuestPaymentMethod (POST /v1/payment-methods)", () => {
+describe("createGuestPaymentMethod", () => {
   const input = { guestId: "guest-1", paymentMethodId: "pm_1", paymentProviderId: "prov-1", reservationId: RES, confirmationCode: "GY-abc12345" };
+  const legacyBody = { stripeCardToken: "pm_1", paymentProviderId: "prov-1", reservationId: RES, reuse: true, skipSetupIntent: true };
 
-  it("liga o cartão pela reserva via confirmationCode", async () => {
+  it("até 1 mar 2027 vai só pelo antigo, com skipSetupIntent (o novo deixava um cartão falhado que bloqueava o antigo, GY-3U3mccsP)", async () => {
+    request.mockResolvedValueOnce({});
+    await createGuestPaymentMethod(input);
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(request).toHaveBeenCalledWith("POST", "/v1/guests/guest-1/payment-methods", { body: legacyBody });
+  });
+
+  it("até 1 mar 2027, uma recusa do antigo sobe (sem tentar o novo)", async () => {
+    request.mockRejectedValueOnce(refused(400));
+    await expect(createGuestPaymentMethod(input)).rejects.toThrow();
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it("depois de 1 mar 2027 usa o novo pela reserva (confirmationCode), também com skipSetupIntent", async () => {
+    vi.setSystemTime(new Date("2027-03-02T10:00:00Z"));
     request.mockResolvedValueOnce({ _id: "m1", status: "ACTIVE" });
     await createGuestPaymentMethod(input);
     expect(request).toHaveBeenCalledWith("POST", "/v1/payment-methods", {
-      body: { guestId: "guest-1", paymentProviderId: "prov-1", confirmationCode: "GY-abc12345", stripeCardToken: "pm_1", reuse: true },
+      body: { guestId: "guest-1", paymentProviderId: "prov-1", confirmationCode: "GY-abc12345", stripeCardToken: "pm_1", reuse: true, skipSetupIntent: true },
     });
-  });
-
-  it("4xx: vai pelo endpoint antigo com o skipSetupIntent de sempre", async () => {
-    request.mockRejectedValueOnce(refused(400)).mockResolvedValueOnce({});
-    await createGuestPaymentMethod(input);
-    expect(request).toHaveBeenLastCalledWith("POST", "/v1/guests/guest-1/payment-methods", {
-      body: { stripeCardToken: "pm_1", paymentProviderId: "prov-1", reservationId: RES, reuse: true, skipSetupIntent: true },
-    });
-  });
-
-  it("500 do Guesty ('Guest not found', visto em produção): também vai pelo antigo", async () => {
-    request.mockRejectedValueOnce(refused(500)).mockResolvedValueOnce({});
-    await createGuestPaymentMethod(input);
-    expect(request).toHaveBeenCalledTimes(2);
-    expect(request.mock.calls[1][1]).toBe("/v1/guests/guest-1/payment-methods");
   });
 
   it("depois de 1 mar 2027 a falha sobe", async () => {
@@ -254,11 +254,10 @@ describe("createGuestPaymentMethod (POST /v1/payment-methods)", () => {
     expect(request).toHaveBeenCalledTimes(1);
   });
 
-  it("sem código de confirmação usa o antigo enquanto existe", async () => {
-    request.mockResolvedValueOnce({});
-    await createGuestPaymentMethod({ ...input, confirmationCode: null });
-    expect(request).toHaveBeenCalledTimes(1);
-    expect(request.mock.calls[0][1]).toBe("/v1/guests/guest-1/payment-methods");
+  it("depois de 1 mar 2027, sem código de confirmação, lança sem chamar o Guesty", async () => {
+    vi.setSystemTime(new Date("2027-03-02T10:00:00Z"));
+    await expect(createGuestPaymentMethod({ ...input, confirmationCode: null })).rejects.toThrow(/confirmationCode/);
+    expect(request).not.toHaveBeenCalled();
   });
 });
 
