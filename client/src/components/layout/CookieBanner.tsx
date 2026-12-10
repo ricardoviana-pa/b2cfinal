@@ -148,7 +148,7 @@ export default function CookieBanner() {
         type="checkbox"
         checked={categories[key]}
         onChange={(e) => setCategories((c) => ({ ...c, [key]: e.target.checked }))}
-        className="mt-0.5 h-3.5 w-3.5 accent-[#725638]"
+        className="mt-0.5 h-3.5 w-3.5 min-h-0 min-w-0 shrink-0 accent-[#725638]"
       />
       <span className="text-[12px] leading-snug text-[#1A1A18]">
         {label} <span className="text-[12px] text-[#34322E]">· {note}</span>
@@ -190,8 +190,11 @@ export default function CookieBanner() {
           {customizing && (
             <fieldset id="cookie-categories" className="mt-3 space-y-2 border-t border-[#8B7355]/40 pt-3">
               <legend className="sr-only">{t('cookieBanner.customize')}</legend>
+              {/* The checkboxes stay 14 px (the site-wide 44 px minimum for inputs,
+                  index.css, made them 44 px squares here); the whole line is the
+                  label, so the tap area is the line. */}
               <label className="flex items-start gap-2 opacity-80">
-                <input type="checkbox" checked disabled className="mt-0.5 h-3.5 w-3.5 accent-[#725638]" />
+                <input type="checkbox" checked disabled className="mt-0.5 h-3.5 w-3.5 min-h-0 min-w-0 shrink-0 accent-[#725638]" />
                 <span className="text-[12px] leading-snug text-[#1A1A18]">
                   {t('cookieBanner.categoryEssential')} <span className="text-[12px] text-[#34322E]">· {t('cookieBanner.categoryEssentialNote')}</span>
                 </span>
