@@ -74,6 +74,14 @@ describe('origem da visita: consentimento', () => {
     expect(origin.visitOriginPayload()).toMatchObject({ consent: true, stored: true });
   });
 
+  it('com a publicidade desligada em "Personalizar" não escreve nada e o checkout leva só consent:false', async () => {
+    const b = setup({ consent: 'analytics-v3', search: '?utm_source=google&utm_medium=cpc' });
+    const { origin } = await load();
+    expect(b.win.localStorage.getItem(KEY)).toBeNull();
+    expect(origin.visitOriginPayload()).toEqual({ v: 1, consent: false });
+    expect(origin.checkoutOriginUpdate()).toEqual({ v: 1, consent: false });
+  });
+
   it('com "Apenas essenciais" não escreve nada e o checkout leva só consent:false', async () => {
     const consent = 'essential';
     const b = setup({ consent, search: '?utm_source=email&utm_medium=email&utm_campaign=2026-09_o1_base_antigos' });

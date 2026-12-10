@@ -7,13 +7,19 @@ import { VISIT_ORIGIN_STORAGE_KEY } from "@shared/visit-origin";
  *  Meta/Clarity/OpenAI revoked, measurement cookies cleared). Meta and Clarity
  *  tags stay gated inside GTM (additional consent `ad_storage` /
  *  `analytics_storage`), so they follow the same state. */
-export type CookieChoice = 'all' | 'essential';
+/** Granular choice (10 dez 2026, pedido do Ricardo): "Personalizar" in the
+ *  banner lets the visitor turn off analytics and/or advertising separately.
+ *  'analytics' = only analytics kept, 'marketing' = only advertising kept. */
+export type CookieChoice = 'all' | 'essential' | 'analytics' | 'marketing';
+export type CookieCategories = { analytics: boolean; marketing: boolean };
 export const COOKIE_CHOICE_KEY = 'pa-cookies-consent';
 // Bumped whenever earlier grants must be asked again; denials ("essential")
 // are always kept. v2: grants did not name OpenAI. v3 (10 dez 2026, pedido do
 // Ricardo): fresh start with the opt-out banner; earlier "Aceitar tudo" answers
 // are cleared, earlier refusals stay respected.
 const CURRENT_ALL_GRANT = 'all-v3';
+const STORED_PARTIAL: Record<string, CookieChoice> = { 'analytics-v3': 'analytics', 'marketing-v3': 'marketing' };
+const PARTIAL_KEY: Partial<Record<CookieChoice, string>> = { analytics: 'analytics-v3', marketing: 'marketing-v3' };
 export const COOKIE_PREFERENCES_EVENT = 'pa:cookie-preferences';
 export const COOKIE_CHOICE_EVENT = 'pa:cookie-choice';
 const SESSION_DENIAL_KEY = 'pa-cookies-denied';
@@ -39,50 +45,75 @@ let vendorsMayBeActive = false;
 export const CONSENT_GRANTED_EVENT = 'pa_consent_granted';
 let preferencesRequested = false;
 
-/** Opt-out: only an explicit "Apenas essenciais" turns measurement off. */
+/** Opt-out: each category is on until the visitor turns it off. */
+function categoriesOf(value: CookieChoice | null = choice): CookieCategories {
+  return {
+    analytics: value !== 'essential' && value !== 'marketing',
+    marketing: value !== 'essential' && value !== 'analytics',
+  };
+}
+
+function choiceFor({ analytics, marketing }: CookieCategories): CookieChoice {
+  if (analytics && marketing) return 'all';
+  if (analytics) return 'analytics';
+  if (marketing) return 'marketing';
+  return 'essential';
+}
+
+/** Any optional measurement on (until "Apenas essenciais"). */
 function measurementGranted(value: CookieChoice | null = choice): boolean {
-  return value !== 'essential';
+  const c = categoriesOf(value);
+  return c.analytics || c.marketing;
 }
 
 function storedChoice(): CookieChoice | null {
   try {
-    if (window.sessionStorage.getItem(SESSION_DENIAL_KEY) === '1') return 'essential';
+    const denial = window.sessionStorage.getItem(SESSION_DENIAL_KEY);
+    if (denial === '1' || denial === 'essential') return 'essential';
+    if (denial === 'analytics' || denial === 'marketing') return denial;
   } catch { /* Storage can be unavailable in private/embedded browsers. */ }
   try {
     const value = window.localStorage.getItem(COOKIE_CHOICE_KEY);
-    return value === CURRENT_ALL_GRANT ? 'all' : value === 'essential' ? 'essential' : null;
+    if (value === CURRENT_ALL_GRANT) return 'all';
+    if (value === 'essential') return 'essential';
+    return (value && STORED_PARTIAL[value]) || null;
   } catch { return null; }
 }
 
-function googleConsent(state: ConsentState) {
+function googleConsent({ analytics, marketing }: CookieCategories) {
+  const ads: ConsentState = marketing ? 'granted' : 'denied';
   return {
-    ad_storage: state,
-    ad_user_data: state,
-    ad_personalization: state,
-    analytics_storage: state,
+    ad_storage: ads,
+    ad_user_data: ads,
+    ad_personalization: ads,
+    analytics_storage: (analytics ? 'granted' : 'denied') as ConsentState,
   };
 }
 
-function updateConsent(granted: boolean) {
+function updateConsent(categories: CookieCategories) {
   if (!isLiveSiteHostname(window.location.hostname)) return;
-  const state = granted ? 'granted' : 'denied';
-  window.gtag?.('consent', 'update', googleConsent(state));
+  window.gtag?.('consent', 'update', googleConsent(categories));
+  const ads = categories.marketing ? 'granted' : 'denied';
+  const analytics = categories.analytics ? 'granted' : 'denied';
   // Queue the decision before Clarity's script is injected by GTM.
-  if (granted && !window.clarity) {
+  if (categories.analytics && !window.clarity) {
     const queue: ClarityFunction = (...args) => { (queue.q = queue.q || []).push(args); };
     window.clarity = queue;
   }
-  window.clarity?.('consentv2', { ad_Storage: state, analytics_Storage: state });
-  window.fbq?.('consent', granted ? 'grant' : 'revoke');
+  window.clarity?.('consentv2', { ad_Storage: ads, analytics_Storage: analytics });
+  window.fbq?.('consent', categories.marketing ? 'grant' : 'revoke');
   // The GTM base tag must explicitly grant consent before initialization as well.
-  try { window.oaiq?.('consent', granted); } catch { /* optional vendor must not break booking */ }
+  try { window.oaiq?.('consent', categories.marketing); } catch { /* optional vendor must not break booking */ }
 }
 
-function clearMeasurementCookies() {
+const ANALYTICS_COOKIES = /^(_ga($|_)|_gid$|_gat($|_)|_clck$|_clsk$)/;
+const MARKETING_COOKIES = /^(_gcl_|_fbi$|_fbp$|_fbc$|__oppref$|__obref$)/;
+
+function clearMeasurementCookies(categories: CookieCategories = { analytics: false, marketing: false }) {
   if (!isLiveSiteHostname(window.location.hostname)) return;
-  // Only known measurement cookies. Booking, login and basket storage are untouched.
+  // Only known measurement cookies of the refused categories. Booking, login and basket storage are untouched.
   const names = document.cookie.split(';').map(part => part.split('=')[0].trim())
-    .filter(name => /^(_ga($|_)|_gid$|_gat($|_)|_gcl_|_fbi$|_fbp$|_fbc$|_clck$|_clsk$|__oppref$|__obref$)/.test(name));
+    .filter(name => (!categories.analytics && ANALYTICS_COOKIES.test(name)) || (!categories.marketing && MARKETING_COOKIES.test(name)));
   const host = window.location.hostname;
   const domains = ['', host];
   if (host === 'portugalactive.com' || host.endsWith('.portugalactive.com')) domains.push('portugalactive.com');
@@ -141,6 +172,23 @@ export function isMeasurementGranted(): boolean {
   return typeof window !== 'undefined' && measurementGranted();
 }
 
+/** Current categories (opt-out: both on until turned off). */
+export function getCookieCategories(): CookieCategories {
+  return typeof window === 'undefined' ? { analytics: false, marketing: false } : categoriesOf();
+}
+
+/** Advertising on (Google Ads, Meta, OpenAI): enhanced conversions, Meta
+ *  Conversions API signals and the visit's campaign origin depend on it. */
+export function isMarketingGranted(): boolean {
+  return typeof window !== 'undefined' && categoriesOf().marketing;
+}
+
+export function hasMarketingConsent(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (dataLayerDebugEnabled()) return true;
+  return isLiveSiteHostname(window.location.hostname) && categoriesOf().marketing;
+}
+
 export function willReloadForEssential(): boolean {
   return vendorsMayBeActive;
 }
@@ -158,37 +206,45 @@ export function consumeCookiePreferencesRequest(): boolean {
 
 function applyChoice(value: CookieChoice | null) {
   const hadVendors = vendorsMayBeActive;
-  const wasGranted = measurementGranted();
-  const granted = measurementGranted(value);
+  const before = categoriesOf();
+  const after = categoriesOf(value);
   choice = value;
-  updateConsent(granted);
-  if (granted && !wasGranted && gtmLoaded && isLiveSiteHostname(window.location.hostname)) {
+  updateConsent(after);
+  const newlyGranted = (after.analytics && !before.analytics) || (after.marketing && !before.marketing);
+  const revoked = (before.analytics && !after.analytics) || (before.marketing && !after.marketing);
+  if (newlyGranted && gtmLoaded && isLiveSiteHostname(window.location.hostname)) {
     // GTM already ran its page-load triggers while consent was denied, so the
     // gated Meta/Clarity tags need an explicit event to start on this page.
     vendorsMayBeActive = true;
     window.dataLayer.push({ event: CONSENT_GRANTED_EVENT });
   }
-  if (!granted) { clearMeasurementCookies(); clearMeasurementStorage(); }
+  if (!after.analytics || !after.marketing) clearMeasurementCookies(after);
+  if (!after.marketing) clearMeasurementStorage();
   window.dispatchEvent(new Event(COOKIE_CHOICE_EVENT));
-  if (granted) startWhenReady();
+  if (after.analytics || after.marketing) startWhenReady();
   // A loaded recording library cannot be unloaded reliably in an SPA. Revocation
-  // is signalled first, then a fresh document keeps Meta/Clarity absent. GTM
-  // itself stays (Google tags fall back to cookieless pings).
-  else if (hadVendors) window.location.reload();
+  // is signalled first, then a fresh document keeps the refused vendors absent.
+  // GTM itself stays (Google tags fall back to cookieless pings).
+  if (revoked && hadVendors) window.location.reload();
 }
 
 export function saveCookieChoice(value: CookieChoice): void {
   try {
-    window.localStorage.setItem(COOKIE_CHOICE_KEY, value === 'all' ? CURRENT_ALL_GRANT : value);
+    window.localStorage.setItem(COOKIE_CHOICE_KEY, value === 'all' ? CURRENT_ALL_GRANT : (PARTIAL_KEY[value] ?? value));
     window.sessionStorage.removeItem(SESSION_DENIAL_KEY);
   } catch {
-    if (value === 'essential') {
-      // Avoid restoring a legacy "all" choice after a quota/write failure.
+    if (value !== 'all') {
+      // Avoid restoring an earlier wider choice after a quota/write failure.
       try { window.localStorage.removeItem(COOKIE_CHOICE_KEY); } catch { /* unavailable */ }
-      try { window.sessionStorage.setItem(SESSION_DENIAL_KEY, '1'); } catch { /* unavailable */ }
+      try { window.sessionStorage.setItem(SESSION_DENIAL_KEY, value === 'essential' ? '1' : value); } catch { /* unavailable */ }
     }
   }
   applyChoice(value);
+}
+
+/** "Personalizar": save the categories the visitor left on. */
+export function saveCookieCategories(categories: CookieCategories): void {
+  saveCookieChoice(choiceFor(categories));
 }
 
 export function bootstrapMeasurement(): void {
@@ -197,14 +253,12 @@ export function bootstrapMeasurement(): void {
   choice = storedChoice();
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
-  const granted = measurementGranted();
-  window.gtag('consent', 'default', googleConsent(granted ? 'granted' : 'denied'));
-  if (granted) updateConsent(true);
-  else {
-    // Refused: Google tags only send redacted cookieless pings.
-    window.gtag('set', 'ads_data_redaction', true);
-    clearMeasurementCookies(); clearMeasurementStorage();
-  }
+  const categories = categoriesOf();
+  window.gtag('consent', 'default', googleConsent(categories));
+  // Advertising refused: Google Ads only sends redacted cookieless pings.
+  if (!categories.marketing) { window.gtag('set', 'ads_data_redaction', true); clearMeasurementStorage(); }
+  if (!categories.analytics || !categories.marketing) clearMeasurementCookies(categories);
+  if (categories.analytics || categories.marketing) updateConsent(categories);
   if (document.readyState === 'complete') startWhenReady();
   else window.addEventListener('load', () => window.setTimeout(loadMeasurement, 100), { once: true });
   window.addEventListener('storage', event => {

@@ -24,6 +24,14 @@ responde ao banner e as campanhas ficavam sem medição. Substitui o opt-in de
   Quem tinha "Aceitar tudo" (`all-v2`) volta a ver o banner na página
   principal (e continua medido, como qualquer visitante sem resposta); quem
   recusou (`essential`) continua bloqueado.
+- **Cartão compacto no canto inferior direito** (largura toda no telemóvel),
+  texto curto. "Personalizar" abre as categorias, todas ligadas por defeito
+  (é o estado real em opt-out): Essenciais (sempre), Análise (GA4, Clarity →
+  `analytics_storage`) e Publicidade (Google Ads, Meta, OpenAI → `ad_*`), com
+  "Apenas essenciais" e "Guardar". Guardam-se como `analytics-v3` /
+  `marketing-v3`; desligar uma categoria apaga os seus cookies e recarrega a
+  página. Conversões otimizadas, sinais para a API da Meta e a origem da
+  visita dependem da Publicidade (`hasMarketingConsent`).
 - **Banner só na página principal**, 3,5 s depois de entrar (PR #263);
   "Gerir cookies" abre-o em qualquer página.
 - **GTM sem alterações**: as verificações extra de consentimento das tags

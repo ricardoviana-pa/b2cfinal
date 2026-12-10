@@ -22,7 +22,7 @@ import {
   type StoredOriginState,
   type VisitOriginPayload,
 } from "@shared/visit-origin";
-import { COOKIE_CHOICE_EVENT, getCookieChoice, isMeasurementGranted } from "./measurementConsent";
+import { COOKIE_CHOICE_EVENT, isMarketingGranted } from "./measurementConsent";
 
 let started = false;
 let landing: LandingResult | null = null;
@@ -34,8 +34,8 @@ let storageOk = false;
 let memoryAhead = false;
 
 function consentGranted(): boolean {
-  // Opt-out: on until "Apenas essenciais" (measurementConsent.ts).
-  return isMeasurementGranted();
+  // Opt-out: on until advertising is refused in the banner (measurementConsent.ts).
+  return isMarketingGranted();
 }
 
 function navigationType(): string | undefined {
@@ -128,11 +128,12 @@ export function visitOriginPayload(): VisitOriginPayload {
  *   - "Aceitar tudo" ou ainda sem resposta ao banner: a origem deste aparelho,
  *     que o servidor junta à do intent (por exemplo um link de recuperação com
  *     UTM aberto no checkout);
- *   - "Apenas essenciais": { consent: false }, que apaga a origem do intent.
+ *   - "Apenas essenciais" ou publicidade desligada em "Personalizar":
+ *     { consent: false }, que apaga a origem do intent.
  */
 export function checkoutOriginUpdate(): VisitOriginPayload | null {
   if (typeof window === "undefined") return null;
-  if (getCookieChoice() === "essential") return { v: 1, consent: false };
+  if (!isMarketingGranted()) return { v: 1, consent: false };
   return visitOriginPayload();
 }
 
