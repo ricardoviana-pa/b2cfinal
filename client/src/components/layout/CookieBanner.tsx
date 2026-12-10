@@ -223,11 +223,13 @@ export default function CookieBanner() {
           <div className="mt-3 flex gap-2">
             {customizing ? (
               <>
-                <button type="button" onClick={handleEssentialOnly} className={secondary}>
-                  {t('cookieBanner.essentialOnly')}
-                </button>
+                {/* "Guardar" takes the spot of "Personalizar": a second tap in
+                    the same place saves, it never refuses everything. */}
                 <button type="button" onClick={handleSave} className={primary}>
                   {t('cookieBanner.save')}
+                </button>
+                <button type="button" onClick={handleEssentialOnly} className={secondary}>
+                  {t('cookieBanner.essentialOnly')}
                 </button>
               </>
             ) : (

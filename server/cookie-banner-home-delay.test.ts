@@ -46,3 +46,14 @@ describe('banner de cookies: fechar no X (10 dez 2026)', () => {
     expect(languageCardWaits({ ...phone, cookieChoice: null, onHomePage: true, cookieBannerClosed: false })).toBe(true);
   });
 });
+
+describe('banner de cookies: ordem dos botões em "Personalizar" (10 dez 2026)', () => {
+  it('"Guardar" fica onde estava "Personalizar" (à esquerda) e "Apenas essenciais" à direita', () => {
+    const src = fs.readFileSync('client/src/components/layout/CookieBanner.tsx', 'utf8');
+    const custom = src.slice(src.indexOf('{customizing ? ('), src.indexOf(') : ('));
+    expect(custom.indexOf('onClick={handleSave}')).toBeGreaterThan(-1);
+    expect(custom.indexOf('onClick={handleSave}')).toBeLessThan(custom.indexOf('onClick={handleEssentialOnly}'));
+    const first = src.slice(src.indexOf(') : ('));
+    expect(first.indexOf('onClick={handleCustomize}')).toBeLessThan(first.indexOf('onClick={handleAcceptAll}'));
+  });
+});
