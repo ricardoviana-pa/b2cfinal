@@ -261,7 +261,7 @@ export default function BlogArticle() {
       <section className="pb-16">
         <div className="container max-w-3xl mx-auto">
           {reviewed && contents.length > 0 && <nav aria-label={t('planning.inThisGuide')} className="bg-pa-warm border-y border-pa-sand p-6 mb-10"><h2 className="text-base font-medium mb-3">{t('planning.inThisGuide')}</h2><ol className="grid sm:grid-cols-2 gap-x-7 gap-y-1">{contents.map(h=><li key={h.id}><a href={`#${h.id}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4" onClick={()=>pushDL({event:'editorial_guide',article_slug:article.slug,language:i18n.language.split('-')[0],section:h.id,action:'chapter'})}>{h.title}</a></li>)}</ol></nav>}
-          <ArticleBody content={article.content} onLink={(action,targetPath)=>pushDL({event:'editorial_guide',article_slug:article.slug,language:i18n.language.split('-')[0],section:'body',action,...(targetPath ? {target_path:targetPath} : {})})} />
+          <ArticleBody content={article.content} tablePropertyCtas={article.slug === 'portugal-villa-holidays-2027'} onLink={(action,targetPath)=>pushDL({event:'editorial_guide',article_slug:article.slug,language:i18n.language.split('-')[0],section:'body',action,...(targetPath ? {target_path:targetPath} : {})})} />
         </div>
       </section>
 
