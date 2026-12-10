@@ -9,8 +9,11 @@ import { VISIT_ORIGIN_STORAGE_KEY } from "@shared/visit-origin";
  *  `analytics_storage`), so they follow the same state. */
 export type CookieChoice = 'all' | 'essential';
 export const COOKIE_CHOICE_KEY = 'pa-cookies-consent';
-// Previous grants did not name OpenAI; ask once again while keeping denials.
-const CURRENT_ALL_GRANT = 'all-v2';
+// Bumped whenever earlier grants must be asked again; denials ("essential")
+// are always kept. v2: grants did not name OpenAI. v3 (10 dez 2026, pedido do
+// Ricardo): fresh start with the opt-out banner; earlier "Aceitar tudo" answers
+// are cleared, earlier refusals stay respected.
+const CURRENT_ALL_GRANT = 'all-v3';
 export const COOKIE_PREFERENCES_EVENT = 'pa:cookie-preferences';
 export const COOKIE_CHOICE_EVENT = 'pa:cookie-choice';
 const SESSION_DENIAL_KEY = 'pa-cookies-denied';

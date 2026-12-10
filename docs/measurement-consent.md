@@ -20,6 +20,12 @@ responde ao banner e as campanhas ficavam sem medição. Substitui o opt-in de
 - **O banner continua a aparecer** a quem ainda não escolheu, com o texto a
   dizer que os cookies estão ativos e que se pode recusar. Política de cookies e
   de privacidade atualizadas nas 9 línguas.
+- **Recomeço das respostas ao banner**: `CURRENT_ALL_GRANT` passou a `all-v3`.
+  Quem tinha "Aceitar tudo" (`all-v2`) volta a ver o banner na página
+  principal (e continua medido, como qualquer visitante sem resposta); quem
+  recusou (`essential`) continua bloqueado.
+- **Banner só na página principal**, 3,5 s depois de entrar (PR #263);
+  "Gerir cookies" abre-o em qualquer página.
 - **GTM sem alterações**: as verificações extra de consentimento das tags
   Meta/Clarity/OpenAI passam a ser satisfeitas pelo `default` granted.
 - **Regressar ao opt-in**: basta trocar `measurementGranted()` em

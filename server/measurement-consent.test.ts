@@ -42,7 +42,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe('measurement consent and booking isolation', () => {
   // Opt-out (10 Dec 2026): measurement is on until "Apenas essenciais".
-  it.each([undefined, 'invalid', 'all', 'all-v2'])('loads GTM in granted consent mode with choice %s', async saved => {
+  it.each([undefined, 'invalid', 'all', 'all-v2', 'all-v3'])('loads GTM in granted consent mode with choice %s', async saved => {
     const b = setup(saved);
     const consent = await import('../client/src/lib/measurementConsent');
     await vi.runAllTimersAsync();
@@ -56,6 +56,18 @@ describe('measurement consent and booking isolation', () => {
     // Already on at page load: GTM page-load triggers start the gated tags, no extra event.
     expect(b.win.dataLayer.some(entry => entry.event === 'pa_consent_granted')).toBe(false);
     expect(consent.willReloadForEssential()).toBe(true);
+  });
+  it('fresh start (10 dez 2026): an earlier all-v2 grant is asked again, an earlier refusal stays', async () => {
+    const granted = setup('all-v2');
+    const consent = await import('../client/src/lib/measurementConsent');
+    expect(consent.getCookieChoice()).toBeNull(); // banner shows again on the homepage
+    expect(consent.hasMeasurementConsent()).toBe(true); // opt-out: still measured until a refusal
+    expect(granted.win.localStorage.getItem('pa-cookies-consent')).toBe('all-v2');
+    vi.resetModules(); vi.unstubAllGlobals();
+    setup('essential');
+    const again = await import('../client/src/lib/measurementConsent');
+    expect(again.getCookieChoice()).toBe('essential');
+    expect(again.hasMeasurementConsent()).toBe(false);
   });
   it('loads GTM in denied, redacted consent mode after a refusal', async () => {
     const b = setup('essential');
@@ -75,7 +87,7 @@ describe('measurement consent and booking isolation', () => {
     const consent = await import('../client/src/lib/measurementConsent');
     await vi.runAllTimersAsync();
     consent.saveCookieChoice('all');
-    expect(b.win.localStorage.getItem('pa-cookies-consent')).toBe('all-v2');
+    expect(b.win.localStorage.getItem('pa-cookies-consent')).toBe('all-v3');
     expect(b.win.dataLayer.some(entry => entry.event === 'pa_consent_granted')).toBe(false);
     expect(b.win.location.reload).not.toHaveBeenCalled();
   });
@@ -86,7 +98,7 @@ describe('measurement consent and booking isolation', () => {
     b.win.oaiq = vi.fn();
     consent.saveCookieChoice('all');
     expect(b.win.oaiq).toHaveBeenCalledWith('consent', true);
-    expect(b.win.localStorage.getItem('pa-cookies-consent')).toBe('all-v2');
+    expect(b.win.localStorage.getItem('pa-cookies-consent')).toBe('all-v3');
     await vi.runAllTimersAsync();
     expect(b.scripts).toHaveLength(1);
     const grant = b.win.dataLayer.findIndex(entry => entry[0] === 'consent' && entry[1] === 'update' && entry[2]?.ad_storage === 'granted');
@@ -116,7 +128,7 @@ describe('measurement consent and booking isolation', () => {
     expect(b.scripts).toHaveLength(1);
   });
   it.each(['dev.portugalactive.com', 'preview.onrender.com', 'localhost'])('never loads production tracking on %s even with consent', async hostname => {
-    const b = setup('all-v2'); b.win.location.hostname = hostname;
+    const b = setup('all-v3'); b.win.location.hostname = hostname;
     const consent = await import('../client/src/lib/measurementConsent');
     consent.saveCookieChoice('all');
     await vi.runAllTimersAsync();
@@ -125,7 +137,7 @@ describe('measurement consent and booking isolation', () => {
     expect(b.cookieWrites).toHaveLength(0);
   });
   it('restores an existing grant before loading GTM once', async () => {
-    const b = setup('all-v2');
+    const b = setup('all-v3');
     const consent = await import('../client/src/lib/measurementConsent');
     consent.bootstrapMeasurement(); consent.saveCookieChoice('all');
     await vi.runAllTimersAsync();
@@ -155,7 +167,7 @@ describe('measurement consent and booking isolation', () => {
     expect(consent.willReloadForEssential()).toBe(false);
   });
   it('revokes vendors, removes measurement cookies and reloads without touching booking storage', async () => {
-    const b = setup('all-v2'); const consent = await import('../client/src/lib/measurementConsent');
+    const b = setup('all-v3'); const consent = await import('../client/src/lib/measurementConsent');
     await vi.runAllTimersAsync(); b.win.fbq = vi.fn(); b.win.clarity = vi.fn(); b.win.oaiq = vi.fn();
     b.win.localStorage.setItem('pa-booking-draft', 'guest details');
     consent.saveCookieChoice('essential');
@@ -219,7 +231,7 @@ describe('measurement consent and booking isolation', () => {
     expect(b.win.dataLayer.some(entry => entry.event === 'purchase')).toBe(false);
   });
   it('applies a withdrawal made in another tab', async () => {
-    const b = setup('all-v2'); await import('../client/src/lib/measurementConsent');
+    const b = setup('all-v3'); await import('../client/src/lib/measurementConsent');
     await vi.runAllTimersAsync();
     b.win.localStorage.setItem('pa-cookies-consent', 'essential');
     b.listeners.get('storage')?.[0]({ key: 'pa-cookies-consent' });
@@ -238,7 +250,7 @@ describe('measurement consent and booking isolation', () => {
     });
   });
   it('returns to the opt-out default (on, banner again) when another tab clears all storage', async () => {
-    const b = setup('all-v2');
+    const b = setup('all-v3');
     const consent = await import('../client/src/lib/measurementConsent');
     await vi.runAllTimersAsync();
     b.win.localStorage.removeItem('pa-cookies-consent');
