@@ -29,3 +29,20 @@ describe('banner de cookies: só na página principal, com atraso', () => {
     expect(src).toContain('COOKIE_PREFERENCES_EVENT, open');
   });
 });
+
+describe('banner de cookies: fechar no X (10 dez 2026)', () => {
+  const src = fs.readFileSync('client/src/components/layout/CookieBanner.tsx', 'utf8');
+  it('o X fecha sem escolher e o banner não volta a abrir sozinho nesta visita', () => {
+    expect(fs.readFileSync('client/src/lib/fixedBottom.ts', 'utf8')).toContain("export const COOKIE_BANNER_DISMISSED_KEY = 'pa-cookie-banner-closed';");
+    expect(src).toContain("window.sessionStorage.setItem(COOKIE_BANNER_DISMISSED_KEY, '1')");
+    expect(src).toMatch(/onClick=\{handleClose\}\s+aria-label=\{t\('common\.close'\)\}/);
+    // fechar não grava escolha nenhuma
+    const close = src.slice(src.indexOf('const handleClose'), src.indexOf('const handleCustomize'));
+    expect(close).not.toContain('saveCookie');
+    expect(src.match(/getCookieChoice\(\) \|\| cookieBannerDismissed\(\)/g)).toHaveLength(2);
+  });
+  it('no telemóvel, com o banner fechado no X, o cartão de língua deixa de esperar', () => {
+    expect(languageCardWaits({ ...phone, cookieChoice: null, onHomePage: true, cookieBannerClosed: true })).toBe(false);
+    expect(languageCardWaits({ ...phone, cookieChoice: null, onHomePage: true, cookieBannerClosed: false })).toBe(true);
+  });
+});

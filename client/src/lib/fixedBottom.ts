@@ -195,3 +195,11 @@ export function publishBottomBarHeight(el: HTMLElement | null): (() => void) | u
     root.style.removeProperty(BOTTOM_BAR_H_VAR);
   };
 }
+
+/** Closed with the X (10 dez 2026, pedido do Ricardo): not a choice. Measurement
+ *  stays as for anyone who has not answered, and the banner does not open by
+ *  itself again in this visit (this tab's session); it comes back next visit. */
+export const COOKIE_BANNER_DISMISSED_KEY = 'pa-cookie-banner-closed';
+export function cookieBannerDismissed(): boolean {
+  try { return window.sessionStorage.getItem(COOKIE_BANNER_DISMISSED_KEY) === '1'; } catch { return false; }
+}

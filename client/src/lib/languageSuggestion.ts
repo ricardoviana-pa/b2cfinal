@@ -109,7 +109,7 @@ export const LG_MIN_WIDTH = 1024;
  * From lg the card sits in the left corner and the hero's search is a centred
  * pill: nothing to wait for.
  */
-export function languageCardWaits({ viewportWidth, homeHeroOnScreen, cookieChoice, cookieBannerOpen, onHomePage = true }: {
+export function languageCardWaits({ viewportWidth, homeHeroOnScreen, cookieChoice, cookieBannerOpen, onHomePage = true, cookieBannerClosed = false }: {
   viewportWidth: number;
   /** <html> carries HOME_HERO_ATTR. */
   homeHeroOnScreen: boolean;
@@ -119,9 +119,11 @@ export function languageCardWaits({ viewportWidth, homeHeroOnScreen, cookieChoic
   cookieBannerOpen: boolean;
   /** isHomePath(pathname): the only page where the banner opens by itself. */
   onHomePage?: boolean;
+  /** Closed with its X in this visit (CookieBanner): it will not open again. */
+  cookieBannerClosed?: boolean;
 }): boolean {
   if (viewportWidth < LG_MIN_WIDTH && homeHeroOnScreen) return true;
-  if (viewportWidth < SM_MIN_WIDTH && ((cookieChoice === null && onHomePage) || cookieBannerOpen)) return true;
+  if (viewportWidth < SM_MIN_WIDTH && ((cookieChoice === null && onHomePage && !cookieBannerClosed) || cookieBannerOpen)) return true;
   return false;
 }
 

@@ -23,7 +23,7 @@ import { useTranslation } from 'react-i18next';
 import { X } from 'lucide-react';
 import { pushDL } from '@/lib/datalayer';
 import { rememberLanguage } from '@/lib/languagePreference';
-import { COOKIE_BANNER_OPEN_ATTR, HOME_HERO_ATTR, LANGUAGE_CARD_ATTR, RISE_ABOVE_COOKIE_BANNER } from '@/lib/fixedBottom';
+import { COOKIE_BANNER_OPEN_ATTR, HOME_HERO_ATTR, LANGUAGE_CARD_ATTR, RISE_ABOVE_COOKIE_BANNER, cookieBannerDismissed } from '@/lib/fixedBottom';
 import { COOKIE_CHOICE_EVENT, getCookieChoice } from '@/lib/measurementConsent';
 import { LANGUAGE_CHOICE_KEY, SUGGESTION_COPY, SUGGESTION_DECLINED_KEY, SUGGESTION_SHOWN_KEY, hasBottomBookingBar, isHomePath, languageCardWaits, pageOffersLanguage, pathInLanguage, shownThisVisit, suggestedLanguage, type SuggestedLanguage, homeHeroOnScreen } from '@/lib/languageSuggestion';
 
@@ -47,6 +47,7 @@ function cardWaitsNow(): boolean {
     cookieChoice: getCookieChoice(),
     cookieBannerOpen: root.hasAttribute(COOKIE_BANNER_OPEN_ATTR),
     onHomePage: isHomePath(window.location.pathname),
+    cookieBannerClosed: cookieBannerDismissed(),
   });
 }
 

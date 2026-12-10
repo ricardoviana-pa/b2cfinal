@@ -6,10 +6,11 @@
    ========================================================================== */
 
 import { useState, useEffect, useRef } from 'react';
+import { X } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { COOKIE_CHOICE_EVENT, COOKIE_PREFERENCES_EVENT, consumeCookiePreferencesRequest, getCookieCategories, getCookieChoice, saveCookieCategories, saveCookieChoice, type CookieCategories } from '@/lib/measurementConsent';
-import { COOKIE_BANNER_OPEN_ATTR } from '@/lib/fixedBottom';
+import { COOKIE_BANNER_DISMISSED_KEY, COOKIE_BANNER_OPEN_ATTR, cookieBannerDismissed } from '@/lib/fixedBottom';
 import { isLiveSiteHostname } from '@shared/deployment';
 import { isHomePath } from '@/lib/languageSuggestion';
 
@@ -75,10 +76,10 @@ export default function CookieBanner() {
   // Without a choice: only on the homepage, COOKIE_BANNER_DELAY_MS after
   // arriving there; leaving the homepage closes it (unless opened by request).
   useEffect(() => {
-    if (requestedRef.current || getCookieChoice()) return;
+    if (requestedRef.current || getCookieChoice() || cookieBannerDismissed()) return;
     if (!onHome) { setVisible(false); return; }
     const timer = window.setTimeout(() => {
-      if (requestedRef.current || getCookieChoice()) return;
+      if (requestedRef.current || getCookieChoice() || cookieBannerDismissed()) return;
       setCustomizing(false);
       setCategories(getCookieCategories());
       setVisible(true);
@@ -120,6 +121,12 @@ export default function CookieBanner() {
   const handleEssentialOnly = () => {
     reportInitialDecision('essential');
     saveCookieChoice('essential');
+    setVisible(false);
+  };
+
+  const handleClose = () => {
+    try { window.sessionStorage.setItem(COOKIE_BANNER_DISMISSED_KEY, '1'); } catch { /* unavailable: closes for this page only */ }
+    requestedRef.current = false;
     setVisible(false);
   };
 
@@ -173,9 +180,18 @@ export default function CookieBanner() {
           floating buttons, lib/fixedBottom.ts) but lets clicks through; only
           the card takes them. */}
       <div className="flex justify-end p-3 sm:p-4">
-        <div className="pointer-events-auto w-full sm:w-[320px] rounded-xl bg-[#E5DACA] border-t-[3px] border-[#8B7355] shadow-[0_8px_28px_rgba(26,26,24,0.22)] p-3.5">
+        <div className="relative pointer-events-auto w-full sm:w-[320px] rounded-xl bg-[#E5DACA] border-t-[3px] border-[#8B7355] shadow-[0_8px_28px_rgba(26,26,24,0.22)] p-3.5">
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label={t('common.close')}
+            title={t('common.close')}
+            className="absolute top-1.5 right-1.5 flex h-8 w-8 min-h-0 min-w-0 items-center justify-center rounded-full text-[#34322E] hover:bg-[#EDE4D5] hover:text-[#1A1A18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#725638] transition-colors"
+          >
+            <X className="h-4 w-4" aria-hidden />
+          </button>
           <p
-            className="text-[12px] leading-snug text-[#34322E]"
+            className="pr-7 text-[12px] leading-snug text-[#34322E]"
             style={{ fontFamily: 'var(--font-body)', fontWeight: 400 }}
           >
             {t('cookieBanner.description')}{' '}
