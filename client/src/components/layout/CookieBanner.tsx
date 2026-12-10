@@ -127,7 +127,7 @@ export default function CookieBanner() {
       data-cookie-banner=""
       className="fixed bottom-0 left-0 right-0 z-[60]"
       style={{
-        background: '#F7F2E9',
+        background: '#E5DACA',
         animation: 'cookieSlideUp 0.5s cubic-bezier(0.16,1,0.3,1)',
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
       }}
@@ -136,7 +136,7 @@ export default function CookieBanner() {
       <div className="h-[3px] bg-[#8B7355]" />
 
       <div
-        className="bg-[#F7F2E9] shadow-[0_-8px_28px_rgba(26,26,24,0.18)]"
+        className="bg-[#E5DACA] shadow-[0_-8px_28px_rgba(26,26,24,0.18)]"
       >
         {/* On a phone the banner is as short as its text allows: smaller,
             tighter text and the two buttons side by side. The two choices remain clearly labeled and equally accessible.
