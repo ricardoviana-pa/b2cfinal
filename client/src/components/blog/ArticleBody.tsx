@@ -33,7 +33,7 @@ export function renderInline(text: string, search = '', onLink?: (action:LinkAct
   return parts;
 }
 
-export default function ArticleBody({ content, onLink }: { content: string; onLink?: (action:LinkAction, targetPath?:string)=>void }) {
+export default function ArticleBody({ content, onLink, tablePropertyCtas = false }: { content: string; onLink?: (action:LinkAction, targetPath?:string)=>void; tablePropertyCtas?: boolean }) {
   const search = useSearch();
   const headings = articleHeadings(content);
   const inline = (text:string) => renderInline(text,search,onLink);
@@ -68,7 +68,10 @@ export default function ArticleBody({ content, onLink }: { content: string; onLi
         return <div key={index} className="my-8 rounded-lg border border-[#E8E4DC] overflow-x-auto">
           <table className="w-full text-sm text-left border-collapse">
             <thead><tr className="bg-[#F5F1EB]">{cells(lines[0]).map((cell, i) => <th key={i} scope="col" className="px-4 py-3 font-medium text-[#1A1A18] border-b border-[#E8E4DC]">{inline(cell)}</th>)}</tr></thead>
-            <tbody>{lines.slice(2).map((line, i) => <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-[#FAFAF7]'}>{cells(line).map((cell, j) => <td key={j} className="px-4 py-3 text-pa-earth border-b border-[#E8E4DC] align-top">{inline(cell)}</td>)}</tr>)}</tbody>
+            <tbody>{lines.slice(2).map((line, i) => <tr key={i} className={i % 2 === 0 ? 'bg-white' : 'bg-[#FAFAF7]'}>{cells(line).map((cell, j) => <td key={j} className="px-4 py-3 text-pa-earth border-b border-[#E8E4DC] align-top">{(() => {
+            const cta = tablePropertyCtas && j === cells(line).length - 1 ? cell.match(/^\[([^\]]+)\]\((\/homes\/[a-z0-9-]+)\)$/) : null;
+            return cta ? <Link href={withEditorialTrip(cta[2], search)} className="btn-primary !px-4 !no-underline !text-[#FAFAF7]" aria-label={`${cta[1]} — ${cells(line)[0]}`} onClick={() => onLink?.('homes', cta[2])}>{cta[1]}</Link> : inline(cell);
+          })()}</td>)}</tr>)}</tbody>
           </table>
         </div>;
       }
