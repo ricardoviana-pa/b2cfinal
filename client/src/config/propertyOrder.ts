@@ -154,7 +154,7 @@ export const PARTNER_LEAD_ORDER: string[] = [
   'amarante-6-bedroom-heritage-villa-river-view', // Amarante River-View Heritage Villa (douro)
   'estoril-8-bedroom-beachfront-villa', // Estoril Beachfront Villa (lisbon)
   'comporta-carvalhal-4-bedroom-villa-heated-pool', // Carvalhal Contemporary Villa (alentejo)
-  'salema-5-bedroom-clifftop-villa-sea-view', // Salema Clifftop Villa (algarve)
+  'burgau-5-bedroom-clifftop-villa-sea-view', // Burgau Clifftop Villa (algarve)
   'douro-6-bedroom-riverfront-villa-vineyard', // Douro Riverfront Vineyard Villa (douro)
   'carvoeiro-6-bedroom-estate-tennis-court', // Carvoeiro Private Estate (algarve)
   'sintra-5-bedroom-villa-heated-pool-sauna', // Sintra Hills Sauna Villa (lisbon)
@@ -168,7 +168,7 @@ export const PARTNER_LEAD_ORDER: string[] = [
   'sintra-colares-7-bedroom-villa-tennis-indoor-pool', // Colares Beach-Access Villa (lisbon)
   'comporta-5-bedroom-villa-tennis-court', // Comporta Private-Tennis Villa (alentejo)
   'douro-7-bedroom-villa-sleeps-18-spa', // Douro Spa Villa for 18 (douro)
-  'almancil-8-bedroom-garden-villa-quinta-do-lago', // Almancil Garden Villa for 16 (algarve)
+  'vilamoura-8-bedroom-garden-villa', // Vilamoura Garden Villa for 16 (algarve)
   'cascais-guincho-6-bedroom-villa-ocean-view', // Guincho Ocean-View Villa (lisbon)
   'comporta-5-bedroom-villa-heated-pool-pines', // Comporta Pine-Forest Villa (alentejo)
   'douro-6-bedroom-quinta-vineyard-heated-pool', // Douro Hilltop Vineyard Quinta (douro)
@@ -183,7 +183,7 @@ export const PARTNER_LEAD_ORDER: string[] = [
   'comporta-3-bedroom-cabana-beach-club', // Comporta Beach-Club Cabana (alentejo) — no "from" price in production on 3 dez 2026
   'comporta-5-bedroom-beach-house-brejos', // Comporta Beach House, Brejos (alentejo) — no "from" price in production on 3 dez 2026
   'comporta-possanco-6-bedroom-villa', // Possanco Heated-Pool Villa (alentejo) — no "from" price in production on 3 dez 2026
-  'armacao-de-pera-5-bedroom-clifftop-villa', // Armação de Pêra Clifftop Villa (algarve) — no "from" price in production on 3 dez 2026
+  'porches-5-bedroom-clifftop-villa', // Porches Clifftop Villa (algarve) — no "from" price in production on 3 dez 2026
 ];
 
 const partnerPositionBySlug = new Map<string, number>(
@@ -233,7 +233,7 @@ export const HOME_FEATURED_ORDER: string[] = [
   'partner-amarante-6-bedroom-heritage-villa-river-view', // Amarante River-View Heritage Villa (PT0277, Douro) — 20% commission
   'partner-estoril-8-bedroom-beachfront-villa', // Estoril Beachfront Villa (PT0256, Lisbon) — 20% commission
   'partner-comporta-carvalhal-4-bedroom-villa-heated-pool', // Carvalhal Contemporary Villa (PT0248, Comporta)
-  'partner-salema-5-bedroom-clifftop-villa-sea-view', // Salema Clifftop Villa (PT0253, West Algarve) — 20% commission
+  'partner-burgau-5-bedroom-clifftop-villa-sea-view', // Burgau Clifftop Villa (PT0253, West Algarve) — 20% commission
   'partner-douro-6-bedroom-riverfront-villa-vineyard', // Douro Riverfront Vineyard Villa (PT0023) — 20% commission
   // Rows 3 and 4: our own homes, in the order they had before.
   '6a2ad70638d6620013badaef', // Carcavelos Manor House (Vila Verde, Minho) — site hero

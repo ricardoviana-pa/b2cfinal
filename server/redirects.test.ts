@@ -378,7 +378,7 @@ describe("partner homes renamed on 26 Nov 2026", () => {
   it("every former slug answers 301 to the current one, in the visitor's language", async () => {
     const { FORMER_PARTNER_SLUGS } = await import("./lib/partnerFormerSlugs.js");
     const entries = Object.entries(FORMER_PARTNER_SLUGS);
-    expect(entries).toHaveLength(34);
+    expect(entries).toHaveLength(37);
     for (const [from, to] of entries) {
       expect(redirectTarget(`/homes/${from}`)).toBe(`/en/homes/${to}`);
       expect(redirectTarget(`/de/homes/${from}`)).toBe(`/de/homes/${to}`);
