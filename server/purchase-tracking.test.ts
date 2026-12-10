@@ -71,7 +71,8 @@ describe('purchase value = stay only', () => {
   });
 
   it('keeps the cookieless purchase without services when there is no consent', async () => {
-    const { win } = setup('www.portugalactive.com', {});
+    // Opt-out (10 dez 2026): sem consentimento = "Apenas essenciais".
+    const { win } = setup('www.portugalactive.com', { 'pa-cookies-consent': 'essential' });
     await import('../client/src/lib/measurementConsent');
     const dl = await import('../client/src/lib/datalayer');
     dl.pushPurchaseOnce('GY-B', { event: 'purchase', ecommerce: { transaction_id: 'GY-B', value: 900 } }, null, extras);
@@ -113,7 +114,7 @@ describe('inspeção do dataLayer fora do live', () => {
   });
 
   it('ignores the debug flag on the live site', async () => {
-    setup('www.portugalactive.com', { 'pa-dl-debug': '1' });
+    setup('www.portugalactive.com', { 'pa-dl-debug': '1', 'pa-cookies-consent': 'essential' });
     const consent = await import('../client/src/lib/measurementConsent');
     expect(consent.dataLayerDebugEnabled()).toBe(false);
     expect(consent.hasMeasurementConsent()).toBe(false);
@@ -124,7 +125,8 @@ describe('política de privacidade: envio à Meta pelo servidor', () => {
   it('PT explains the consent-gated server send', async () => {
     const pt = (await import('../client/src/i18n/locales/pt.json')).default as any;
     const body: string = pt.privacy.s3AdsBody;
-    for (const fact of ['Aceitar tudo', 'Meta', 'servidor', 'hash', '31 dias', 'Apenas essenciais']) expect(body).toContain(fact);
+    // Opt-out (10 dez 2026): o parágrafo nomeia só o botão da recusa.
+    for (const fact of ['Meta', 'servidor', 'hash', '31 dias', 'Apenas essenciais']) expect(body).toContain(fact);
   });
 
   // Auditoria 29 out 2026 (i18n-copy-05): EN and the other 7 languages got the
@@ -136,7 +138,6 @@ describe('política de privacidade: envio à Meta pelo servidor', () => {
     expect(typeof body).toBe('string');
     const lower = body.toLowerCase();
     for (const fact of ['meta', 'hash', '31', 'ip']) expect(lower, fact).toContain(fact);
-    expect(lower).toContain(String(loc.cookieBanner.acceptAll).toLowerCase());
     expect(lower).toContain(String(loc.cookieBanner.essentialOnly).toLowerCase());
   });
 

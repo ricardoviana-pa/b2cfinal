@@ -1,10 +1,12 @@
 import { isLiveSiteHostname } from "@shared/deployment";
 import { VISIT_ORIGIN_STORAGE_KEY } from "@shared/visit-origin";
-/** Advanced consent mode (8 Oct 2026, approved by Ricardo): the GTM container
- *  loads on the live site for every visitor with Google consent defaulting to
- *  `denied`, so Google tags only send cookieless pings until "Aceitar tudo".
- *  Meta and Clarity tags are gated inside GTM (container v28: additional consent
- *  `ad_storage` / `analytics_storage`) and fire on `pa_consent_granted`. */
+/** Opt-out (10 Dec 2026, decided by Ricardo, replaces the 8 Oct opt-in):
+ *  measurement is on for every visitor until they choose "Apenas essenciais".
+ *  Google consent defaults to `granted` unless that refusal is stored; a refusal
+ *  is respected from then on (Google back to `denied` with ads_data_redaction,
+ *  Meta/Clarity/OpenAI revoked, measurement cookies cleared). Meta and Clarity
+ *  tags stay gated inside GTM (additional consent `ad_storage` /
+ *  `analytics_storage`), so they follow the same state. */
 export type CookieChoice = 'all' | 'essential';
 export const COOKIE_CHOICE_KEY = 'pa-cookies-consent';
 // Previous grants did not name OpenAI; ask once again while keeping denials.
@@ -33,6 +35,11 @@ let gtmLoaded = false;
 let vendorsMayBeActive = false;
 export const CONSENT_GRANTED_EVENT = 'pa_consent_granted';
 let preferencesRequested = false;
+
+/** Opt-out: only an explicit "Apenas essenciais" turns measurement off. */
+function measurementGranted(value: CookieChoice | null = choice): boolean {
+  return value !== 'essential';
+}
 
 function storedChoice(): CookieChoice | null {
   try {
@@ -92,7 +99,7 @@ function clearMeasurementStorage() {
 function loadMeasurement() {
   if (gtmLoaded || !isLiveSiteHostname(window.location.hostname)) return;
   gtmLoaded = true;
-  if (choice === 'all') vendorsMayBeActive = true;
+  if (measurementGranted()) vendorsMayBeActive = true;
   window.dataLayer.push({ 'gtm.start': Date.now(), event: 'gtm.js' });
   const script = document.createElement('script');
   script.async = true;
@@ -123,7 +130,12 @@ export function dataLayerDebugEnabled(): boolean {
 export function hasMeasurementConsent(): boolean {
   if (typeof window === 'undefined') return false;
   if (dataLayerDebugEnabled()) return true;
-  return isLiveSiteHostname(window.location.hostname) && choice === 'all';
+  return isLiveSiteHostname(window.location.hostname) && measurementGranted();
+}
+
+/** Opt-out state for modules that only need on/off (true until "Apenas essenciais"). */
+export function isMeasurementGranted(): boolean {
+  return typeof window !== 'undefined' && measurementGranted();
 }
 
 export function willReloadForEssential(): boolean {
@@ -143,18 +155,19 @@ export function consumeCookiePreferencesRequest(): boolean {
 
 function applyChoice(value: CookieChoice | null) {
   const hadVendors = vendorsMayBeActive;
-  const wasGranted = choice === 'all';
+  const wasGranted = measurementGranted();
+  const granted = measurementGranted(value);
   choice = value;
-  updateConsent(value === 'all');
-  if (value === 'all' && !wasGranted && gtmLoaded && isLiveSiteHostname(window.location.hostname)) {
+  updateConsent(granted);
+  if (granted && !wasGranted && gtmLoaded && isLiveSiteHostname(window.location.hostname)) {
     // GTM already ran its page-load triggers while consent was denied, so the
     // gated Meta/Clarity tags need an explicit event to start on this page.
     vendorsMayBeActive = true;
     window.dataLayer.push({ event: CONSENT_GRANTED_EVENT });
   }
-  if (value !== 'all') { clearMeasurementCookies(); clearMeasurementStorage(); }
+  if (!granted) { clearMeasurementCookies(); clearMeasurementStorage(); }
   window.dispatchEvent(new Event(COOKIE_CHOICE_EVENT));
-  if (value === 'all') startWhenReady();
+  if (granted) startWhenReady();
   // A loaded recording library cannot be unloaded reliably in an SPA. Revocation
   // is signalled first, then a fresh document keeps Meta/Clarity absent. GTM
   // itself stays (Google tags fall back to cookieless pings).
@@ -181,10 +194,14 @@ export function bootstrapMeasurement(): void {
   choice = storedChoice();
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
-  window.gtag('consent', 'default', googleConsent('denied'));
-  window.gtag('set', 'ads_data_redaction', true);
-  if (choice === 'all') updateConsent(true);
-  else { clearMeasurementCookies(); clearMeasurementStorage(); }
+  const granted = measurementGranted();
+  window.gtag('consent', 'default', googleConsent(granted ? 'granted' : 'denied'));
+  if (granted) updateConsent(true);
+  else {
+    // Refused: Google tags only send redacted cookieless pings.
+    window.gtag('set', 'ads_data_redaction', true);
+    clearMeasurementCookies(); clearMeasurementStorage();
+  }
   if (document.readyState === 'complete') startWhenReady();
   else window.addEventListener('load', () => window.setTimeout(loadMeasurement, 100), { once: true });
   window.addEventListener('storage', event => {

@@ -1,9 +1,9 @@
 /**
  * Origem da visita no navegador e consentimento (client/src/lib/visitOrigin.ts).
  *
- * Guardar parâmetros de campanha no aparelho é armazenamento no equipamento do
- * visitante (ePrivacy): só com "Aceitar tudo". Sem isso nada é escrito e o
- * checkout leva só { consent: false }. Retirar o consentimento apaga a chave.
+ * Modelo opt-out (10 dez 2026, decisão do Ricardo): a origem guarda-se no
+ * aparelho até o visitante escolher "Apenas essenciais". Com essa recusa nada é
+ * escrito e o checkout leva só { consent: false }. Recusar apaga a chave.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -67,7 +67,15 @@ beforeEach(() => { vi.resetModules(); vi.useFakeTimers(); vi.setSystemTime(new D
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe('origem da visita: consentimento', () => {
-  it.each([undefined, 'essential'])('sem "Aceitar tudo" (%s) não escreve nada e o checkout leva só consent:false', async consent => {
+  it('sem resposta ao banner (opt-out) já guarda a visita', async () => {
+    const b = setup({ search: '?utm_source=email&utm_medium=email&utm_campaign=2026-09_o1_base_antigos' });
+    const { origin } = await load();
+    expect(stored(b).last).toMatchObject({ utm_source: 'email', utm_campaign: '2026-09_o1_base_antigos' });
+    expect(origin.visitOriginPayload()).toMatchObject({ consent: true, stored: true });
+  });
+
+  it('com "Apenas essenciais" não escreve nada e o checkout leva só consent:false', async () => {
+    const consent = 'essential';
     const b = setup({ consent, search: '?utm_source=email&utm_medium=email&utm_campaign=2026-09_o1_base_antigos' });
     const { origin } = await load();
     expect(b.local.setItem.mock.calls.filter(([key]) => key === KEY)).toHaveLength(0);
@@ -88,8 +96,8 @@ describe('origem da visita: consentimento', () => {
     expect(origin.visitOriginPayload()).toEqual({ v: 1, consent: true, stored: true, first: { ...fields, ageSec: 60 }, last: { ...fields, ageSec: 60 } });
   });
 
-  it('consentimento dado mais tarde na mesma página guarda a entrada com a hora a que aconteceu', async () => {
-    const b = setup({ search: '?utm_source=meta&utm_medium=paid_social' });
+  it('aceitar depois de ter recusado guarda a entrada desta página com a hora a que aconteceu', async () => {
+    const b = setup({ consent: 'essential', search: '?utm_source=meta&utm_medium=paid_social' });
     const { consent, origin } = await load();
     expect(b.local.values.has(KEY)).toBe(false);
     vi.advanceTimersByTime(120_000);
@@ -107,8 +115,8 @@ describe('origem da visita: consentimento', () => {
     expect(origin.visitOriginPayload()).toEqual({ v: 1, consent: false });
   });
 
-  it('uma origem guardada sem consentimento registado é apagada no arranque', async () => {
-    const b = setup({ stored: { [KEY]: JSON.stringify({ v: 1, first: { utm_source: 'x', at: Date.now() }, last: null }) } });
+  it('uma origem guardada com "Apenas essenciais" registado é apagada no arranque', async () => {
+    const b = setup({ consent: 'essential', stored: { [KEY]: JSON.stringify({ v: 1, first: { utm_source: 'x', at: Date.now() }, last: null }) } });
     await load();
     expect(b.local.values.has(KEY)).toBe(false);
   });
@@ -150,10 +158,10 @@ describe('origem da visita: regras de toque', () => {
     expect(sent).toEqual([expect.objectContaining({ consent: true, last: expect.objectContaining({ utm_medium: 'recovery', landing: '/pt/checkout/:id' }) })]);
   });
 
-  it('com o armazenamento bloqueado não parte: sem escolha legível segue sem consentimento; aceitando, fica só nesta sessão', async () => {
+  it('com o armazenamento bloqueado não parte: sem escolha legível segue o opt-out, só nesta sessão', async () => {
     setup({ consent: 'all', brokenStorage: true, search: '?utm_source=google&utm_medium=cpc' });
     const { consent, origin } = await load();
-    expect(origin.visitOriginPayload()).toEqual({ v: 1, consent: false });
+    expect(origin.visitOriginPayload()).toMatchObject({ consent: true, stored: false, last: { utm_source: 'google', utm_medium: 'cpc' } });
     consent.saveCookieChoice('all');
     expect(origin.visitOriginPayload()).toMatchObject({ consent: true, stored: false, last: { utm_source: 'google', utm_medium: 'cpc' } });
   });
@@ -189,15 +197,19 @@ describe('origem da visita: página de checkout (setOrigin)', () => {
     return { server, send, created: structuredClone(created) };
   }
 
-  it('link de recuperação aberto noutro aparelho sem resposta ao banner: não manda nada e a origem fica intacta; "Apenas essenciais" apaga-a', async () => {
+  it('link de recuperação aberto noutro aparelho sem resposta ao banner (opt-out): junta a visita sem perder a primeira; "Apenas essenciais" apaga-a', async () => {
     setup(recovery);
     const { consent, origin } = await load();
-    const { server, send, created } = await serverWithConsentedOrigin();
+    const { server, send } = await serverWithConsentedOrigin();
     origin.watchCheckoutOrigin(send);
-    expect(server.sent).toEqual([]);
-    expect(server.origin).toEqual(created);
+    expect(server.sent).toHaveLength(1);
+    expect(server.origin).toMatchObject({
+      consent: true,
+      first: { utm_source: 'google', utm_medium: 'cpc' },
+      last: { utm_medium: 'recovery', landing: '/pt/checkout/:id' },
+    });
     consent.saveCookieChoice('essential');
-    expect(server.sent).toEqual([{ v: 1, consent: false }]);
+    expect(server.sent.at(-1)).toEqual({ v: 1, consent: false });
     expect(server.origin).toEqual({ v: 1, consent: false });
   });
 
@@ -207,7 +219,7 @@ describe('origem da visita: página de checkout (setOrigin)', () => {
     const { server, send } = await serverWithConsentedOrigin();
     origin.watchCheckoutOrigin(send);
     consent.saveCookieChoice('all');
-    expect(server.sent).toHaveLength(1);
+    expect(server.sent).toHaveLength(2);
     expect(server.origin).toMatchObject({
       consent: true,
       first: { utm_source: 'google', utm_medium: 'cpc' },
@@ -242,7 +254,7 @@ describe('origem da visita: página de checkout (setOrigin)', () => {
     expect(server.origin).toEqual({ v: 1, consent: false });
   });
 
-  it('sem escolha legível (outro separador apagou-a) não manda nada; deixar de ouvir tira o ouvinte', async () => {
+  it('sem escolha legível (outro separador apagou-a) volta ao opt-out e manda a origem; deixar de ouvir tira o ouvinte', async () => {
     const b = setup({ consent: 'all', pathname: `/pt/checkout/${id}` });
     const { origin } = await load();
     const sent: unknown[] = [];
@@ -250,7 +262,8 @@ describe('origem da visita: página de checkout (setOrigin)', () => {
     expect(sent).toHaveLength(1);
     b.local.values.delete('pa-cookies-consent');
     b.listeners.get('storage')?.[0]({ key: 'pa-cookies-consent' });
-    expect(sent).toHaveLength(1);
+    expect(sent).toHaveLength(2);
+    expect(sent.at(-1)).toMatchObject({ consent: true });
     stop();
     expect(b.win.removeEventListener).toHaveBeenCalledWith('pa:cookie-choice', expect.any(Function));
   });
