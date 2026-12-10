@@ -21,11 +21,19 @@
       "slug": "portugal-villa-holidays-2027",
       "category": "lifestyle",
       "destinationTag": "portugal",
-      "status": "draft",
+      "status": "published",
       "publishDate": "2026-12-10",
       "isFeatured": false,
       "publishedLocales": [
-        "en"
+        "en",
+        "pt",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "nl",
+        "fi",
+        "sv"
       ],
       "title": "Summer 2027: The Luxury of Being Together",
       "seoTitle": "Portugal Villa Holidays 2027 – Luxury Villas | Portugal Active",
@@ -45,7 +53,15 @@
       },
       "modifiedDate": "2026-12-10",
       "updatedLocales": [
-        "en"
+        "en",
+        "pt",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "nl",
+        "fi",
+        "sv"
       ],
       "tags": [
         "portugal villa holidays 2027",
