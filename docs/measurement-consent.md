@@ -1,5 +1,31 @@
 # Consentimento e medição
 
+## Atualização 10 dezembro 2026: modelo opt-out
+
+Decisão do Ricardo, assumindo o risco legal: a maioria dos visitantes não
+responde ao banner e as campanhas ficavam sem medição. Substitui o opt-in de
+8 de outubro (abaixo) no estado por defeito; a recusa continua a ser respeitada.
+
+- **Por defeito tudo "granted"**: `gtag('consent','default', granted)` para
+  quem ainda não respondeu ou aceitou. Meta, Clarity e OpenAI recebem o
+  consentimento logo no arranque; o funil, a origem da visita (`pa-origin`), a
+  atribuição AI, as conversões otimizadas e os sinais para a API de Conversões
+  da Meta seguem `hasMeasurementConsent()`, que agora é verdadeiro até haver
+  recusa.
+- **"Apenas essenciais" bloqueia tudo**: `default` passa a `denied` com
+  `ads_data_redaction`, Meta/Clarity/OpenAI são revogados, os cookies e o
+  armazenamento de medição são apagados e a página recarrega se os
+  fornecedores já tinham arrancado. A recusa fica guardada
+  (`pa-cookies-consent = essential`) e vale nas visitas seguintes.
+- **O banner continua a aparecer** a quem ainda não escolheu, com o texto a
+  dizer que os cookies estão ativos e que se pode recusar. Política de cookies e
+  de privacidade atualizadas nas 9 línguas.
+- **GTM sem alterações**: as verificações extra de consentimento das tags
+  Meta/Clarity/OpenAI passam a ser satisfeitas pelo `default` granted.
+- **Regressar ao opt-in**: basta trocar `measurementGranted()` em
+  `client/src/lib/measurementConsent.ts` para `value === 'all'` (e repor os
+  textos e os testes deste commit).
+
 ## Atualização 8 outubro 2026: modo de consentimento avançado
 
 Decisão aprovada pelo Ricardo. Substitui o modo básico descrito abaixo apenas

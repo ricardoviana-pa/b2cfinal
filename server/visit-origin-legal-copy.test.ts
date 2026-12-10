@@ -44,8 +44,9 @@ describe('visit origin in the legal pages', () => {
     const cookie = i18n.t('cookiesPage.originBody');
     expect(cookie).toContain('pa-origin');
     expect(cookie).toContain('30 dias');
-    expect(cookie).toContain('Aceitar tudo');
-    expect(i18n.t('privacy.s2OriginBody')).toContain('Aceitar tudo');
+    // Opt-out (10 dez 2026): os textos nomeiam o botão da recusa.
+    expect(cookie).toContain('Apenas essenciais');
+    expect(i18n.t('privacy.s2OriginBody')).toContain('Apenas essenciais');
   });
 
   it.each(LANGS)('%s has both texts in its own language, not the English fallback', (lng) => {
@@ -57,11 +58,11 @@ describe('visit origin in the legal pages', () => {
     const cookie: string = RESOURCES[lng].cookiesPage.originBody;
     expect(cookie.startsWith('pa-origin.')).toBe(true);
     expect(cookie).toContain('30');
-    // Names the buttons the visitor actually sees: "Accept all" and the
-    // "Cookie settings" link in the footer.
-    expect(cookie.toLowerCase()).toContain(label(lng, 'acceptAll'));
+    // Names the buttons the visitor actually sees (opt-out): "Essential only"
+    // and the "Cookie settings" link in the footer.
+    expect(cookie.toLowerCase()).toContain(label(lng, 'essentialOnly'));
     expect(cookie.toLowerCase()).toContain(String(RESOURCES[lng].cookieBanner.managePreferences).toLowerCase());
-    expect(String(RESOURCES[lng].privacy.s2OriginBody).toLowerCase()).toContain(label(lng, 'acceptAll'));
+    expect(String(RESOURCES[lng].privacy.s2OriginBody).toLowerCase()).toContain(label(lng, 'essentialOnly'));
   });
 
   it('the pages render the paragraphs in every language', () => {
@@ -98,10 +99,10 @@ describe('visit origin in the legal pages', () => {
     }
   });
 
-  it('dates the current privacy and cookie revisions: November 2026', () => {
+  it('dates the current privacy and cookie revisions: December 2026 (opt-out)', () => {
     const november: Record<string, RegExp> = {
-      en: /November 2026/, fr: /novembre 2026/, es: /noviembre 2026/, it: /novembre 2026/, de: /November 2026/,
-      nl: /november 2026/, sv: /november 2026/, fi: /marraskuu 2026/, pt: /novembro de 2026/,
+      en: /December 2026/, fr: /décembre 2026/, es: /diciembre 2026/, it: /dicembre 2026/, de: /Dezember 2026/,
+      nl: /december 2026/, sv: /december 2026/, fi: /joulukuu 2026/, pt: /dezembro de 2026/,
     };
     for (const lng of LANGS) expect(RESOURCES[lng].privacy.lastUpdated, lng).toMatch(november[lng]);
     for (const lng of LANGS) expect(RESOURCES[lng].cookiesPage.lastUpdated, lng).toMatch(november[lng]);

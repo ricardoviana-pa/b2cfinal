@@ -22,7 +22,7 @@ import {
   type StoredOriginState,
   type VisitOriginPayload,
 } from "@shared/visit-origin";
-import { COOKIE_CHOICE_EVENT, getCookieChoice } from "./measurementConsent";
+import { COOKIE_CHOICE_EVENT, getCookieChoice, isMeasurementGranted } from "./measurementConsent";
 
 let started = false;
 let landing: LandingResult | null = null;
@@ -34,7 +34,8 @@ let storageOk = false;
 let memoryAhead = false;
 
 function consentGranted(): boolean {
-  return getCookieChoice() === "all";
+  // Opt-out: on until "Apenas essenciais" (measurementConsent.ts).
+  return isMeasurementGranted();
 }
 
 function navigationType(): string | undefined {
@@ -123,20 +124,16 @@ export function visitOriginPayload(): VisitOriginPayload {
 
 /**
  * O que a página de checkout manda ao setOrigin, ou null quando não há nada a
- * mandar. Segue só uma escolha explícita no banner:
- *   - "Aceitar tudo": a origem deste aparelho, que o servidor junta à do intent
- *     (por exemplo um link de recuperação com UTM aberto no checkout);
- *   - "Apenas essenciais": { consent: false }, que apaga a origem do intent;
- *   - sem escolha: null. Nunca se apaga uma origem que outro aparelho (ou
- *     esta sessão, antes) recolheu com consentimento só porque aqui o banner
- *     ainda não teve resposta.
+ * mandar. Modelo opt-out (measurementConsent.ts):
+ *   - "Aceitar tudo" ou ainda sem resposta ao banner: a origem deste aparelho,
+ *     que o servidor junta à do intent (por exemplo um link de recuperação com
+ *     UTM aberto no checkout);
+ *   - "Apenas essenciais": { consent: false }, que apaga a origem do intent.
  */
 export function checkoutOriginUpdate(): VisitOriginPayload | null {
   if (typeof window === "undefined") return null;
-  const choice = getCookieChoice();
-  if (choice === "all") return visitOriginPayload();
-  if (choice === "essential") return { v: 1, consent: false };
-  return null;
+  if (getCookieChoice() === "essential") return { v: 1, consent: false };
+  return visitOriginPayload();
 }
 
 /**

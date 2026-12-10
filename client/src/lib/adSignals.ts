@@ -1,8 +1,9 @@
 /**
  * Sinais da Meta para a API de Conversões do servidor (server/services/meta-capi.ts).
  *
- * Só com "Aceitar tudo" no site live (hasMeasurementConsent): é a mesma
- * autorização que deixa o pixel arrancar no GTM. Sem ela devolve undefined e o
+ * Só com medição autorizada no site live (hasMeasurementConsent; opt-out desde
+ * 10 dez 2026: até "Apenas essenciais"): é a mesma autorização que deixa o
+ * pixel arrancar no GTM. Sem ela devolve undefined e o
  * servidor não envia nada à Meta para este intent. Com ela manda os cookies
  * `_fbp` / `_fbc` do pixel (quando existem); o servidor junta o user agent e o
  * IP do pedido e guarda tudo em booking_intent_ad_signals, apagado 31 dias
