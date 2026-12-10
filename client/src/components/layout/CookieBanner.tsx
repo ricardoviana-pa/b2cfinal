@@ -138,7 +138,8 @@ export default function CookieBanner() {
 
   if (!visible) return null;
 
-  const small = 'pa-action flex-1 px-3 py-1.5 text-[12px] leading-tight font-medium uppercase tracking-[0.04em]! min-h-11 sm:min-h-8 whitespace-nowrap focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#725638] transition-colors';
+  // Two equal halves, sentence-case labels at the banner's own text size.
+  const small = 'pa-action flex-1 basis-0 min-w-0 px-2 py-1.5 text-[12px] leading-tight font-medium normal-case tracking-normal! min-h-11 sm:min-h-8! text-balance focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#725638] transition-colors';
   const secondary = `${small} text-[#1A1A18] bg-transparent border border-[#8B7355] hover:bg-[#EDE4D5]`;
   const primary = `${small} text-white bg-[#725638] border border-[#725638] hover:bg-[#5D442C]`;
   const option = (key: keyof CookieCategories, label: string, note: string) => (
