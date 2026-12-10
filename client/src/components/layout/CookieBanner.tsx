@@ -1,12 +1,14 @@
 /* ==========================================================================
    COOKIE BANNER — Optional measurement preferences
-   High-visibility bottom bar matching Portugal Active design language
+   Compact card in the bottom-right corner (full width on a phone), 10 dez 2026:
+   short notice, "Personalizar" opens the categories (all on by default, as the
+   site measures until a refusal) with "Apenas essenciais" and "Guardar".
    ========================================================================== */
 
 import { useState, useEffect, useRef } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
-import { COOKIE_CHOICE_EVENT, COOKIE_PREFERENCES_EVENT, consumeCookiePreferencesRequest, getCookieChoice, saveCookieChoice, willReloadForEssential } from '@/lib/measurementConsent';
+import { COOKIE_CHOICE_EVENT, COOKIE_PREFERENCES_EVENT, consumeCookiePreferencesRequest, getCookieCategories, getCookieChoice, saveCookieCategories, saveCookieChoice, type CookieCategories } from '@/lib/measurementConsent';
 import { COOKIE_BANNER_OPEN_ATTR } from '@/lib/fixedBottom';
 import { isLiveSiteHostname } from '@shared/deployment';
 import { isHomePath } from '@/lib/languageSuggestion';
@@ -44,7 +46,9 @@ export default function CookieBanner() {
   const [location] = useLocation();
   const onHome = isHomePath(location);
   const [visible, setVisible] = useState(false);
-  const [reloadNotice, setReloadNotice] = useState(false);
+  /** "Personalizar" open: the categories and "Apenas essenciais" / "Guardar". */
+  const [customizing, setCustomizing] = useState(false);
+  const [categories, setCategories] = useState<CookieCategories>({ analytics: true, marketing: true });
   /** Opened from "Cookie settings": stays open on any page until a choice. */
   const requestedRef = useRef(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -54,7 +58,8 @@ export default function CookieBanner() {
     const open = () => {
       consumeCookiePreferencesRequest();
       requestedRef.current = true;
-      setReloadNotice(willReloadForEssential() || getCookieChoice() === 'all');
+      setCustomizing(false);
+      setCategories(getCookieCategories());
       setVisible(true);
     };
     const sync = () => { if (getCookieChoice()) { requestedRef.current = false; setVisible(false); } };
@@ -74,7 +79,8 @@ export default function CookieBanner() {
     if (!onHome) { setVisible(false); return; }
     const timer = window.setTimeout(() => {
       if (requestedRef.current || getCookieChoice()) return;
-      setReloadNotice(willReloadForEssential());
+      setCustomizing(false);
+      setCategories(getCookieCategories());
       setVisible(true);
     }, COOKIE_BANNER_DELAY_MS);
     return () => window.clearTimeout(timer);
@@ -117,7 +123,38 @@ export default function CookieBanner() {
     setVisible(false);
   };
 
+  const handleCustomize = () => {
+    setCategories(getCookieCategories());
+    setCustomizing(true);
+  };
+
+  // Daily totals keep two outcomes: everything on counts as "accept", any
+  // category turned off as "essential".
+  const handleSave = () => {
+    reportInitialDecision(categories.analytics && categories.marketing ? 'accept' : 'essential');
+    saveCookieCategories(categories);
+    setVisible(false);
+  };
+
   if (!visible) return null;
+
+  // Two equal halves, sentence-case labels at the banner's own text size.
+  const small = 'pa-action flex-1 basis-0 min-w-0 px-2 py-1.5 text-[12px] leading-tight font-medium normal-case tracking-normal! min-h-11 sm:min-h-8! text-balance focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#725638] transition-colors';
+  const secondary = `${small} text-[#1A1A18] bg-transparent border border-[#8B7355] hover:bg-[#EDE4D5]`;
+  const primary = `${small} text-white bg-[#725638] border border-[#725638] hover:bg-[#5D442C]`;
+  const option = (key: keyof CookieCategories, label: string, note: string) => (
+    <label className="flex items-start gap-2 cursor-pointer">
+      <input
+        type="checkbox"
+        checked={categories[key]}
+        onChange={(e) => setCategories((c) => ({ ...c, [key]: e.target.checked }))}
+        className="mt-0.5 h-3.5 w-3.5 accent-[#725638]"
+      />
+      <span className="text-[12px] leading-snug text-[#1A1A18]">
+        {label} <span className="text-[12px] text-[#34322E]">· {note}</span>
+      </span>
+    </label>
+  );
 
   return (
     <div
@@ -127,60 +164,63 @@ export default function CookieBanner() {
       data-cookie-banner=""
       className="fixed bottom-0 left-0 right-0 z-[60]"
       style={{
-        background: '#E5DACA',
+        pointerEvents: 'none',
         animation: 'cookieSlideUp 0.5s cubic-bezier(0.16,1,0.3,1)',
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
       }}
     >
-      {/* Brand accent */}
-      <div className="h-[3px] bg-[#8B7355]" />
+      {/* The wrapper spans the bottom (its height lifts the bars and the
+          floating buttons, lib/fixedBottom.ts) but lets clicks through; only
+          the card takes them. */}
+      <div className="flex justify-end p-3 sm:p-4">
+        <div className="pointer-events-auto w-full sm:w-[320px] rounded-xl bg-[#E5DACA] border-t-[3px] border-[#8B7355] shadow-[0_8px_28px_rgba(26,26,24,0.22)] p-3.5">
+          <p
+            className="text-[12px] leading-snug text-[#34322E]"
+            style={{ fontFamily: 'var(--font-body)', fontWeight: 400 }}
+          >
+            {t('cookieBanner.description')}{' '}
+            <Link
+              href="/legal/cookies"
+              className="text-[#725638] hover:text-[#1A1A18] underline underline-offset-2 transition-colors whitespace-nowrap"
+            >
+              {t('cookieBanner.policyLink')}
+            </Link>
+          </p>
 
-      <div
-        className="bg-[#E5DACA] shadow-[0_-8px_28px_rgba(26,26,24,0.18)]"
-      >
-        {/* On a phone the banner is as short as its text allows: smaller,
-            tighter text and the two buttons side by side. The two choices remain clearly labeled and equally accessible.
-            The text itself is the consent notice and is not cut. */}
-        <div className="container py-4 md:py-5 px-4">
-          <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-3 md:gap-4">
-            {/* Text — compact */}
-            <div className="flex-1 min-w-0">
-              <h2 className="text-[21px] md:text-[25px] leading-tight mb-1 text-[#1A1A18]" style={{ fontFamily: 'var(--font-display)' }}>{t('cookieBanner.title')}</h2>
-              <p
-                className="text-[13px] leading-snug md:text-[14px] md:leading-relaxed text-[#34322E]"
-                style={{ fontFamily: 'var(--font-body)', fontWeight: 400 }}
-              >
-                {t('cookieBanner.description')}{' '}
-                <Link
-                  href="/legal/cookies"
-                  className="text-[#725638] hover:text-[#1A1A18] underline underline-offset-2 transition-colors whitespace-nowrap"
-                >
-                  {t('cookieBanner.policyLink')}
-                </Link>
-              </p>
-              {reloadNotice && <p className="mt-2 text-xs text-[#34322E]">{t('cookieBanner.reloadNotice')}</p>}
-            </div>
+          {customizing && (
+            <fieldset id="cookie-categories" className="mt-3 space-y-2 border-t border-[#8B7355]/40 pt-3">
+              <legend className="sr-only">{t('cookieBanner.customize')}</legend>
+              <label className="flex items-start gap-2 opacity-80">
+                <input type="checkbox" checked disabled className="mt-0.5 h-3.5 w-3.5 accent-[#725638]" />
+                <span className="text-[12px] leading-snug text-[#1A1A18]">
+                  {t('cookieBanner.categoryEssential')} <span className="text-[12px] text-[#34322E]">· {t('cookieBanner.categoryEssentialNote')}</span>
+                </span>
+              </label>
+              {option('analytics', t('cookieBanner.categoryAnalytics'), t('cookieBanner.categoryAnalyticsNote'))}
+              {option('marketing', t('cookieBanner.categoryMarketing'), t('cookieBanner.categoryMarketingNote'))}
+            </fieldset>
+          )}
 
-            {/* Buttons — inline. On a phone each takes the width its label
-                needs and the two share what is left: in two equal columns
-                "ESSENTIELS UNIQUEMENT" (French) broke in two inside its
-                button beside a one-line "ACCEPTER TOUT". */}
-            <div className="flex gap-2 md:items-center md:gap-3 flex-shrink-0">
-              <button
-                type="button"
-                onClick={handleEssentialOnly}
-                className="pa-action flex-1 basis-auto md:flex-none px-2 md:px-4 xl:px-5 py-2 text-[12px] leading-tight font-medium max-md:tracking-[0.04em]! uppercase min-h-11 text-[#1A1A18] bg-transparent border border-[#8B7355] hover:bg-[#E9DFCF] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#725638] transition-colors md:whitespace-nowrap"
-              >
-                {t('cookieBanner.essentialOnly')}
-              </button>
-              <button
-                type="button"
-                onClick={handleAcceptAll}
-                className="pa-action flex-1 basis-auto md:flex-none px-2 md:px-4 xl:px-5 py-2 text-[12px] leading-tight font-medium max-md:tracking-[0.04em]! uppercase min-h-11 text-white bg-[#725638] border border-[#725638] hover:bg-[#5D442C] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#725638] transition-colors md:whitespace-nowrap"
-              >
-                {t('cookieBanner.acceptAll')}
-              </button>
-            </div>
+          <div className="mt-3 flex gap-2">
+            {customizing ? (
+              <>
+                <button type="button" onClick={handleEssentialOnly} className={secondary}>
+                  {t('cookieBanner.essentialOnly')}
+                </button>
+                <button type="button" onClick={handleSave} className={primary}>
+                  {t('cookieBanner.save')}
+                </button>
+              </>
+            ) : (
+              <>
+                <button type="button" onClick={handleCustomize} aria-expanded={false} className={secondary}>
+                  {t('cookieBanner.customize')}
+                </button>
+                <button type="button" onClick={handleAcceptAll} className={primary}>
+                  {t('cookieBanner.acceptAll')}
+                </button>
+              </>
+            )}
           </div>
         </div>
       </div>

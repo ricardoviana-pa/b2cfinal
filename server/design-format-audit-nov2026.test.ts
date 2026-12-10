@@ -488,7 +488,8 @@ describe('3.ª ronda da auditoria de formatação (21 nov 2026)', () => {
     expect(de.checkout.reception.lateNote).toBe(`Nach {{hour}}${NB}Uhr: {{price}}.`);
     // um WORD JOINER depois do travessão: uma linha podia partir depois dele mesmo com o espaço inseparável
     expect(JSON.parse(read('client/src/i18n/locales/en.json')).serviceDetail.whatsappNote).toBe(`Available every day, 9${NB}am${NB}–\u2060${NB}9${NB}pm (Lisbon time)`);
-    expect(JSON.parse(read('client/src/i18n/locales/fi.json')).cookieBanner?.description ?? read('client/src/i18n/locales/fi.json')).toContain(`Ads${NB}‑mittauksen`);
+    // Aviso curto desde 10 dez 2026: a marca continua inseparável.
+    expect(JSON.parse(read('client/src/i18n/locales/fi.json')).cookieBanner?.description ?? read('client/src/i18n/locales/fi.json')).toContain(`OpenAI${NB}Ads`);
   });
   it('francês fora do fr.json: a política de cancelamento também tem o espaço inseparável', () => {
     const policy = read('shared/cancellationPolicy.ts');

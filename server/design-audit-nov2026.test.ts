@@ -257,24 +257,25 @@ describe('mapa da listagem — tons neutros e casas agrupadas', () => {
   });
 });
 
-describe('E12 — aviso de cookies: compacto no telemóvel, duas escolhas legíveis', () => {
+describe('E12 — aviso de cookies: cartão compacto no canto, escolhas legíveis', () => {
+  // 10 dez 2026: cartão no canto inferior direito (largura toda no telemóvel),
+  // "Personalizar" abre as categorias com "Apenas essenciais" e "Guardar".
   const banner = read('client/src/components/layout/CookieBanner.tsx');
-  it('os dois botões mantêm a mesma área de toque, legibilidade e foco visível', () => {
-    const buttons = [...banner.matchAll(/<button\s+type="button"\s+onClick=\{handle(?:EssentialOnly|AcceptAll)\}\s+className="([^"]+)"/g)].map((m) => m[1]);
-    expect(buttons).toHaveLength(2);
-    for (const button of buttons) {
-      expect(button).toContain('min-h-11');
-      expect(button).toContain('text-[12px]');
-      expect(button).toContain('focus-visible:outline');
+  it('os botões mantêm área de toque no telemóvel, 12 px e foco visível', () => {
+    const small = banner.match(/const small = '([^']+)';/)?.[1] ?? '';
+    expect(small).toContain('min-h-11 sm:min-h-8');
+    expect(small).toContain('text-[12px]');
+    expect(small).toContain('focus-visible:outline');
+    expect(banner).toContain('const secondary = `${small} text-[#1A1A18] bg-transparent border border-[#8B7355]');
+    expect(banner).toContain('const primary = `${small} text-white bg-[#725638]');
+    for (const handler of ['handleCustomize', 'handleAcceptAll', 'handleEssentialOnly', 'handleSave']) {
+      expect(banner, handler).toMatch(new RegExp(`<button type="button" onClick=\\{${handler}\\}[^>]*className=\\{(secondary|primary)\\}`));
     }
-    expect(buttons[0]).toContain('bg-transparent border border-[#8B7355]');
-    expect(buttons[1]).toContain('text-white bg-[#725638]');
   });
-  it('lado a lado no telemóvel', () => {
-    // cada botão com a largura do seu texto, a dividir o que sobra (em duas
-    // colunas iguais o francês partia "ESSENTIELS / UNIQUEMENT")
-    expect(banner).toContain('<div className="flex gap-2 md:items-center md:gap-3 flex-shrink-0">');
-    expect(banner).toContain('flex-1 basis-auto md:flex-none px-2 md:px-4 xl:px-5');
+  it('lado a lado, no canto a partir de 640 px', () => {
+    expect(banner).toContain('<div className="mt-3 flex gap-2">');
+    expect(banner).toContain('pointer-events-auto w-full sm:w-[320px] rounded-xl');
+    expect(banner).toContain('<div className="flex justify-end p-3 sm:p-4">');
   });
 });
 

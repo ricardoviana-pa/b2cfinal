@@ -249,6 +249,51 @@ describe('measurement consent and booking isolation', () => {
       ai_source: 'chatgpt', ai_landing_page: '/en/destinations/minho',
     });
   });
+  // "Personalizar" (10 dez 2026): analytics and advertising separately.
+  it('keeping only analytics revokes the advertising vendors, clears their cookies and reloads', async () => {
+    const b = setup();
+    const consent = await import('../client/src/lib/measurementConsent');
+    await vi.runAllTimersAsync(); b.win.fbq = vi.fn(); b.win.oaiq = vi.fn();
+    consent.saveCookieCategories({ analytics: true, marketing: false });
+    expect(b.win.localStorage.getItem('pa-cookies-consent')).toBe('analytics-v3');
+    expect(consent.getCookieChoice()).toBe('analytics');
+    expect(b.win.dataLayer.at(-1) && Array.from(b.win.dataLayer.filter(e => e[0] === 'consent' && e[1] === 'update').at(-1))).toEqual(['consent', 'update', {
+      ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted',
+    }]);
+    expect(b.win.fbq).toHaveBeenCalledWith('consent', 'revoke');
+    expect(b.win.oaiq).toHaveBeenCalledWith('consent', false);
+    expect(b.cookieWrites.some(cookie => cookie.startsWith('_fbi='))).toBe(true);
+    expect(b.cookieWrites.some(cookie => cookie.startsWith('__oppref='))).toBe(true);
+    expect(b.cookieWrites.some(cookie => cookie.startsWith('_ga='))).toBe(false);
+    expect(b.cookieWrites.some(cookie => cookie.startsWith('_clck='))).toBe(false);
+    expect(consent.hasMeasurementConsent()).toBe(true);
+    expect(consent.hasMarketingConsent()).toBe(false);
+    expect(b.win.location.reload).toHaveBeenCalledOnce();
+  });
+  it('a stored advertising-only choice starts with analytics denied and advertising granted', async () => {
+    const b = setup('marketing-v3');
+    const consent = await import('../client/src/lib/measurementConsent');
+    await vi.runAllTimersAsync();
+    expect(Array.from(b.win.dataLayer[0])).toEqual(['consent', 'default', {
+      ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted', analytics_storage: 'denied',
+    }]);
+    expect(b.win.dataLayer.some(entry => entry[0] === 'set' && entry[1] === 'ads_data_redaction')).toBe(false);
+    expect(b.cookieWrites.some(cookie => cookie.startsWith('_ga='))).toBe(true);
+    expect(b.cookieWrites.some(cookie => cookie.startsWith('_fbi='))).toBe(false);
+    expect(consent.getCookieCategories()).toEqual({ analytics: false, marketing: true });
+    expect(consent.hasMarketingConsent()).toBe(true);
+  });
+  it('saving with every category left on is the same as "Aceitar tudo"; with none, "Apenas essenciais"', async () => {
+    const b = setup();
+    const consent = await import('../client/src/lib/measurementConsent');
+    await vi.runAllTimersAsync();
+    consent.saveCookieCategories({ analytics: true, marketing: true });
+    expect(b.win.localStorage.getItem('pa-cookies-consent')).toBe('all-v3');
+    expect(b.win.location.reload).not.toHaveBeenCalled();
+    consent.saveCookieCategories({ analytics: false, marketing: false });
+    expect(b.win.localStorage.getItem('pa-cookies-consent')).toBe('essential');
+    expect(consent.hasMeasurementConsent()).toBe(false);
+  });
   it('returns to the opt-out default (on, banner again) when another tab clears all storage', async () => {
     const b = setup('all-v3');
     const consent = await import('../client/src/lib/measurementConsent');

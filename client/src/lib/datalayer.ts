@@ -5,7 +5,7 @@
    - ecommerce object is always cleared before each ecommerce event
    ========================================================================== */
 
-import { dataLayerDebugEnabled, hasMeasurementConsent } from './measurementConsent';
+import { dataLayerDebugEnabled, hasMarketingConsent, hasMeasurementConsent } from './measurementConsent';
 import { isLiveSiteHostname } from '@shared/deployment';
 
 /** Purchases already reported in this document without consent (memory only). */
@@ -141,7 +141,8 @@ export function pushPurchaseOnce(
   }
   // Enhanced conversions: the guest's contact rides only on a consented
   // purchase (Google hashes it in the tag; ad_user_data must be granted).
-  const user_data = buildUserData(userData);
+  // Enhanced conversions are advertising data: only with that category on.
+  const user_data = hasMarketingConsent() ? buildUserData(userData) : null;
   pushEcommerce(user_data ? { ...event, user_data } : event);
   if (extras && extras.length) {
     const ecommerce = (event.ecommerce ?? {}) as Record<string, unknown>;
