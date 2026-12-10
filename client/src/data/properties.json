@@ -21204,6 +21204,41 @@
     "areaSquareFeet": 8612,
     "reviews": [
       {
+        "rating": 4,
+        "text": "Anfitrión muy amable y pendiente en todo momento.",
+        "guestDisplayName": "Eva",
+        "guestName": "Eva",
+        "guestPhoto": null,
+        "guestLocation": null,
+        "date": "2026-12-10T06:51:22.389Z",
+        "categories": [
+          {
+            "name": "cleanliness",
+            "score": 4
+          },
+          {
+            "name": "accuracy",
+            "score": 4
+          },
+          {
+            "name": "checkin",
+            "score": 4
+          },
+          {
+            "name": "communication",
+            "score": 5
+          },
+          {
+            "name": "location",
+            "score": 4
+          },
+          {
+            "name": "value",
+            "score": 3
+          }
+        ]
+      },
+      {
         "rating": 5,
         "text": "Estancia magnífica en Carreço, amplia luminosa limpia y con todas las comodidades q anunciaban.\nVolveremos a este paraíso",
         "guestDisplayName": "Carmen",
@@ -21784,8 +21819,8 @@
         "categories": []
       }
     ],
-    "averageRating": 4.83,
-    "reviewCount": 23,
+    "averageRating": 4.79,
+    "reviewCount": 24,
     "lastModified": "2026-11-26",
     "contentHash": "cd377d5a666ac18f93e4eb6f704575fba16bbfcb"
   },
