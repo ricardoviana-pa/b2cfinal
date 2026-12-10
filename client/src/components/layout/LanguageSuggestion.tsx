@@ -25,7 +25,7 @@ import { pushDL } from '@/lib/datalayer';
 import { rememberLanguage } from '@/lib/languagePreference';
 import { COOKIE_BANNER_OPEN_ATTR, HOME_HERO_ATTR, LANGUAGE_CARD_ATTR, RISE_ABOVE_COOKIE_BANNER } from '@/lib/fixedBottom';
 import { COOKIE_CHOICE_EVENT, getCookieChoice } from '@/lib/measurementConsent';
-import { LANGUAGE_CHOICE_KEY, SUGGESTION_COPY, SUGGESTION_DECLINED_KEY, SUGGESTION_SHOWN_KEY, hasBottomBookingBar, languageCardWaits, pageOffersLanguage, pathInLanguage, shownThisVisit, suggestedLanguage, type SuggestedLanguage, homeHeroOnScreen } from '@/lib/languageSuggestion';
+import { LANGUAGE_CHOICE_KEY, SUGGESTION_COPY, SUGGESTION_DECLINED_KEY, SUGGESTION_SHOWN_KEY, hasBottomBookingBar, isHomePath, languageCardWaits, pageOffersLanguage, pathInLanguage, shownThisVisit, suggestedLanguage, type SuggestedLanguage, homeHeroOnScreen } from '@/lib/languageSuggestion';
 
 function read(storage: () => Storage, key: string): string | null {
   try { return storage().getItem(key); } catch { return null; }
@@ -46,6 +46,7 @@ function cardWaitsNow(): boolean {
     homeHeroOnScreen: homeHeroOnScreen({ pathname: window.location.pathname, scrollY: window.scrollY, innerHeight: window.innerHeight, heroAttr: root.hasAttribute(HOME_HERO_ATTR) }),
     cookieChoice: getCookieChoice(),
     cookieBannerOpen: root.hasAttribute(COOKIE_BANNER_OPEN_ATTR),
+    onHomePage: isHomePath(window.location.pathname),
   });
 }
 

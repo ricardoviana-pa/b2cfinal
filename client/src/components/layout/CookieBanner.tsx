@@ -4,11 +4,16 @@
    ========================================================================== */
 
 import { useState, useEffect, useRef } from 'react';
-import { Link } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { COOKIE_CHOICE_EVENT, COOKIE_PREFERENCES_EVENT, consumeCookiePreferencesRequest, getCookieChoice, saveCookieChoice, willReloadForEssential } from '@/lib/measurementConsent';
 import { COOKIE_BANNER_OPEN_ATTR } from '@/lib/fixedBottom';
 import { isLiveSiteHostname } from '@shared/deployment';
+import { isHomePath } from '@/lib/languageSuggestion';
+
+/** The banner opens by itself only on the homepage, this long after arrival
+ *  (10 dez 2026, pedido do Ricardo). "Cookie settings" opens it at once anywhere. */
+export const COOKIE_BANNER_DELAY_MS = 3500;
 
 // Aggregate initial banner exposures and decisions, without identity or browsing history.
 let impressionDevice: 'mobile' | 'desktop' | null = null;
@@ -36,26 +41,44 @@ function reportInitialDecision(event: 'accept' | 'essential') {
 
 export default function CookieBanner() {
   const { t } = useTranslation();
+  const [location] = useLocation();
+  const onHome = isHomePath(location);
   const [visible, setVisible] = useState(false);
   const [reloadNotice, setReloadNotice] = useState(false);
+  /** Opened from "Cookie settings": stays open on any page until a choice. */
+  const requestedRef = useRef(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
 
+  // "Cookie settings" (footer, cookie policy page): open at once, on any page.
   useEffect(() => {
     const open = () => {
       consumeCookiePreferencesRequest();
+      requestedRef.current = true;
       setReloadNotice(willReloadForEssential() || getCookieChoice() === 'all');
       setVisible(true);
     };
-    const sync = () => { setVisible(!getCookieChoice()); };
+    const sync = () => { if (getCookieChoice()) { requestedRef.current = false; setVisible(false); } };
     window.addEventListener(COOKIE_PREFERENCES_EVENT, open);
     window.addEventListener(COOKIE_CHOICE_EVENT, sync);
     if (consumeCookiePreferencesRequest()) open();
-    else if (!getCookieChoice()) open();
     return () => {
       window.removeEventListener(COOKIE_PREFERENCES_EVENT, open);
       window.removeEventListener(COOKIE_CHOICE_EVENT, sync);
     };
   }, []);
+
+  // Without a choice: only on the homepage, COOKIE_BANNER_DELAY_MS after
+  // arriving there; leaving the homepage closes it (unless opened by request).
+  useEffect(() => {
+    if (requestedRef.current || getCookieChoice()) return;
+    if (!onHome) { setVisible(false); return; }
+    const timer = window.setTimeout(() => {
+      if (requestedRef.current || getCookieChoice()) return;
+      setReloadNotice(willReloadForEssential());
+      setVisible(true);
+    }, COOKIE_BANNER_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [onHome]);
 
   // Publish the banner's real height as --cookie-banner-h so fixed/bottom UI
   // elsewhere (e.g. the checkout bottom bar) can sit above it instead of

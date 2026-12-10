@@ -99,15 +99,17 @@ export const LG_MIN_WIDTH = 1024;
  * - below lg, while the homepage's hero is on screen (HOME_HERO_ATTR): on a
  *   phone it covered the hero's Check-in, Check-out and "Search homes", like
  *   the WhatsApp button would, which already waits for the hero to scroll by;
- * - on a phone, until the cookie choice is made: the card is full width
- *   there and, stacked on the open banner, the two hid the first screen's
- *   buttons. The choice, not only the banner, so the card does not flash
- *   before the banner's 2 s timer opens it; also while the banner is reopened
- *   from "Cookie settings".
+ * - on a phone, on the homepage, until the cookie choice is made: the card is
+ *   full width there and, stacked on the open banner, the two hid the first
+ *   screen's buttons. The choice, not only the banner, so the card does not
+ *   flash before the banner's timer opens it (CookieBanner,
+ *   COOKIE_BANNER_DELAY_MS). Since 10 dez 2026 the banner opens by itself only
+ *   on the homepage, so elsewhere only an open banner (reopened from "Cookie
+ *   settings") makes the card wait.
  * From lg the card sits in the left corner and the hero's search is a centred
  * pill: nothing to wait for.
  */
-export function languageCardWaits({ viewportWidth, homeHeroOnScreen, cookieChoice, cookieBannerOpen }: {
+export function languageCardWaits({ viewportWidth, homeHeroOnScreen, cookieChoice, cookieBannerOpen, onHomePage = true }: {
   viewportWidth: number;
   /** <html> carries HOME_HERO_ATTR. */
   homeHeroOnScreen: boolean;
@@ -115,9 +117,11 @@ export function languageCardWaits({ viewportWidth, homeHeroOnScreen, cookieChoic
   cookieChoice: string | null;
   /** <html> carries COOKIE_BANNER_OPEN_ATTR. */
   cookieBannerOpen: boolean;
+  /** isHomePath(pathname): the only page where the banner opens by itself. */
+  onHomePage?: boolean;
 }): boolean {
   if (viewportWidth < LG_MIN_WIDTH && homeHeroOnScreen) return true;
-  if (viewportWidth < SM_MIN_WIDTH && (cookieChoice === null || cookieBannerOpen)) return true;
+  if (viewportWidth < SM_MIN_WIDTH && ((cookieChoice === null && onHomePage) || cookieBannerOpen)) return true;
   return false;
 }
 
