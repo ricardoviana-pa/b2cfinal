@@ -1810,6 +1810,41 @@
     "reviews": [
       {
         "rating": 5,
+        "text": "We had a wonderful stay! The house is truly luxurious, very comfortable, and well-equipped. The hosts were also very responsive and professional throughout our stay, handling a small issue we had with great fairness. My only tip for future guests is that the property is much better suited for the summertime than the winter, especially if you plan to make full use of the outdoor area and pool. We loved the place and would definitely return in the warmer months!",
+        "guestDisplayName": "Rafael",
+        "guestName": "Rafael",
+        "guestPhoto": null,
+        "guestLocation": null,
+        "date": "2026-12-10T12:47:24.563Z",
+        "categories": [
+          {
+            "name": "cleanliness",
+            "score": 5
+          },
+          {
+            "name": "accuracy",
+            "score": 5
+          },
+          {
+            "name": "checkin",
+            "score": 5
+          },
+          {
+            "name": "communication",
+            "score": 5
+          },
+          {
+            "name": "location",
+            "score": 5
+          },
+          {
+            "name": "value",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "rating": 5,
         "text": "Beautiful place, host were very helpful and responsive. Definitely recommend Portugal active.",
         "guestDisplayName": "Matthew",
         "guestName": "Matthew",
@@ -2195,7 +2230,7 @@
       }
     ],
     "averageRating": 5,
-    "reviewCount": 11,
+    "reviewCount": 12,
     "lastModified": "2026-11-23",
     "contentHash": "bc1ef6fa9658a52136f99cb7ae1a34beb11a848a"
   },
@@ -3102,6 +3137,41 @@
     "reviews": [
       {
         "rating": 5,
+        "text": "Una estancia estupenda, una casa con todos los servicios y comodidades, amplio y con zonas de juego para niños y adultos, te sientes como en casa y con la intimidad necesaria. Acceso súper sencillo y cómodo. Zona tranquila y bien comunicada. Muy, muy bien todo.",
+        "guestDisplayName": "Ines",
+        "guestName": "Ines",
+        "guestPhoto": null,
+        "guestLocation": null,
+        "date": "2026-12-10T15:14:30.266Z",
+        "categories": [
+          {
+            "name": "cleanliness",
+            "score": 4
+          },
+          {
+            "name": "accuracy",
+            "score": 5
+          },
+          {
+            "name": "checkin",
+            "score": 5
+          },
+          {
+            "name": "communication",
+            "score": 5
+          },
+          {
+            "name": "location",
+            "score": 5
+          },
+          {
+            "name": "value",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "rating": 5,
         "text": "A great, large house for anyone looking to enjoy the local beaches with their family and friends. Thanks for a lovely stay.",
         "guestDisplayName": "Lauren",
         "guestName": "Lauren",
@@ -3347,7 +3417,7 @@
       }
     ],
     "averageRating": 5,
-    "reviewCount": 7,
+    "reviewCount": 8,
     "lastModified": "2026-11-26",
     "contentHash": "0cae107d3ab972e091cff914fe483cafecc05062"
   },
@@ -8485,6 +8555,7 @@
         "Suitable for children (2-12 years)",
         "Suitable for infants (under 2 years)",
         "TV",
+        "Tennis court",
         "Toaster",
         "Towels provided",
         "Water Parks",
@@ -8858,8 +8929,8 @@
     ],
     "averageRating": 4.33,
     "reviewCount": 6,
-    "lastModified": "2026-12-03",
-    "contentHash": "3f273af5905b82a2a0ee6e7943ca0229c98c1208"
+    "lastModified": "2026-12-10",
+    "contentHash": "f5ece9b502b044b8bd7eda6f5609294c8e7e3624"
   },
   {
     "id": "guesty-696533a0ecf7490014ed31d5",
@@ -9889,6 +9960,7 @@
     "descriptionSections": null,
     "amenities": {
       "property": [
+        "Air conditioning",
         "BBQ grill",
         "Babysitter recommendations",
         "Baking sheet",
@@ -10154,8 +10226,8 @@
     ],
     "averageRating": 5,
     "reviewCount": 3,
-    "lastModified": "2026-11-27",
-    "contentHash": "644cfaafadb22525ef0f479ff252541e60d94d73"
+    "lastModified": "2026-12-10",
+    "contentHash": "c202ddc8c51e628e1a6c0ee6ef9e4fb9a02a362c"
   },
   {
     "id": "guesty-696533b7bf04fe00137440f8",
@@ -16532,6 +16604,7 @@
         "Babysitter recommendations",
         "Baking sheet",
         "Barbeque utensils",
+        "Beach essentials",
         "Bed linens",
         "Cable TV",
         "Carbon monoxide detector",
@@ -16660,8 +16733,8 @@
     "reviews": [],
     "averageRating": null,
     "reviewCount": 0,
-    "lastModified": "2026-11-24",
-    "contentHash": "630643c2eb79a5acaa31ef6aa4f6315320c451bc"
+    "lastModified": "2026-12-10",
+    "contentHash": "ba0714d19c81563871eeb6fb6cdc4ca9377ac5d8"
   },
   {
     "id": "guesty-69653335bf04fe0013742743",
@@ -31235,7 +31308,7 @@
     "locality": "Venade",
     "bedrooms": 3,
     "bathrooms": 2,
-    "maxGuests": 9,
+    "maxGuests": 8,
     "priceFrom": 210,
     "pricePerNight": 210,
     "cleaningFee": 220,
@@ -31487,10 +31560,6 @@
           {
             "type": "SINGLE_BED",
             "quantity": 1
-          },
-          {
-            "type": "FLOOR_MATTRESS",
-            "quantity": 1
           }
         ]
       }
@@ -31502,8 +31571,8 @@
     "reviews": [],
     "averageRating": null,
     "reviewCount": 0,
-    "lastModified": "2026-12-04",
-    "contentHash": "4d7e548c0242ba1723dc754560d7330280800f5f"
+    "lastModified": "2026-12-10",
+    "contentHash": "ca386865cbf72bd235ee0fb5a7fa1d8102a2ad78"
   },
   {
     "id": "guesty-6965331fec80690013738c68",
