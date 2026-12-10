@@ -378,6 +378,13 @@ async function main() {
       merged.imageAlts = lead(merged.imageAlts);
     }
     delete merged.coverIndex;
+    // An authored `locality` names the village the home is really in (the
+    // feed's sublocation is a region list, and its first village is not
+    // always the right one: Tripwix, 10 Dec 2026). The card, the address
+    // and the page all read it.
+    if (authored.locality) {
+      merged.address = { ...base.address, full: authored.locality, city: authored.locality };
+    }
     return merged;
   });
 

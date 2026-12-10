@@ -105,7 +105,7 @@ describe('the srcset of a card photo', () => {
 
   it('the Algarve strip’s first two covers on a phone: about a tenth of the bytes at 1.75×, under half at 3×', () => {
     // the strip's slot is 272 CSS px on a phone (DestinationHomesStrip imageSizes)
-    const first = ['/homes/photos/albufeira-6-bedroom-villa-tennis-court/01.webp', '/homes/photos/salema-5-bedroom-clifftop-villa-sea-view/00.webp'];
+    const first = ['/homes/photos/albufeira-6-bedroom-villa-tennis-court/01.webp', '/homes/photos/burgau-5-bedroom-clifftop-villa-sea-view/00.webp'];
     const before = first.reduce((s, url) => s + bytes(url), 0);
     const at = (dpr: number) => first.reduce((s, url) => s + bytes(pick(cardSrcSet(url), 272 * dpr)), 0);
     expect(before).toBeGreaterThan(350_000);
@@ -139,11 +139,11 @@ describe('in the server HTML', () => {
 
   it('as the listing’s first card, React preloads the same srcset (no second download)', async () => {
     const html = await render([
-      React.createElement(PropertyCard, { key: 'a', property: home('salema-5-bedroom-clifftop-villa-sea-view'), ...cardPriority('homes', 0) }),
+      React.createElement(PropertyCard, { key: 'a', property: home('burgau-5-bedroom-clifftop-villa-sea-view'), ...cardPriority('homes', 0) }),
     ]);
-    const preload = (html.match(/<link rel="preload" as="image"[^>]*>/g) ?? []).find((l) => l.includes('salema-5-bedroom-clifftop-villa-sea-view'));
+    const preload = (html.match(/<link rel="preload" as="image"[^>]*>/g) ?? []).find((l) => l.includes('burgau-5-bedroom-clifftop-villa-sea-view'));
     expect(preload).toBeTruthy();
-    expect(preload).toMatch(/imageSrcSet="\/homes\/photos\/salema-5-bedroom-clifftop-villa-sea-view\/00-480w\.webp 480w/);
+    expect(preload).toMatch(/imageSrcSet="\/homes\/photos\/burgau-5-bedroom-clifftop-villa-sea-view\/00-480w\.webp 480w/);
     expect(html).not.toContain('PT0253');
   });
 });

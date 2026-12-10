@@ -103,19 +103,20 @@
     ]
   },
   "PT0253": {
-    "name": "Salema Clifftop Villa",
-    "slug": "salema-5-bedroom-clifftop-villa-sea-view",
-    "tagline": "A clifftop house above Praia da Salema, with a sauna, gym and heated pool",
-    "description": "Salema Clifftop Villa stands on the cliffs above Praia da Salema, on the stretch of the western Algarve that stayed low-rise while the centre of the coast did not. Five bedrooms, ten guests, and the Atlantic filling the view from almost everywhere in the house.\n\nThe house is unusually well equipped for its size. There is a sauna, an outdoor jacuzzi, a gym in the building, a heated pool, a piano and an indoor fireplace — the kind of list that usually belongs to a house twice as large. A dedicated workspace and a gated setting make longer stays practical.\n\nSalema is still a fishing village, which in the western Algarve is no longer a given. The beach below is one of the good ones, the coastline west towards Sagres is protected parkland, and the restaurants are the sort that do not need to advertise. A chef can be arranged in the house if you would rather not go out at all.",
-    "seoTitle": "5-Bedroom Clifftop Villa in Salema with Heated Pool & Sauna",
-    "seoDescription": "Clifftop villa above Praia da Salema with heated pool, sauna, gym and ocean views. Five bedrooms, sleeps 10. Book direct.",
+    "name": "Burgau Clifftop Villa",
+    "slug": "burgau-5-bedroom-clifftop-villa-sea-view",
+    "tagline": "A clifftop house at Burgau, with a sauna, gym and heated pool",
+    "description": "Burgau Clifftop Villa stands on the cliffs at Burgau, on the stretch of the western Algarve that stayed low-rise while the centre of the coast did not. Five bedrooms, ten guests, and the Atlantic filling the view from almost everywhere in the house.\n\nThe house is unusually well equipped for its size. There is a sauna, an outdoor jacuzzi, a gym in the building, a heated pool, a piano and an indoor fireplace — the kind of list that usually belongs to a house twice as large. A dedicated workspace and a gated setting make longer stays practical.\n\nBurgau is still a fishing village, which in the western Algarve is no longer a given. The village beach is one of the good ones, the coastline west towards Sagres is protected parkland, and the restaurants are the sort that do not need to advertise. A chef can be arranged in the house if you would rather not go out at all.",
+    "seoTitle": "5-Bedroom Clifftop Villa in Burgau with Heated Pool & Sauna",
+    "seoDescription": "Clifftop villa at Burgau, western Algarve, with heated pool, sauna, gym and ocean views. Five bedrooms, sleeps 10. Book direct.",
     "imageAlts": [
-      "Salema Clifftop Villa — heated pool and terrace on the clifftop above Praia da Salema",
-      "Salema Clifftop Villa — Atlantic ocean views from the western Algarve clifftop",
-      "Salema Clifftop Villa — outdoor jacuzzi with sea views",
-      "Salema Clifftop Villa — sauna",
-      "Salema Clifftop Villa — living room with piano and indoor fireplace"
-    ]
+      "Burgau Clifftop Villa — heated pool and terrace on the clifftop at Burgau",
+      "Burgau Clifftop Villa — Atlantic ocean views from the western Algarve clifftop",
+      "Burgau Clifftop Villa — outdoor jacuzzi with sea views",
+      "Burgau Clifftop Villa — sauna",
+      "Burgau Clifftop Villa — living room with piano and indoor fireplace"
+    ],
+    "locality": "Burgau"
   },
   "PT0256": {
     "name": "Estoril Beachfront Villa",
@@ -316,18 +317,19 @@
     "maxGuests": 12
   },
   "PT0099": {
-    "name": "Almancil Garden Villa for 16",
-    "slug": "almancil-8-bedroom-garden-villa-quinta-do-lago",
-    "tagline": "An eight-bedroom garden villa near Quinta do Lago, with a heated pool and spa",
-    "description": "Almancil Garden Villa for 16 is a large, green, low-slung house in the Quinta do Lago area of the central Algarve, built around its garden rather than looking out over a view. Eight bedrooms, nine bathrooms, sixteen guests — one of the biggest houses in this collection.\n\nThe pool is heated and private, set in mature planting that gives the place its oasis quality. There is a spa, an indoor fireplace, and two workspaces for groups mixing work with a longer stay. The seven-night minimum matches the scale.\n\nThe position is the central Algarve's most convenient: Quinta do Lago and Vale do Lobo golf within minutes, Almancil's restaurants close, Faro airport twenty minutes away, and the Ria Formosa beaches beyond the lagoon. For a large family group or two families travelling together, sixteen beds this well distributed are hard to find here.",
-    "seoTitle": "8-Bedroom Villa near Quinta do Lago, Heated Pool, Sleeps 16",
-    "seoDescription": "Large central Algarve villa near Quinta do Lago with heated pool and spa. Eight bedrooms, sleeps 16. Book direct with Portugal Active.",
+    "name": "Vilamoura Garden Villa for 16",
+    "slug": "vilamoura-8-bedroom-garden-villa",
+    "tagline": "An eight-bedroom garden villa in Vilamoura, with a heated pool and spa",
+    "description": "Vilamoura Garden Villa for 16 is a large, green, low-slung house in Vilamoura, in the central Algarve, built around its garden rather than looking out over a view. Eight bedrooms, nine bathrooms, sixteen guests — one of the biggest houses in this collection.\n\nThe pool is heated and private, set in mature planting that gives the place its oasis quality. There is a spa, an indoor fireplace, and two workspaces for groups mixing work with a longer stay. The seven-night minimum matches the scale.\n\nThe position is one of the central Algarve's most convenient: Vilamoura's golf courses and marina within minutes, the beach at Quarteira close by, Vale do Lobo and Quinta do Lago a short drive east, and Faro airport within easy reach. For a large family group or two families travelling together, sixteen beds this well distributed are hard to find here.",
+    "seoTitle": "8-Bedroom Villa in Vilamoura, Heated Pool & Spa, Sleeps 16",
+    "seoDescription": "Large central Algarve villa in Vilamoura with heated pool and spa. Eight bedrooms, sleeps 16. Book direct with Portugal Active.",
     "imageAlts": [
-      "Almancil Garden Villa for 16 — heated private pool in the mature garden near Quinta do Lago",
-      "Almancil Garden Villa for 16 — low-slung Algarve villa exterior surrounded by planting",
-      "Almancil Garden Villa for 16 — living room with indoor fireplace",
-      "Almancil Garden Villa for 16 — spa area"
-    ]
+      "Vilamoura Garden Villa for 16 — heated private pool in the mature garden in Vilamoura",
+      "Vilamoura Garden Villa for 16 — low-slung Algarve villa exterior surrounded by planting",
+      "Vilamoura Garden Villa for 16 — living room with indoor fireplace",
+      "Vilamoura Garden Villa for 16 — spa area"
+    ],
+    "locality": "Vilamoura"
   },
   "PT0084": {
     "name": "Carvoeiro Private Estate",
@@ -372,18 +374,19 @@
     ]
   },
   "PT0018": {
-    "name": "Armação de Pêra Clifftop Villa",
-    "slug": "armacao-de-pera-5-bedroom-clifftop-villa",
+    "name": "Porches Clifftop Villa",
+    "slug": "porches-5-bedroom-clifftop-villa",
     "tagline": "A clifftop villa with an outdoor jacuzzi and heated pool, central Algarve",
-    "description": "Armação de Pêra Clifftop Villa stands on a clifftop in the central Algarve with the ocean directly below. Five bedrooms, twelve guests, in a gated setting with a heated pool and an outdoor jacuzzi positioned for the sunset.\n\nThere is a fitness and spa area, a community sauna, an indoor fireplace and a terrace built along the seaward side. The house is finished at the level its position demands — this is the most expensive property in the collection, and the clifftop is why.\n\nThe central Algarve cliffs between Carvoeiro and Armação de Pêra are the coast at its most dramatic: sea caves, hidden coves reached by steps, and the Seven Hanging Valleys walk running along the top. Praia da Marinha and Benagil are close, and the drive to Faro airport is under an hour.",
-    "seoTitle": "5-Bedroom Clifftop Villa near Armação de Pêra, Pool & Jacuzzi",
-    "seoDescription": "Clifftop central Algarve villa with heated pool, outdoor jacuzzi and ocean views. Five bedrooms, sleeps 12. Book direct.",
+    "description": "Porches Clifftop Villa stands on a clifftop at Porches, in the central Algarve, with the ocean directly below. Five bedrooms, twelve guests, in a gated setting with a heated pool and an outdoor jacuzzi positioned for the sunset.\n\nThere is a fitness and spa area, a community sauna, an indoor fireplace and a terrace built along the seaward side. The house is finished at the level its position demands — this is the most expensive property in the collection, and the clifftop is why.\n\nThe central Algarve cliffs between Carvoeiro and Armação de Pêra are the coast at its most dramatic: sea caves, hidden coves reached by steps, and the Seven Hanging Valleys walk running along the top. Praia da Marinha and Benagil are close, and the drive to Faro airport is under an hour.",
+    "seoTitle": "5-Bedroom Clifftop Villa in Porches, Pool & Jacuzzi",
+    "seoDescription": "Clifftop villa at Porches, central Algarve, with heated pool, outdoor jacuzzi and ocean views. Five bedrooms, sleeps 12. Book direct.",
     "imageAlts": [
-      "Armação de Pêra Clifftop Villa — heated pool on the Algarve clifftop above the Atlantic",
-      "Armação de Pêra Clifftop Villa — outdoor jacuzzi with ocean views",
-      "Armação de Pêra Clifftop Villa — clifftop terrace and sea",
-      "Armação de Pêra Clifftop Villa — living room with indoor fireplace"
-    ]
+      "Porches Clifftop Villa — heated pool on the Algarve clifftop above the Atlantic",
+      "Porches Clifftop Villa — outdoor jacuzzi with ocean views",
+      "Porches Clifftop Villa — clifftop terrace and sea",
+      "Porches Clifftop Villa — living room with indoor fireplace"
+    ],
+    "locality": "Porches"
   },
   "PT0131": {
     "name": "Sintra Ocean-View Tennis Villa",
