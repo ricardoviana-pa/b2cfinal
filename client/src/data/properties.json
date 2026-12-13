@@ -14160,6 +14160,41 @@
     "reviews": [
       {
         "rating": 5,
+        "text": "Thanks for let us to use the flat, was a wonderful stay, we enjoy the beach and the wakings around, everything was perfect, We will come back again. The customer support was outstanding. We stayed for a month, and we felt like at home. Thanks. Leandro",
+        "guestDisplayName": "Leandro",
+        "guestName": "Leandro",
+        "guestPhoto": null,
+        "guestLocation": null,
+        "date": "2026-12-13T12:06:34.005Z",
+        "categories": [
+          {
+            "name": "cleanliness",
+            "score": 5
+          },
+          {
+            "name": "accuracy",
+            "score": 5
+          },
+          {
+            "name": "checkin",
+            "score": 5
+          },
+          {
+            "name": "communication",
+            "score": 5
+          },
+          {
+            "name": "location",
+            "score": 5
+          },
+          {
+            "name": "value",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "rating": 5,
         "text": "If you're in Viana do Castello for surfing, wing foiling, or just the beach, this location is perfectly convenient. Walk to the beach and local restaurants.\nI liked how the apartment is split onto two levels: living and sleeping. Unfortunately, the WiFi didn't extend down to the sleeping level. I'm sure the hosts will fix this.",
         "guestDisplayName": "Michael",
         "guestName": "Michael",
@@ -14265,7 +14300,7 @@
       }
     ],
     "averageRating": 5,
-    "reviewCount": 3,
+    "reviewCount": 4,
     "lastModified": "2026-12-07",
     "contentHash": "e71d5e8bb44536427b10f1c93bbb635697a080ff"
   },
