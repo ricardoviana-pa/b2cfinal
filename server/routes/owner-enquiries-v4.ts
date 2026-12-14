@@ -1,13 +1,16 @@
 import type { Express, Request, RequestHandler } from "express";
 import rateLimit, { ipKeyGenerator } from "express-rate-limit";
 import { isIP } from "node:net";
+import { z } from "zod";
 import { isOwnerIntakeProduction, ownerEmailConfigured } from "../services/owner-intake/email";
 import { ownerBodyHandler, parseOwnerBody } from "../lib/owner-admission";
 import { authenticateV4, startV4, draftV4, mutateV4, submitV4Media, addV4File, removeV4File, v4SchemaReady, v4AttentionRequired } from "../services/owner-intake-v4/store";
 import { bearerToken, mediaSchema, mutationSchema, OwnerIntakeError, parse, startSchema, uuid, validateFile } from "../services/owner-intake-v4/validation";
+import { prepareB2BLead, readB2BMeasurement } from "../services/openai-b2b-capi";
 import { kickV4 } from "../services/owner-intake-v4/service";
 import { ownerCrmHealth } from "../services/owner-crm/service";
 import type { V4Record } from "../services/owner-intake-v4/types";
+const captureSchema = startSchema.extend({ openaiMeasurement: z.unknown().optional() });
 const BASE = "/api/owner-enquiries/v4";
 type AuthRequest = Request & { ownerV4?: V4Record };
 const owned = new Set(["https://www.portugalactive.com", "https://portugalactive.com"]);
@@ -62,7 +65,15 @@ export function registerOwnerV4Routes(app: Express) {
   };
   const privateRequest = [guard, globalAuthenticationLimit, authenticationLimit, auth, tokenLimit];
   app.post(`${BASE}/start`, guard, captureLimit, json, parseOwnerBody("start"), wrap(async (req, res) => {
-    const result = await startV4(parse(startSchema, req.body)); res.status(result.duplicate ? 200 : 201).json(result); kickV4();
+    // Measurement changes must not affect the lead's idempotency fingerprint.
+    const { openaiMeasurement, ...input } = parse(captureSchema, req.body);
+    const capturedAt = new Date();
+    const result = await startV4(input, capturedAt);
+    const conversion = result.duplicate ? undefined : prepareB2BLead(result.reference, capturedAt, readB2BMeasurement(openaiMeasurement));
+    const eventId = conversion?.pixelEventId;
+    res.status(result.duplicate ? 200 : 201).json({ ...result, ...(eventId ? { openaiLeadEventId: eventId } : {}) });
+    kickV4();
+    if (conversion) void conversion.send();
   }));
   app.get(`${BASE}/draft`, ...privateRequest, wrap(async (req: AuthRequest, res) => { res.json(await draftV4(req.ownerV4!)); }));
   app.patch(`${BASE}/draft`, ...privateRequest, json, parseOwnerBody("draft"), wrap(async (req: AuthRequest, res) => {
