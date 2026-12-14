@@ -49,6 +49,38 @@ describe("v4 private continuation HTTP contract", () => {
     expect(fake.kick).toHaveBeenCalledTimes(1); expect(fake.file).not.toHaveBeenCalled();
     expect(result.headers.get("Cache-Control")).toContain("no-store"); expect(result.headers.get("X-Robots-Tag")).toContain("noindex");
   });
+  it("enqueues OpenAI measurement only for a newly persisted and consented contact", async () => {
+    vi.stubEnv("OPENAI_B2B_CAPI_ENABLED", "true");
+    vi.stubEnv("OPENAI_B2B_CAPI_VALIDATE_ONLY", "false");
+    vi.stubEnv("OPENAI_B2B_PIXEL_ID", "test-b2b");
+    vi.stubEnv("OPENAI_B2B_CONVERSIONS_API_KEY", "synthetic-only");
+    const http = globalThis.fetch;
+    const provider = vi.fn(async () => { throw new Error("synthetic delivery error"); });
+    vi.spyOn(globalThis, "fetch").mockImplementation((url, options) =>
+      String(url).startsWith("https://bzr.openai.com/") ? provider() : http(url, options)
+    );
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const input = { ...startInput(), openaiMeasurement: { consent: true, oppref: "click_ref", obref: "browser_ref" } };
+    fake.start.mockRejectedValueOnce(new Error("synthetic persistence error"));
+    expect((await request("/start", "POST", input)).status).toBe(503);
+    expect(provider).not.toHaveBeenCalled();
+
+    const first = await request("/start", "POST", input);
+    expect(first.status).toBe(201);
+    expect(await first.json()).toMatchObject({ openaiLeadEventId: expect.stringMatching(/^pa_management_lead_[a-f0-9]{64}$/) });
+    expect(fake.start.mock.lastCall?.[0]).toEqual(startInput());
+    expect(fake.kick).toHaveBeenCalledTimes(1);
+
+    fake.start.mockResolvedValueOnce({ success: true, reference: startInput().requestId, status: "awaiting_details", duplicate: true });
+    const retry = await request("/start", "POST", input);
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).not.toHaveProperty("openaiLeadEventId");
+
+    expect((await request("/complete", "POST", { mutationId: startInput().requestId, contact: {}, details: detailsInput() })).status).toBe(200);
+    expect(provider).toHaveBeenCalledTimes(1);
+    expect((await request("/start", "POST", { ...input, openaiMeasurement: { consent: false, oppref: "ignored" } })).status).toBe(201);
+    expect(provider).toHaveBeenCalledTimes(1);
+  });
   it("requires valid contact/consent and blocks previews and unowned origins", async () => {
     expect((await request("/start", "POST", { ...startInput(), email: "invalid" })).status).toBe(400);
     expect((await request("/start", "POST", startInput(), { Origin: "https://other.example.invalid" })).status).toBe(403);
