@@ -17624,7 +17624,7 @@
     "propertyType": "House",
     "checkInTime": "16:00",
     "checkOutTime": "11:00",
-    "areaSquareFeet": 450,
+    "areaSquareFeet": 11303,
     "reviews": [
       {
         "rating": 5,
@@ -17824,8 +17824,8 @@
     ],
     "averageRating": 4.86,
     "reviewCount": 7,
-    "lastModified": "2026-12-07",
-    "contentHash": "e33438f3ee7ead4a08caaaae3724328297be257f"
+    "lastModified": "2026-12-17",
+    "contentHash": "8f5ee5a2e9895aa0f2637a07cdcdf5d86716e4c4"
   },
   {
     "id": "guesty-696532fa6d209c001510d5ee",
@@ -29622,7 +29622,7 @@
     "propertyType": "Villa",
     "checkInTime": "16:00",
     "checkOutTime": "11:00",
-    "areaSquareFeet": 800,
+    "areaSquareFeet": 4306,
     "reviews": [
       {
         "rating": 5,
@@ -29662,8 +29662,8 @@
     ],
     "averageRating": 5,
     "reviewCount": 1,
-    "lastModified": "2026-12-07",
-    "contentHash": "b5fc71590a8cc7aca82d5d175af567931a5b3689"
+    "lastModified": "2026-12-17",
+    "contentHash": "ac4202ea52040c7a062f19fa5113312b0a97feef"
   },
   {
     "id": "guesty-696533616cff760015e28965",
