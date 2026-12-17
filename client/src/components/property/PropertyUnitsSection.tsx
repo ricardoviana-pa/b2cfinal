@@ -115,6 +115,11 @@ export default function PropertyUnitsSection({
         {units.map((unit) => {
           const q = quotes[unit.slug];
           const isParent = unit.guestyId === group.parentGuestyId;
+          // The whole-property card carries the group's name — the one this
+          // page is titled with — not the parent listing's own. At Quinta de
+          // Parada the listing is called "Solar do Vez" ("the manor"), which
+          // read as the manor house, a separate unit two cards along.
+          const unitName = isParent ? group.name : sanitizePropertyName(unit.name);
           // Raw urls — the carousel builds a responsive src + srcSet per image.
           const unitImages = (unit.images?.length ? unit.images : getPropertyImages(unit.slug))
             .slice(0, 8)
@@ -128,7 +133,7 @@ export default function PropertyUnitsSection({
             >
               <UnitImageCarousel
                 images={unitImages}
-                alt={unit.name}
+                alt={unitName}
                 badge={isParent ? t('property.wholeProperty', 'Whole property') : undefined}
                 prevLabel={t('property.prevPhoto', 'Previous photo')}
                 nextLabel={t('property.nextPhoto', 'Next photo')}
@@ -136,7 +141,7 @@ export default function PropertyUnitsSection({
 
               <div className="p-4 lg:p-5 flex-1 flex flex-col">
                 <h3 className="text-[16px] lg:text-[16px] font-display text-[#1A1A18] leading-tight mb-1 group-hover:text-pa-gold-aa transition-colors">
-                  {sanitizePropertyName(unit.name)}
+                  {unitName}
                 </h3>
 
                 <div className="flex items-center gap-4 text-[13px] text-pa-earth mb-3">

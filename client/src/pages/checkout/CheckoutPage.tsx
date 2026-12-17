@@ -43,6 +43,7 @@ import { preferredRatePlanId } from "@shared/ratePlanDefault";
 import CancellationPolicyLine from "@/components/booking/CancellationPolicyLine";
 import RatePlanCards from "@/components/booking/RatePlanCards";
 import { IMAGES, optimizeGuestyImage } from "@/lib/images";
+import { UnitOnlyLine } from "@/components/property/PropertyGroupNotices";
 import { isValidEmail, isValidPhone } from "@/lib/validation";
 import { defaultPhoneCountry, phoneIssue, phoneIssueMessage } from "@/lib/phone";
 import { consentChecked, consentToSend, stayContinueAction } from "@/lib/checkoutStay";
@@ -512,6 +513,17 @@ export default function CheckoutPage() {
     ? optimizeGuestyImage(property.images[0], 160)
     : undefined;
   const displayName = sanitizePropertyName(intent?.propertyName || property?.name || "");
+  // A unit of a multi-unit property (config/propertyGroups.ts): under the
+  // house name, what this booking holds and that the rest of the property is
+  // not in it. Dec 2026: a guest paid for the seven-bedroom manor at Quinta
+  // de Parada do Vez believing it was the nine-bedroom estate.
+  const unitOnlyLine = (
+    <UnitOnlyLine
+      guestyId={property?.guestyId ?? intent?.listingId}
+      bedrooms={property?.bedrooms}
+      className="caption text-pa-earth leading-snug mt-1.5"
+    />
+  );
   const backParams = new URLSearchParams();
   if (checkIn) backParams.set('checkin', checkIn);
   if (checkOut) backParams.set('checkout', checkOut);
@@ -1750,6 +1762,7 @@ export default function CheckoutPage() {
           <div className="min-w-0">
             <p className="font-display body-lg text-pa-dark leading-snug">{displayName}</p>
             {intent.destination && <p className="eyebrow tracking-[0.08em] uppercase text-pa-stone-aa mt-1">{intent.destination}</p>}
+            {unitOnlyLine}
           </div>
         </div>
         <div className="body-sm text-pa-earth">
@@ -1925,6 +1938,7 @@ export default function CheckoutPage() {
         {intent.destination && (
           <p className="eyebrow tracking-[0.08em] uppercase text-pa-stone-aa truncate">{intent.destination}</p>
         )}
+        {unitOnlyLine}
       </div>
     </div>
   );

@@ -23,14 +23,27 @@ export interface PropertyGroup {
   /** Guesty listing id of the "parent" — the whole-property listing whose
    *  slug becomes the group PDP URL. Must be the first entry in unitGuestyIds. */
   parentGuestyId: string;
+  /** Slug of the parent's page — the link a unit's page gives to the whole
+   *  property. Checked against the catalogue in property-groups.test.ts. */
+  parentSlug: string;
   /** All units in display order. Includes the parent. */
   unitGuestyIds: string[];
+  /** Standing notices shown in full view (never behind "Read more") on the
+   *  page of every listing in the group. Keep this AFTER unitGuestyIds:
+   *  scripts/meta-catalog.mjs reads this file with a regex. */
+  notices?: PropertyNoticeKey[];
 }
+
+/** thirdPartyEvents: the estate also hosts events run by others (the
+ *  owner's wording, already in the listing text in every language but
+ *  English, and only under "Read more"). */
+export type PropertyNoticeKey = 'thirdPartyEvents';
 
 export const PROPERTY_GROUPS: PropertyGroup[] = [
   {
     name: 'Fountain Retreat',
     parentGuestyId: '6965339dbf04fe0013743e2d', // Fountain Retreat I Pool & Sports Escape (12br)
+    parentSlug: 'fountain-retreat-i-pool-sports-escape-743e2d',
     unitGuestyIds: [
       '6965339dbf04fe0013743e2d', // parent — whole property
       '6965339bbf04fe0013743cd8', // Senhorial House with Jacuzzi (7br)
@@ -43,6 +56,7 @@ export const PROPERTY_GROUPS: PropertyGroup[] = [
   {
     name: 'Lima River Houses',
     parentGuestyId: '6965335cbf04fe00137431cb', // Lima River Houses by Portugal Active (8br)
+    parentSlug: 'lima-river-houses-by-portugal-active-7431cb',
     unitGuestyIds: [
       '6965335cbf04fe00137431cb', // parent
       '696533714b583900135cef22', // S. Salvador House (6br)
@@ -52,14 +66,22 @@ export const PROPERTY_GROUPS: PropertyGroup[] = [
   {
     name: 'Quinta de Parada do Vez',
     parentGuestyId: '696533d34b583900135cfd96', // Luxury and Nature Retreat (9br)
+    parentSlug: 'luxury-and-nature-retreat-w-pool-jacuzzi-bbq-5cfd96',
     unitGuestyIds: [
-      '696533d34b583900135cfd96', // parent
-      '696533d8753fb0001424b10d', // The Nature Princess (2br)
+      '696533d34b583900135cfd96', // parent — whole estate: manor + villa (9br)
+      '696533d64b583900135d00cc', // The Luxury Manor (7br) — the manor house alone
+      '696533d8753fb0001424b10d', // Nature Villa, ex The Nature Princess (2br)
     ],
+    // The manor was a card of its own until Dec 2026, and the group listed
+    // only "whole estate + villa": a guest who booked the manor read the
+    // whole-estate card (then titled "Solar do Vez", i.e. "the manor") as
+    // what they had bought. All three options now sit together.
+    notices: ['thirdPartyEvents'],
   },
   {
     name: 'Riverside Watermill',
     parentGuestyId: '69c415ceab80a8001247452c', // Historic Riverfront Watermill (9br)
+    parentSlug: 'historic-riverfront-watermill-private-beach-access-47452c',
     unitGuestyIds: [
       '69c415ceab80a8001247452c', // parent
       '69c415701b964f00157188ad', // Riverside Watermill House (4br)
@@ -74,10 +96,14 @@ const parentGuestyIds = new Set(PROPERTY_GROUPS.map((g) => g.parentGuestyId));
 
 const childToParent = new Map<string, string>();
 const parentToGroup = new Map<string, PropertyGroup>();
+const childToGroup = new Map<string, PropertyGroup>();
 for (const g of PROPERTY_GROUPS) {
   parentToGroup.set(g.parentGuestyId, g);
   for (const u of g.unitGuestyIds) {
-    if (u !== g.parentGuestyId) childToParent.set(u, g.parentGuestyId);
+    if (u !== g.parentGuestyId) {
+      childToParent.set(u, g.parentGuestyId);
+      childToGroup.set(u, g);
+    }
   }
 }
 
@@ -103,4 +129,17 @@ export function getGroupByParentGuestyId(guestyId: string | undefined): Property
 /** Number of units in the group whose parent has this id, or 1 if not a group. */
 export function getGroupUnitCount(guestyId: string | undefined): number {
   return getGroupByParentGuestyId(guestyId)?.unitGuestyIds.length ?? 1;
+}
+
+/** The group this listing is a CHILD unit of (one house of a larger
+ *  property), or null — null for the parent too: the parent IS the whole. */
+export function getGroupOfChildUnit(guestyId: string | undefined | null): PropertyGroup | null {
+  if (!guestyId) return null;
+  return childToGroup.get(guestyId) ?? null;
+}
+
+/** The group this listing belongs to, as its parent or as one of its units. */
+export function getGroupOfListing(guestyId: string | undefined | null): PropertyGroup | null {
+  if (!guestyId) return null;
+  return parentToGroup.get(guestyId) ?? childToGroup.get(guestyId) ?? null;
 }
