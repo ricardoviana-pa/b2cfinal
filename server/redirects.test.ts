@@ -394,3 +394,32 @@ describe("/activities duplicates /experiences", () => {
     expect(target).toMatch(/^\/(en|pt)\/experiences\/(canyoning|yacht)$/);
   });
 });
+
+describe("owner site links written under a site locale", () => {
+  it.each([
+    ["/pt/management", "/management/"],
+    ["/pt/management/", "/management/"],
+    ["/PT/Management", "/management/"],
+    ["/en/management", "/management/en/"],
+    ["/fr/management/", "/management/fr/"],
+    ["/es/management", "/management/es/"],
+    ["/de/management", "/management/de/"],
+    ["/it/management", "/management/it/"],
+    ["/nl/management", "/management/nl/"],
+    ["/fi/management", "/management/en/"],
+    ["/sv/management", "/management/en/"],
+    ["/pt/management/en/", "/management/en/"],
+    ["/pt/management/pt/", "/management/"],
+    ["/en/management/fr", "/management/fr/"],
+    ["/pt/management/contact", "/management/contact"],
+    ["/en/management/contact/", "/management/en/contact/"],
+  ])("%s → %s", (from, to) => {
+    expect(redirectTarget(from)).toBe(to);
+  });
+  it("leaves the owner site itself and other pages alone", () => {
+    expect(redirectTarget("/management/")).toBeNull();
+    expect(redirectTarget("/management/en/")).toBeNull();
+    expect(redirectTarget("/pt/managements")).toBeNull();
+    expect(redirectTarget("/pt/homes")).toBeNull();
+  });
+});
