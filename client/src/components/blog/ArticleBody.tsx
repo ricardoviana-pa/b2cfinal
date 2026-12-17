@@ -97,7 +97,7 @@ export default function ArticleBody({ content, onLink, tablePropertyCtas = false
         const noteLines = lines.map(line => line.replace(/^>\s?/, '')).filter(Boolean);
         const label = noteLines[0]?.match(/^\*\*(.+)\*\*$/);
         return <aside key={index} className="my-8 bg-[#F5F1EB] border-l-[3px] border-pa-gold px-6 py-5">
-          {label && <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-pa-gold-aa mb-2">{inline(label[1])}</p>}
+          {label && <p className="text-xs font-semibold uppercase tracking-[0.16em] text-pa-gold-aa mb-2">{inline(label[1])}</p>}
           {noteLines.slice(label ? 1 : 0).map((line, i) => <p key={i} className="text-[15px] text-pa-earth leading-relaxed mb-0 mt-2 first:mt-0">{inline(line)}</p>)}
         </aside>;
       }
