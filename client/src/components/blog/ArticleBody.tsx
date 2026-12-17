@@ -92,7 +92,19 @@ export default function ArticleBody({ content, onLink, tablePropertyCtas = false
       if (text.startsWith('### ')) return <h3 id={headings.find(h=>h.index===index)?.id} key={index} className="scroll-mt-28 text-[#1A1A18] font-display text-xl md:text-2xl mt-10 mb-4">{inline(text.slice(4))}</h3>;
       if (text.startsWith('## ')) return <h2 id={headings.find(h=>h.index===index)?.id} key={index} className="scroll-mt-28 text-[#1A1A18] font-display text-2xl md:text-3xl mt-12 mb-5">{inline(text.slice(3))}</h2>;
       const lines = text.split('\n');
-      if (lines.every(line => /^-\s/.test(line))) return <ul key={index} className="list-disc pl-6 space-y-3 text-pa-earth">{lines.map((line, i) => <li key={i}>{inline(line.slice(2))}</li>)}</ul>;
+      // Note box: every line starts with "> ". A first line in bold alone is the box label.
+      if (lines.every(line => /^>\s?/.test(line))) {
+        const noteLines = lines.map(line => line.replace(/^>\s?/, '')).filter(Boolean);
+        const label = noteLines[0]?.match(/^\*\*(.+)\*\*$/);
+        return <aside key={index} className="my-8 bg-[#F5F1EB] border-l-[3px] border-pa-gold px-6 py-5">
+          {label && <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-pa-gold-aa mb-2">{inline(label[1])}</p>}
+          {noteLines.slice(label ? 1 : 0).map((line, i) => <p key={i} className="text-[15px] text-pa-earth leading-relaxed mb-0 mt-2 first:mt-0">{inline(line)}</p>)}
+        </aside>;
+      }
+      // Highlighted line: the whole block between single asterisks, e.g. *The luxury of being together.*
+      const highlight = text.match(/^\*(?!\*)([^*\n]+)\*$/);
+      if (highlight) return <p key={index} className="font-display italic text-[22px] md:text-2xl leading-snug text-[#1A1A18] my-8">{inline(highlight[1])}</p>;
+      if (lines.every(line => /^-\s/.test(line))) return <ul key={index} className="list-disc pl-6 space-y-3 mb-6 text-pa-earth">{lines.map((line, i) => <li key={i}>{inline(line.slice(2))}</li>)}</ul>;
       if (lines.length >= 2 && /^\|\s*:?-{3,}/.test(lines[1])) {
         const cells = (line: string) => line.trim().replace(/^\||\|$/g, '').split('|').map(cell => cell.trim());
         return <div key={index} className="my-8 rounded-lg border border-[#E8E4DC] overflow-x-auto">
