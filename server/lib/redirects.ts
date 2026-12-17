@@ -620,9 +620,27 @@ export function ownersRedirectTarget(rawPath: string): string | null {
   return new URL(managementUrl((m[1] ?? "en").toLowerCase())).pathname;
 }
 
+/** /{lang}/management… → the owner site, which lives at /management/ (pt) and
+ *  /management/<lang>/ (other languages), never under a site locale. Links
+ *  written as /pt/management answered 404. A language right after
+ *  "management" (/pt/management/en/) wins over the prefix; anything after it
+ *  is kept (/pt/management/contact → /management/contact). */
+const MANAGEMENT_UNDER_LOCALE = /^\/(en|pt|fr|es|it|fi|de|nl|sv)\/management(?:\/(.*))?$/i;
+const LANG_SEGMENT = /^(en|pt|fr|es|it|fi|de|nl|sv|he|ar|zh)$/i;
+export function managementRedirectTarget(rawPath: string): string | null {
+  const m = rawPath.match(MANAGEMENT_UNDER_LOCALE);
+  if (!m) return null;
+  const rest = (m[2] ?? "").split("/").filter(Boolean);
+  const lang = rest[0] && LANG_SEGMENT.test(rest[0]) ? rest.shift()!.toLowerCase() : m[1].toLowerCase();
+  const base = new URL(managementUrl(lang)).pathname;
+  return rest.length ? `${base}${rest.join("/")}${rawPath.endsWith("/") ? "/" : ""}` : base;
+}
+
 export function redirectTarget(rawPath: string): string | null {
   const owners = ownersRedirectTarget(rawPath);
   if (owners) return owners;
+  const management = managementRedirectTarget(rawPath);
+  if (management) return management;
 
   // Try bare path first (covers most legacy URLs)
   let target = resolvePath(rawPath);
