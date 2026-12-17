@@ -44,6 +44,34 @@ export default function ArticleBody({ content, onLink, tablePropertyCtas = false
       const photo = parsePhotoBlock(text);
       if (photo) {
         const resize = cdnVariant(photo.src);
+        // Editorial split card: image, caption, bold title, then one or more text/CTA lines.
+        // Existing photo-only blocks keep their original full-width layout.
+        const photoLines = text.split('\n');
+        const splitHeading = photoLines[2]?.match(/^\*\*(.+)\*\*$/);
+        if (splitHeading && photoLines.length >= 4) {
+          const imageIsPortrait = photo.src.endsWith('/private-chef.webp');
+          return <div key={index} className="my-10 grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 items-center">
+            <figure className="my-0 min-w-0">
+              <img src={resize ? resize(1280) : photo.src}
+                srcSet={cdnSrcSet(photo.src, [640, 960, 1280]) || undefined}
+                sizes="(min-width: 768px) 352px, 100vw"
+                alt={photo.alt} width={1200} height={imageIsPortrait ? 1500 : 675}
+                loading="lazy" decoding="async"
+                className={`w-full h-auto ${imageIsPortrait ? 'aspect-[4/5]' : 'aspect-video'} object-cover bg-[#F5F1EB]`} />
+              <figcaption className="mt-3 text-sm text-pa-stone">{inline(photoLines[1])}</figcaption>
+            </figure>
+            <div className="min-w-0">
+              <h3 className="text-[#1A1A18] font-display text-2xl md:text-3xl mt-0 mb-4">{inline(splitHeading[1])}</h3>
+              {photoLines.slice(3).filter(Boolean).map((line, i) => {
+                const cta = line.match(/^\[([^\]]+)\]\((\/homes\/[a-z0-9-]+)\)$/);
+                return cta ? <Link key={i} href={withEditorialTrip(cta[2], search)}
+                  className="mt-5 py-3 text-sm font-medium flex items-center justify-between border-b border-[#C7C4B9] text-[#1A1A18] no-underline"
+                  onClick={() => onLink?.('homes', cta[2])}>{cta[1]}<span aria-hidden="true">↗</span></Link>
+                  : <p key={i} className="text-pa-earth leading-relaxed mb-4">{inline(line)}</p>;
+              })}
+            </div>
+          </div>;
+        }
         return <figure key={index} className="my-10">
           <img
             src={resize ? resize(1280) : photo.src}
