@@ -38,7 +38,7 @@ export const CURATED_PROPERTY_ORDER: string[] = [
   '69653335bf04fe0013742743', // #10 Nature Hill Duo - 10 min Beach
   '6965330b6d209c001510dd49', // #11 Atlantic Lodge - SEA VIEW - Premium
   '696533284b583900135ceb91', // #12 Sunset Beach Lodge - Heated Pool
-  '696533d64b583900135d00cc', // #13 The Luxury Manor by Portugal Active
+  '696533d64b583900135d00cc', // #13 The Luxury Manor — since Dec 2026 a unit of the Quinta de Parada group: no card of its own, this line is inert (the group ranks at #20)
   '6965330729bb8c00141e8cd6', // #14 Habito's Lodge - 5min Beach & Town
   '6965331fec80690013738c68', // #15 Villa Aura - Sauna, Gym, 5min Beach & City
   '6a4297f706510a0014f79dd1', // #16 Sunrise Escape with Pool by Portugal Active

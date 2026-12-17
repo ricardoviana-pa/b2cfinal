@@ -41,6 +41,7 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PropertyCard from '@/components/property/PropertyCard';
 import PropertyUnitsSection from '@/components/property/PropertyUnitsSection';
+import PropertyGroupNotices from '@/components/property/PropertyGroupNotices';
 import ReviewsSection from '@/components/property/ReviewsSection';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerClose } from '@/components/ui/drawer';
 import { getGroupByParentGuestyId } from '@/config/propertyGroups';
@@ -1431,6 +1432,20 @@ export default function PropertyDetail() {
                     <li key={i} className="whitespace-nowrap">{fact}</li>
                   ))}
                 </ul>
+                {/* A unit of a multi-unit property says so here, beside its
+                    own bedroom and guest counts: this booking is this house,
+                    not the estate. Same place for a group's standing notice
+                    (third-party events), which sat under "Read more". */}
+                <PropertyGroupNotices
+                  guestyId={property.guestyId}
+                  name={displayName}
+                  bedrooms={property.bedrooms}
+                  maxGuests={property.maxGuests}
+                  checkin={currentTrip.checkin}
+                  checkout={currentTrip.checkout}
+                  guests={currentTrip.guests}
+                  className="mt-5 pt-5 border-t border-pa-sand"
+                />
                 {keyAmenities.length > 0 && (
                   <ul className="mt-5 pt-5 border-t border-pa-sand grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
                     {keyAmenities.slice(0, 6).map((a) => (
