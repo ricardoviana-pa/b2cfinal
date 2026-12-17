@@ -232,13 +232,21 @@ export async function writeReservationOtherNote(
 }
 
 /**
- * Põe um payment method do Stripe na carteira do hóspede (POST
- * /v1/payment-methods). O novo liga o cartão à reserva pelo
- * `confirmationCode` e não pelo id.
+ * Põe um payment method do Stripe na carteira do hóspede.
  *
- * O antigo levava `skipSetupIntent`, que a referência nova não documenta;
- * não se manda, para não arriscar um 400 por campo desconhecido. Se o novo
- * falhar e o antigo ainda existir, vai pelo antigo como antes.
+ * Enquanto o endpoint antigo existir (até 1 mar 2027), vai SÓ por ele
+ * (POST /v1/guests/{id}/payment-methods com `skipSetupIntent`). O novo
+ * (POST /v1/payment-methods) não foi feito para isto: a 3 dez 2026
+ * (GY-3U3mccsP) tentou ligar o cartão por um SetupIntent seu e a Stripe
+ * recusou ("To reuse a PaymentMethod, you must attach it to a Customer
+ * first"). Pior, essa tentativa deixou no Guesty um cartão "falhado" com o
+ * mesmo token, e o antigo, chamado a seguir, recusou-o ("Failed payment
+ * method found for this token"). A 26 nov, só pelo antigo, tinha entrado.
+ *
+ * Depois de 1 mar 2027 só resta o novo: liga o cartão à reserva pelo
+ * `confirmationCode` e leva também `skipSetupIntent`, sem o qual a Stripe
+ * recusa os nossos cartões. Que o novo aceite esse campo ainda não está
+ * provado: testar com uma reserva real antes do fim de fevereiro.
  */
 export async function createGuestPaymentMethod(input: {
   guestId: string;
@@ -247,33 +255,27 @@ export async function createGuestPaymentMethod(input: {
   reservationId: string;
   confirmationCode: string | null;
 }): Promise<void> {
-  if (input.confirmationCode) {
-    try {
-      const res = await guestyClient.request<any>("POST", "/v1/payment-methods", {
-        body: {
-          guestId: input.guestId,
-          paymentProviderId: input.paymentProviderId,
-          confirmationCode: input.confirmationCode,
-          stripeCardToken: input.paymentMethodId,
-          reuse: true,
-        },
-      });
-      const status = typeof res?.status === "string" ? res.status : "?";
-      if (status !== "ACTIVE") {
-        console.warn(`[Guesty v3] cartao ${input.paymentMethodId} em carteira com estado ${status} (reserva ${input.reservationId})`);
-      }
-      return;
-    } catch (err) {
-      // Aqui cai no antigo mesmo depois de um 5xx: o Guesty responde 500 a
-      // erros de dados ("Guest not found", visto a 30 nov 2026) e, no pior
-      // caso, o mesmo cartão fica duas vezes na carteira. Não mexe em dinheiro.
-      if (!legacyReservationsAvailable()) throw err;
-      console.error(`[Guesty v3] POST /payment-methods recusado em ${input.reservationId} (${errText(err)}) — a usar o endpoint legado`);
-    }
-  } else if (!legacyReservationsAvailable()) {
+  if (legacyReservationsAvailable()) {
+    await legacyEndpoints.createGuestPaymentMethod(input);
+    return;
+  }
+  if (!input.confirmationCode) {
     throw new Error(`sem confirmationCode para ${input.reservationId}: o Guesty exige-o para ligar o cartao`);
   }
-  await legacyEndpoints.createGuestPaymentMethod(input);
+  const res = await guestyClient.request<any>("POST", "/v1/payment-methods", {
+    body: {
+      guestId: input.guestId,
+      paymentProviderId: input.paymentProviderId,
+      confirmationCode: input.confirmationCode,
+      stripeCardToken: input.paymentMethodId,
+      reuse: true,
+      skipSetupIntent: true,
+    },
+  });
+  const status = typeof res?.status === "string" ? res.status : "?";
+  if (status !== "ACTIVE") {
+    console.warn(`[Guesty v3] cartao ${input.paymentMethodId} em carteira com estado ${status} (reserva ${input.reservationId})`);
+  }
 }
 
 /**
