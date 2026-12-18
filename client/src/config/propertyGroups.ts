@@ -90,6 +90,39 @@ export const PROPERTY_GROUPS: PropertyGroup[] = [
       '69c415701b964f00157188bd', // River Beach Loft · Bob Dylan (1br)
     ],
   },
+  // The three below were whole-property and unit listings sold as separate
+  // cards until Dec 2026 (the units came into Guesty after the groups were
+  // curated). Names are the ones the whole-property pages already carried.
+  {
+    name: 'Beach Farm',
+    parentGuestyId: '69653354109993001383ef5f', // Carreço Beach Farm (7br) — the whole estate
+    parentSlug: 'beach-farm-pool-and-jacuzzi-with-sea-view-83ef5f',
+    unitGuestyIds: [
+      '69653354109993001383ef5f', // parent — whole estate (7br)
+      '6ab5490094dc7d0012deaf9b', // Farmhouse at Carreço Beach Farm (5br) — the farmhouse alone
+    ],
+  },
+  {
+    name: 'Nature Hill Duo',
+    parentGuestyId: '69653335bf04fe0013742743', // Nature Hill Duo (8br) — every house
+    parentSlug: 'portugal-active-nature-hill-duo-10-min-beach-742743',
+    unitGuestyIds: [
+      '69653335bf04fe0013742743', // parent — every house (8br)
+      '6aa7db4f41acf8000fde5087', // Nature Hill 1 (3br)
+      '6aa92951957eb000118fb1f8', // Nature Hill 2 (3br)
+    ],
+  },
+  {
+    name: 'Quinta da Teimosa',
+    parentGuestyId: '6aabba70fb0419001219e9a3', // Quinta da Teimosa (3br) — the three apartments
+    parentSlug: 'quinta-da-teimosa-by-portugal-active-19e9a3',
+    unitGuestyIds: [
+      '6aabba70fb0419001219e9a3', // parent — the three apartments (3br)
+      '6ae9cad1bc90c400632385b4', // Mountain House (1br)
+      '6aea178a27ee7a007329b59d', // Puddle House (1br)
+      '6aeb0c8885edf50014362275', // Vineyard House (1br)
+    ],
+  },
 ];
 
 const parentGuestyIds = new Set(PROPERTY_GROUPS.map((g) => g.parentGuestyId));

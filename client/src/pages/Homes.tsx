@@ -23,6 +23,7 @@ import { trpc } from '@/lib/trpc';
 import type { Property, SortOption } from '@/lib/types';
 import { filterProperties } from '@/lib/utils';
 import { isChildUnit } from '@/config/propertyGroups';
+import { groupSearchQuotes } from '@/lib/groupQuotes';
 import { hasConfirmedQuote, listingQuoteGuests, listingQuotesKey, searchGuestsParam, sortSearchResults } from '@/lib/homeSearch';
 import { localityLabel, matchesSearchRegion, parseSearchRegion } from '@/lib/destinationSearch';
 import DestinationOptions, { regionLabel, useDestinationOptions } from '@/components/marketing/DestinationOptions';
@@ -291,7 +292,12 @@ export default function Homes() {
 
   const partner = usePartnerPrices(candidateProperties, { checkIn: searchCheckin, checkOut: searchCheckout, guests: effectiveGuests });
   const fromPrices = useMemo(() => ({ ...guestyFromPrices, ...partner.prices }), [guestyFromPrices, partner.prices]);
-  const quotes: Record<string, LiveQuote | null> = useMemo(() => ({ ...guestyQuotes, ...partner.quotes }), [guestyQuotes, partner.quotes]);
+  // A multi-unit card stands on its cheapest free unit when the whole
+  // property is taken for the dates (lib/groupQuotes.ts).
+  const { quotes, freeOptions: groupFreeOptions } = useMemo(
+    () => groupSearchQuotes<LiveQuote>({ ...guestyQuotes, ...partner.quotes }, allProperties, searchGuestsCount),
+    [guestyQuotes, partner.quotes, allProperties, searchGuestsCount],
+  );
   const priceCtx = useMemo(() => ({ quotes, fromPrices, nights: searchNights }), [quotes, fromPrices, searchNights]);
   const filtered = useMemo(() => {
     const facetted = candidateProperties.filter((p) => matchesBudget(nightlyRate(p, priceCtx), facets.budget));
@@ -1074,6 +1080,7 @@ export default function Homes() {
                       checkout={searchCheckout}
                       guests={searchGuestsCount || undefined}
                       liveQuote={quotes[property.slug] || undefined}
+                      groupContextLabel={!quotesPending && groupFreeOptions[property.slug] ? t('property.unitsAvailable', { count: groupFreeOptions[property.slug] }) : undefined}
                       quoteLoading={isPartnerHome(property) ? partner.isFetching : quotesPending}
                       batchFailed={batchFailed}
                       fromPrice={fromPrices?.[property.guestyId ?? property.supplierUid ?? '']}
@@ -1148,6 +1155,9 @@ export default function Homes() {
                       checkout={searchCheckout}
                       guests={searchGuestsCount || undefined}
                       liveQuote={quotes[property.slug] || undefined}
+                      // Nothing of the group is free for this search: the card
+                      // must not say "N units available" beside it.
+                      groupContextLabel={groupFreeOptions[property.slug] === 0 ? '' : undefined}
                       quoteLoading={false}
                     />
                   </div>
