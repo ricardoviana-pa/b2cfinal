@@ -106,7 +106,7 @@
     "price600Plus": "€600+"
   },
   "homes": {
-    "title": "Our homes.",
+    "title": "Luxury Villas in Portugal",
     "subtitle": "Private homes operated to hotel standards. Each one curated, prepared, and managed by our in-house team.",
     "available_one": "{{count}} home available",
     "available_other": "{{count}} homes available",
@@ -184,9 +184,26 @@
     "unavailableSection": "Unavailable for selected dates",
     "unavailableHint": "These homes may be available for different dates. Contact our concierge for alternatives.",
     "fromTotal": "From {{price}} for the stay",
-    "metaTitle": "Villa Rentals & Holiday Homes in Portugal",
-    "metaDescription": "Browse {{homes}} luxury villas and holiday homes in Minho, Porto, Douro, Lisbon, Alentejo and Algarve. Filter by destination, guests and amenities. Book direct.",
-    "showMore": "Show more"
+    "metaTitle": "Luxury Villas in Portugal",
+    "metaDescription": "Discover luxury villas and exclusive holiday homes in Portugal. Compare destinations, features and availability. Book with Portugal Active.",
+    "showMore": "Show more",
+    "seo": {
+      "intro": "Explore luxury villas and private holiday homes across Portugal. Compare locations, amenities and space for your stay.",
+      "regions": "Find your villa by destination",
+      "faq": "Planning a luxury villa holiday in Portugal",
+      "minho": "Minho",
+      "porto": "Porto",
+      "douro": "Douro Valley",
+      "lisbon": "Lisbon",
+      "alentejo": "Alentejo",
+      "algarve": "Algarve",
+      "whereQuestion": "Where can I rent luxury villas in Portugal?",
+      "whereAnswer": "Portugal Active offers a collection of villas and holiday homes in Minho, Porto, the Douro Valley, Lisbon, Alentejo and the Algarve. Explore each destination to compare properties and plan your stay.",
+      "chooseQuestion": "How do I choose the right private villa?",
+      "chooseAnswer": "Choose your dates, destination and party size, then compare bedrooms, capacity and amenities. Each property page details its facilities, availability and booking conditions; check whether pools and other facilities are private or shared.",
+      "servicesQuestion": "Can I arrange a private chef or other services?",
+      "servicesAnswer": "Our concierge can help arrange private chefs and other experiences, subject to availability. Services vary by home and may cost extra; contact our team in advance to confirm your options."
+    }
   },
   "property": {
     "bedrooms": "Bedrooms",

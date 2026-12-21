@@ -106,7 +106,7 @@
     "price600Plus": "€600+"
   },
   "homes": {
-    "title": "Kotimme.",
+    "title": "Luksushuvilat Portugalissa",
     "subtitle": "Yksityisiä koteja hotellitasoisella palvelulla. Jokainen valittu, valmisteltu ja hallinnoitu oman tiimimme toimesta.",
     "available_one": "{{count}} koti saatavilla",
     "available_other": "{{count}} kotia saatavilla",
@@ -184,9 +184,26 @@
     "unavailableSection": "Ei saatavilla valituille päiville",
     "unavailableHint": "Nämä kodit voivat olla saatavilla muina päivinä. Kysy conciergeltamme vaihtoehtoja.",
     "fromTotal": "Alkaen {{price}} koko majoitukselta",
-    "metaTitle": "Huvilat ja Lomakodit Portugalissa",
-    "metaDescription": "Selaa {{homes}} luksushuvilaa ja lomakotia Minhossa, Portossa, Lissabonissa, Alentejossa ja Algarvessa. Suodata kohteen ja vieraiden mukaan. Varaa suoraan.",
-    "showMore": "Näytä lisää"
+    "metaTitle": "Luksushuvilat Portugalissa",
+    "metaDescription": "Tutustu Portugalin luksushuviloihin ja tasokkaisiin lomakoteihin. Vertaile kohteita, varustelua ja saatavuutta. Varaa Portugal Activelta.",
+    "showMore": "Näytä lisää",
+    "seo": {
+      "intro": "Tutustu Portugalin luksushuviloihin ja yksityisiin lomakoteihin. Vertaile sijaintia, varustelua ja tiloja lomallesi.",
+      "regions": "Löydä huvila matkakohteen mukaan",
+      "faq": "Loman suunnittelu Portugalin luksushuvilassa",
+      "minho": "Minho",
+      "porto": "Porto",
+      "douro": "Douron laakso",
+      "lisbon": "Lissabon",
+      "alentejo": "Alentejo",
+      "algarve": "Algarve",
+      "whereQuestion": "Mistä voin vuokrata luksushuvilan Portugalissa?",
+      "whereAnswer": "Portugal Active tarjoaa valikoiman huviloita ja lomakoteja Minhossa, Portossa, Douron laaksossa, Lissabonissa, Alentejossa ja Algarvessa. Tutustu kohteisiin, vertaile majoituksia ja suunnittele lomasi.",
+      "chooseQuestion": "Miten valitsen sopivan yksityishuvilan?",
+      "chooseAnswer": "Valitse päivämäärät, matkakohde ja vieraiden määrä. Vertaile makuuhuoneita, majoituskapasiteettia ja varustelua. Kohdesivulta löydät varusteet, saatavuuden ja varausehdot; tarkista, ovatko uima-allas ja muut tilat yksityisiä vai yhteisiä.",
+      "servicesQuestion": "Voinko varata yksityiskokin tai muita palveluja?",
+      "servicesAnswer": "Concierge-tiimimme auttaa järjestämään yksityiskokin ja muita elämyksiä saatavuuden mukaan. Palvelut vaihtelevat kohteittain ja niistä voidaan veloittaa erikseen; ota yhteyttä hyvissä ajoin."
+    }
   },
   "property": {
     "bedrooms": "Makuuhuoneet",

@@ -41,7 +41,8 @@ import Footer from '@/components/layout/Footer';
 import PropertyCard from '@/components/property/PropertyCard';
 import { cardPriority } from '@/lib/listingImagePriority';
 import { useFromPrices } from '@/hooks/useFromPrices';
-import { StructuredData, buildBreadcrumbSchema } from '@/components/seo/StructuredData';
+import { buildHomesGraph, homesGraphJson, homesSeoContent } from '@shared/homesSeo';
+import { withEditorialTrip } from '@shared/editorialTripContext';
 import { parseDestinationSelection } from '@/lib/homeSearch';
 import { usePartnerPrices } from '@/hooks/usePartnerPrices';
 import StayCollections from '@/components/property/StayCollections';
@@ -100,36 +101,6 @@ export default function Homes() {
   );
   // Starts from the prices the server put into the page (useFromPrices).
   const { data: guestyFromPrices } = useFromPrices(fromListingIds);
-
-  // ItemList + BreadcrumbList JSON-LD for the catalogue page. Names only from
-  // keys that exist in all nine languages: the list used to be named after a
-  // key no locale had, and the breadcrumbs were English literals
-  // (verificação em produção de 29 out 2026, Broad P2;
-  // server/i18n-used-keys.test.ts).
-  const homesGraph = useMemo(() => {
-    if (!allProperties.length) return null;
-    return [
-      {
-        '@context': 'https://schema.org',
-        '@type': 'ItemList',
-        name: t('nav.properties'),
-        description: t('conversion.homesIntro'),
-        url: `https://www.portugalactive.com/${i18n.language.split('-')[0]}/homes`,
-        numberOfItems: allProperties.length,
-        itemListElement: allProperties.slice(0, 30).map((p, i) => ({
-          '@type': 'ListItem',
-          position: i + 1,
-          name: getDisplayName(p),
-          url: `https://www.portugalactive.com/${i18n.language.split('-')[0]}/homes/${p.slug}`,
-          ...(p.images?.[0] && { image: p.images[0] }),
-        })),
-      },
-      buildBreadcrumbSchema([
-        { name: t('propertyDetail.breadcrumbHome'), item: '/' },
-        { name: t('propertyDetail.breadcrumbHomes') },
-      ]),
-    ];
-  }, [allProperties, t, i18n.language]);
 
   const SORT_OPTIONS = useMemo(
     (): { label: string; value: SortOption }[] => [
@@ -396,6 +367,14 @@ export default function Homes() {
     return { availableProperties: available, unavailableProperties: unavailable };
   }, [filtered, quotes, hasDates, searchNights, sort]);
 
+  // The unfiltered catalogue and its search results use the same visible
+  // regional guides and FAQ. Collection queries keep their existing heading.
+  const seoCopy = homesSeoContent(key => t(key));
+  const homesGraph = useMemo(() => collection ? null : homesGraphJson(buildHomesGraph(
+    i18n.language, key => t(key),
+    availableProperties.map(p => ({ slug: p.slug, name: getDisplayName(p) })),
+  )), [collection, availableProperties, t, i18n.language]);
+
   const clearFilters = () => {
     const params = new URLSearchParams(searchString);
     for (const key of ['collection', 'destination', 'location', ...FACET_PARAM_KEYS]) params.delete(key);
@@ -553,7 +532,7 @@ export default function Homes() {
                 the title keeps the 44.8 px it has at 1280 (at 48 px "Os nossos
                 alojamentos." broke in two at 1440). */}
             <h1 className={`headline-lg text-pa-dark break-words ${collection ? '' : 'xl:text-[2.8rem]'}`}>{keepSeparators(collection ? ((collection as any)[i18n.language]?.title ?? collection.en.title) : t('homes.title'))}</h1>
-            <p className="body-sm text-pa-stone mt-1.5 max-w-lg">{t('conversion.homesIntro')}</p>
+            <p className="body-sm text-pa-stone mt-1.5 max-w-lg">{collection ? t('conversion.homesIntro') : seoCopy.intro}</p>
           </div>
           {/* Desktop — pill (same as homepage) */}
           <div className="hidden lg:block w-full lg:max-w-[760px] xl:w-[760px] xl:shrink-0">
@@ -842,7 +821,7 @@ export default function Homes() {
 
   return (
     <div className="min-h-screen bg-pa-cream">
-      {homesGraph && <StructuredData id="homes-graph" data={homesGraph} />}
+      {homesGraph && <script id="sd-homes-graph" type="application/ld+json" dangerouslySetInnerHTML={{ __html: homesGraph }} />}
       <Header />
 
       {catalogueIntro}
@@ -1246,6 +1225,35 @@ export default function Homes() {
               ))}
             </ul>
           </nav>
+        </section>
+      )}
+      {!collection && (
+        <section className="bg-white border-t border-pa-sand py-10 md:py-14">
+          <div className="container">
+            <nav aria-labelledby="homes-regions-title" className="mb-10">
+              <h2 id="homes-regions-title" className="headline-md text-pa-dark mb-5">{seoCopy.regionsTitle}</h2>
+              <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                {seoCopy.regions.map(region => (
+                  <li key={region.slug}>
+                    <Link href={withEditorialTrip(`/destinations/${region.slug}`, searchString)} className="group flex items-center justify-between gap-2 min-h-12 rounded-xl border border-pa-sand px-4 py-3 body-sm text-pa-dark hover:border-pa-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-pa-gold">
+                      <span>{region.name}</span><ArrowRight size={16} aria-hidden="true" className="shrink-0 text-pa-gold-aa" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <div className="max-w-3xl" id="homes-faq">
+              <h2 className="headline-md text-pa-dark mb-4">{seoCopy.faqTitle}</h2>
+              {seoCopy.faqs.map(({ question, answer }) => (
+                <details key={question} className="group border-b border-pa-sand first-of-type:border-t">
+                  <summary className="flex items-center justify-between gap-4 py-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden body-md font-medium text-pa-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-pa-gold">
+                    {question}<ChevronDown size={18} aria-hidden="true" className="shrink-0 group-open:rotate-180" />
+                  </summary>
+                  <p className="body-sm text-pa-earth pb-5 leading-relaxed">{answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
         </section>
       )}
       <Footer />

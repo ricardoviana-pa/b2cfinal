@@ -106,7 +106,7 @@
     "price600Plus": "600 €+"
   },
   "homes": {
-    "title": "Nos maisons.",
+    "title": "Villas de luxe au Portugal",
     "subtitle": "Des maisons privées gérées comme des hôtels. Chacune sélectionnée, préparée et gérée par notre équipe.",
     "available_one": "{{count}} maison disponible",
     "available_other": "{{count}} maisons disponibles",
@@ -184,9 +184,26 @@
     "unavailableSection": "Indisponibles aux dates choisies",
     "unavailableHint": "Ces maisons peuvent être disponibles à d'autres dates. Contactez notre concierge pour des alternatives.",
     "fromTotal": "À partir de {{price}} pour le séjour",
-    "metaTitle": "Location de Villas et Maisons au Portugal",
-    "metaDescription": "Découvrez {{homes}} villas et maisons de luxe au Minho, à Porto, Lisbonne, en Alentejo et en Algarve. Filtrez par destination. Réservez en direct.",
-    "showMore": "Voir plus"
+    "metaTitle": "Villas de luxe au Portugal",
+    "metaDescription": "Découvrez des villas et maisons de vacances de luxe au Portugal. Comparez destinations, équipements et disponibilités. Réservez avec Portugal Active.",
+    "showMore": "Voir plus",
+    "seo": {
+      "intro": "Découvrez des villas de luxe et des maisons de vacances privées au Portugal. Comparez les lieux, les équipements et les espaces.",
+      "regions": "Trouvez votre villa par destination",
+      "faq": "Préparer des vacances dans une villa de luxe au Portugal",
+      "minho": "Minho",
+      "porto": "Porto",
+      "douro": "Vallée du Douro",
+      "lisbon": "Lisbonne",
+      "alentejo": "Alentejo",
+      "algarve": "Algarve",
+      "whereQuestion": "Où louer une villa de luxe au Portugal ?",
+      "whereAnswer": "Portugal Active propose une sélection de villas et de maisons de vacances dans le Minho, à Porto, dans la vallée du Douro, à Lisbonne, en Alentejo et en Algarve. Explorez chaque destination pour comparer les hébergements et préparer votre séjour.",
+      "chooseQuestion": "Comment choisir la villa privée idéale ?",
+      "chooseAnswer": "Choisissez vos dates, votre destination et le nombre de voyageurs. Comparez chambres, capacité et équipements. Chaque fiche précise les installations, disponibilités et conditions de réservation ; vérifiez si la piscine et les autres installations sont privées ou partagées.",
+      "servicesQuestion": "Puis-je réserver un chef privé ou d’autres services ?",
+      "servicesAnswer": "Notre conciergerie peut vous aider à organiser un chef privé et d’autres expériences, sous réserve de disponibilité. Les services varient selon le logement et peuvent entraîner des frais supplémentaires ; contactez-nous à l’avance."
+    }
   },
   "property": {
     "bedrooms": "Chambres",

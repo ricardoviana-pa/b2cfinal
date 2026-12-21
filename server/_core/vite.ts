@@ -1,4 +1,5 @@
 import { buildDestinationGraph } from '../../shared/destinationSchema';
+import { homesSeoContent } from '../../shared/homesSeo';
 import { BoundedMap } from "../lib/boundedMap";
 import { languageEntryHtml, shouldSelectLanguage } from "../lib/languageEntry";
 import { experienceSearchCopy } from '../../shared/experienceSearchCopy';
@@ -425,26 +426,6 @@ const PAGE_META: Record<string, Record<string, MetaEntry>> = {
     sv: { title: 'Lyxvillor & Semesterhus i Portugal | Portugal Active',
           description: '{{homes}} lyxvillor och semesterhus i Minho, Porto, Douro, Lissabon, Alentejo och Algarve. Ett hems avskildhet, ett hotells service. Boka direkt.' },
   },
-  '/homes': {
-    en: { title: 'Villa Rentals & Holiday Homes in Portugal | Portugal Active',
-          description: 'Browse {{homes}} luxury villas and holiday homes in Minho, Porto, Douro, Lisbon, Alentejo and Algarve. Filter by destination, guests and amenities. Book direct.' },
-    pt: { title: 'Casas de Férias e Villas em Portugal | Portugal Active',
-          description: 'Descubra {{homes}} casas de férias e villas de luxo no Minho, Porto, Douro, Lisboa, Alentejo e Algarve. Filtre por destino e hóspedes. Reserve direto.' },
-    es: { title: 'Alquiler de Villas y Casas en Portugal | Portugal Active',
-          description: 'Descubra {{homes}} villas y casas de lujo en Minho, Oporto, Duero, Lisboa, Alentejo y Algarve. Filtre por destino, huéspedes y servicios. Reserve directo.' },
-    fr: { title: 'Location de Villas et Maisons au Portugal | Portugal Active',
-          description: 'Découvrez {{homes}} villas et maisons de luxe au Minho, à Porto, Lisbonne, en Alentejo et en Algarve. Filtrez par destination. Réservez en direct.' },
-    de: { title: 'Ferienvillen & Ferienhäuser in Portugal | Portugal Active',
-          description: 'Entdecken Sie {{homes}} Luxusvillen und Ferienhäuser in Minho, Porto, Lissabon, Alentejo und Algarve. Nach Reiseziel und Gästen filtern. Direkt buchen.' },
-    it: { title: 'Ville in Affitto e Case Vacanza in Portogallo | Portugal Active',
-          description: 'Scopri {{homes}} ville e case di lusso tra Minho, Porto, Douro, Lisbona, Alentejo e Algarve. Filtra per destinazione, ospiti e servizi. Prenota diretto.' },
-    nl: { title: "Villa's Huren & Vakantiehuizen in Portugal | Portugal Active",
-          description: "Ontdek {{homes}} luxevilla's en vakantiehuizen in Minho, Porto, Lissabon, Alentejo en de Algarve. Filter op bestemming en gasten. Boek direct." },
-    fi: { title: 'Huvilat ja Lomakodit Portugalissa | Portugal Active',
-          description: 'Selaa {{homes}} luksushuvilaa ja lomakotia Minhossa, Portossa, Lissabonissa, Alentejossa ja Algarvessa. Suodata kohteen ja vieraiden mukaan. Varaa suoraan.' },
-    sv: { title: 'Hyra Villa & Semesterhus i Portugal | Portugal Active',
-          description: 'Utforska {{homes}} lyxvillor och semesterhus i Minho, Porto, Douro, Lissabon, Alentejo och Algarve. Filtrera efter resmål och gäster. Boka direkt.' },
-  },
   '/destinations': {
     en: { title: "Where to Stay in Portugal: Regions & Villas | Portugal Active", description: "Find your place in Portugal: compare beach, nature and wine regions, discover holiday homes and plan your stay with help from our local team." },
     pt: { title: "Onde Ficar em Portugal: Regiões e Casas | Portugal Active", description: "Encontre o seu lugar em Portugal: compare regiões de praia, natureza e vinho, descubra casas de férias e planeie a estadia com a nossa equipa local." },
@@ -713,6 +694,14 @@ function fillBrandTokens(m: MetaEntry): MetaEntry {
 }
 
 function getPageMeta(path: string, lang: string): MetaEntry | null {
+  // The catalogue and client navigation read the same nine locale files.
+  if (path === '/homes') {
+    const t = localeTranslator(lang);
+    return {
+      title: `${t('homes.metaTitle', 'Luxury Villas in Portugal')} | Portugal Active`,
+      description: t('homes.metaDescription', 'Discover luxury villas and exclusive holiday homes in Portugal. Compare destinations, features and availability. Book with Portugal Active.'),
+    };
+  }
   const entry = PAGE_META[path];
   if (!entry) return null;
   const m = entry[lang] ?? entry.en ?? null;
@@ -1049,6 +1038,15 @@ function buildStaticSeoBody(lang: string, title: string, description: string): s
     link('/about', L.about) + link('/contact', L.contact) +
     `</nav>`;
   return `<article>${h1}${desc}${nav}</article>`;
+}
+
+/** Match the catalogue's visible editorial copy if SSR temporarily falls back. */
+function buildHomesSeoBody(lang: string, title: string, description: string): string {
+  const translate = localeTranslator(lang);
+  const copy = homesSeoContent(key => translate(key, key));
+  const links = copy.regions.map(region => `<li><a href="/${lang}/destinations/${region.slug}">${escText(region.name)}</a></li>`).join('');
+  const questions = copy.faqs.map(faq => `<h3>${escText(faq.question)}</h3><p>${escText(faq.answer)}</p>`).join('');
+  return buildStaticSeoBody(lang, title, description).replace('</article>', `<p>${escText(copy.intro)}</p><h2>${escText(copy.regionsTitle)}</h2><ul>${links}</ul><h2>${escText(copy.faqTitle)}</h2>${questions}</article>`);
 }
 
 /** Split free text into escaped <p> paragraphs, capped at maxTotal chars. */
@@ -1990,7 +1988,11 @@ const _ssrRenderCache = new BoundedMap<string, {
       });
       // Body: real SSR markup when enabled, else the lean crawlable
       // #seo-content block (H1 + description + sitewide nav).
-      html = await injectBody(html, req.originalUrl, p, buildStaticSeoBody(lang, localized.title, localized.description));
+      const homesCatalogue = p === '/homes' && !new URLSearchParams(req.originalUrl.split('?')[1] ?? '').has('collection');
+      const fallbackBody = homesCatalogue
+        ? buildHomesSeoBody(lang, localized.title, localized.description)
+        : buildStaticSeoBody(lang, localized.title, localized.description);
+      html = await injectBody(html, req.originalUrl, p, fallbackBody);
     }
 
     // ── Dynamic route meta: inject for ALL requests using in-memory cache.
@@ -2206,6 +2208,7 @@ export const __testing = {
   getServiceBySlugCached,
   getPageMeta,
   buildStaticSeoBody,
+  buildHomesSeoBody,
   buildPropertySeoBody,
   buildExperienceSeoBody,
   buildBlogSeoBody,
