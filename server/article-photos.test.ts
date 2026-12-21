@@ -31,3 +31,18 @@ describe('photos inside Journal articles', () => {
     expect(stripPhotoLines(body)).toContain('Viana do Castelo');
   });
 });
+
+describe('Journal FAQ disclosure blocks', () => {
+  it('renders the question and answer in closed native details and keeps localized links', () => {
+    const content = '## Perguntas frequentes\n\n:::faq\nPosso reservar?\nFale com o [concierge](/concierge).\n\n:::faq\nOutra pergunta?\nOutra resposta.';
+    const html = renderToStaticMarkup(React.createElement(Router, { base: '/pt', ssrPath: '/pt/blog' }, React.createElement(ArticleBody, { content })));
+    expect(html.match(/<details\b/g)).toHaveLength(2);
+    expect(html).not.toMatch(/<details[^>]*\bopen(?:=|\s|>)/);
+    expect(html).toContain('<summary');
+    expect(html).toContain('Posso reservar?');
+    expect(html).toContain('href="/pt/concierge"');
+    expect(html).not.toContain(':::faq');
+    expect(stripPhotoLines(content)).not.toContain(':::faq');
+    expect(stripPhotoLines(content)).toContain('Outra resposta.');
+  });
+});
