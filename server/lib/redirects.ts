@@ -637,6 +637,16 @@ export function managementRedirectTarget(rawPath: string): string | null {
 }
 
 export function redirectTarget(rawPath: string): string | null {
+  // The catalogue's nine existing URLs already have ranking history. Only
+  // normalize alternate spelling/trailing slash of this exact page (never a
+  // home detail, a homepage, or another route). Query values are preserved
+  // by legacyRedirects, including dates, party size and attribution.
+  const catalogue = rawPath.match(/^\/([^/]+)\/homes\/*$/i);
+  if (catalogue && SUPPORTED_LANGS.has(catalogue[1].toLowerCase())) {
+    const canonical = `/${catalogue[1].toLowerCase()}/homes`;
+    return rawPath === canonical ? null : canonical;
+  }
+
   const owners = ownersRedirectTarget(rawPath);
   if (owners) return owners;
   const management = managementRedirectTarget(rawPath);

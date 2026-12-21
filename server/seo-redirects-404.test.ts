@@ -96,6 +96,36 @@ describe('aliases', () => {
   });
 });
 
+describe('homes catalogue canonical URLs stay stable in all nine locales', () => {
+  it.each(LANGS)('%s keeps the public URL and 301s duplicates straight to it', lang => {
+    const canonical = `/${lang}/homes`;
+    expect(redirectTarget(canonical)).toBeNull();
+    expect(redirectTarget(canonical + '/')).toBe(canonical);
+    expect(redirectTarget(`/${lang.toUpperCase()}/HOMES/`)).toBe(canonical);
+    expect(redirectTarget(`/${lang}/villas/`)).toBe(canonical);
+    const query = '?checkin=2027-07-10&checkout=2027-07-17&guests=4&utm_source=campaign';
+    const { redirect, next } = middleware301(canonical + '/', query);
+    expect(redirect).toHaveBeenCalledOnce();
+    expect(redirect).toHaveBeenCalledWith(301, canonical + query);
+    expect(next).not.toHaveBeenCalled();
+    const direct = middleware301(canonical, query);
+    expect(direct.redirect).not.toHaveBeenCalled();
+    expect(direct.next).toHaveBeenCalledOnce();
+  });
+
+  it('only normalizes the catalogue, never the existing homepage, unprefixed language entry or property detail', () => {
+    for (const route of ['/en', '/pt', '/homes', '/en/homes/villa-aura-sauna-gym-5min-beach-city-738c68', '/en/destinations/algarve']) {
+      expect(redirectTarget(route), route).toBeNull();
+    }
+  });
+
+  it('keeps the catalogue in the sitemap with the established slashless path', () => {
+    const homes = STATIC_SITEMAP_PAGES.filter(page => page.loc === '/homes');
+    expect(homes).toHaveLength(1);
+    expect(STATIC_SITEMAP_PAGES.map(page => page.loc)).not.toContain('/homes/');
+  });
+});
+
 describe('unknown destination and booking URLs are real 404s', () => {
   it('destinations are a dynamic-content prefix (unknown slug → 404, noindex)', () => {
     expect(vite.DYNAMIC_CONTENT_PREFIXES).toContain('/destinations/');
