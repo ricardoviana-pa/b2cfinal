@@ -106,7 +106,7 @@
     "price600Plus": "€600+"
   },
   "homes": {
-    "title": "Våra hem.",
+    "title": "Lyxvillor i Portugal",
     "subtitle": "Privata hem med hotellstandard. Varje hem utvalt, förberett och förvaltat av vårt eget team.",
     "available_one": "{{count}} hem tillgängligt",
     "available_other": "{{count}} hem tillgängliga",
@@ -184,9 +184,26 @@
     "unavailableSection": "Inte tillgängliga för valda datum",
     "unavailableHint": "Dessa hem kan vara tillgängliga andra datum. Kontakta vår concierge för alternativ.",
     "fromTotal": "Från {{price}} för vistelsen",
-    "metaTitle": "Hyra Villa & Semesterhus i Portugal",
-    "metaDescription": "Utforska {{homes}} lyxvillor och semesterhus i Minho, Porto, Douro, Lissabon, Alentejo och Algarve. Filtrera efter resmål och gäster. Boka direkt.",
-    "showMore": "Visa fler"
+    "metaTitle": "Lyxvillor i Portugal",
+    "metaDescription": "Upptäck lyxvillor och exklusiva semesterhus i Portugal. Jämför resmål, faciliteter och tillgänglighet. Boka med Portugal Active.",
+    "showMore": "Visa fler",
+    "seo": {
+      "intro": "Upptäck lyxvillor och privata semesterhus i Portugal. Jämför läge, faciliteter och utrymme för din vistelse.",
+      "regions": "Hitta din villa efter resmål",
+      "faq": "Planera en semester i en lyxvilla i Portugal",
+      "minho": "Minho",
+      "porto": "Porto",
+      "douro": "Dourodalen",
+      "lisbon": "Lissabon",
+      "alentejo": "Alentejo",
+      "algarve": "Algarve",
+      "whereQuestion": "Var kan jag hyra lyxvillor i Portugal?",
+      "whereAnswer": "Portugal Active erbjuder ett urval av villor och semesterhus i Minho, Porto, Dourodalen, Lissabon, Alentejo och Algarve. Utforska de olika resmålen för att jämföra boenden och planera vistelsen.",
+      "chooseQuestion": "Hur väljer jag rätt privat villa?",
+      "chooseAnswer": "Välj datum, resmål och antal gäster. Jämför sovrum, kapacitet och faciliteter. Varje boendesida beskriver faciliteter, tillgänglighet och bokningsvillkor; kontrollera om pool och andra faciliteter är privata eller gemensamma.",
+      "servicesQuestion": "Kan jag boka en privat kock eller andra tjänster?",
+      "servicesAnswer": "Vårt conciergeteam hjälper till att ordna en privat kock och andra upplevelser i mån av tillgänglighet. Tjänsterna varierar mellan boendena och kan kosta extra; kontakta oss i förväg."
+    }
   },
   "property": {
     "bedrooms": "Sovrum",

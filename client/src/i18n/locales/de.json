@@ -106,7 +106,7 @@
     "price600Plus": "€600+"
   },
   "homes": {
-    "title": "Unsere Häuser.",
+    "title": "Luxusvillen in Portugal",
     "subtitle": "Private Häuser auf Hotelniveau. Jedes einzelne kuratiert, vorbereitet und von unserem Team betreut.",
     "available_one": "{{count}} Haus verfügbar",
     "available_other": "{{count}} Häuser verfügbar",
@@ -184,9 +184,26 @@
     "unavailableSection": "An den gewählten Daten nicht verfügbar",
     "unavailableHint": "Diese Häuser sind möglicherweise an anderen Daten verfügbar. Fragen Sie unseren Concierge nach Alternativen.",
     "fromTotal": "Ab {{price}} für den Aufenthalt",
-    "metaTitle": "Ferienvillen & Ferienhäuser in Portugal",
-    "metaDescription": "Entdecken Sie {{homes}} Luxusvillen und Ferienhäuser in Minho, Porto, Lissabon, Alentejo und Algarve. Nach Reiseziel und Gästen filtern. Direkt buchen.",
-    "showMore": "Mehr anzeigen"
+    "metaTitle": "Luxusvillen in Portugal",
+    "metaDescription": "Entdecken Sie Luxusvillen und exklusive Ferienhäuser in Portugal. Vergleichen Sie Lage, Ausstattung und Verfügbarkeit. Bei Portugal Active buchen.",
+    "showMore": "Mehr anzeigen",
+    "seo": {
+      "intro": "Entdecken Sie Luxusvillen und private Ferienhäuser in Portugal. Vergleichen Sie Lage, Ausstattung und Platz für Ihren Aufenthalt.",
+      "regions": "Finden Sie Ihre Villa nach Reiseziel",
+      "faq": "Urlaub in einer Luxusvilla in Portugal planen",
+      "minho": "Minho",
+      "porto": "Porto",
+      "douro": "Douro-Tal",
+      "lisbon": "Lissabon",
+      "alentejo": "Alentejo",
+      "algarve": "Algarve",
+      "whereQuestion": "Wo kann ich Luxusvillen in Portugal mieten?",
+      "whereAnswer": "Portugal Active bietet eine Auswahl an Villen und Ferienhäusern im Minho, in Porto, im Douro-Tal, in Lissabon, im Alentejo und an der Algarve. Entdecken Sie die Reiseziele, vergleichen Sie Unterkünfte und planen Sie Ihren Aufenthalt.",
+      "chooseQuestion": "Wie finde ich die passende private Villa?",
+      "chooseAnswer": "Wählen Sie Reisedaten, Reiseziel und Gästezahl. Vergleichen Sie Schlafzimmer, Kapazität und Ausstattung. Jede Unterkunftsseite nennt Einrichtungen, Verfügbarkeit und Buchungsbedingungen; prüfen Sie, ob Pool und andere Einrichtungen privat oder gemeinschaftlich genutzt werden.",
+      "servicesQuestion": "Kann ich einen Privatkoch oder andere Dienstleistungen buchen?",
+      "servicesAnswer": "Unser Concierge-Team hilft bei der Organisation von Privatköchen und weiteren Erlebnissen, je nach Verfügbarkeit. Leistungen variieren je nach Unterkunft und können Aufpreis kosten; kontaktieren Sie uns frühzeitig."
+    }
   },
   "property": {
     "bedrooms": "Schlafzimmer",

@@ -106,7 +106,7 @@
     "price600Plus": "€600+"
   },
   "homes": {
-    "title": "Os nossos alojamentos.",
+    "title": "Villas de luxo em Portugal",
     "subtitle": "Casas privadas operadas com padrões de hotel. Cada uma selecionada, preparada e gerida pela nossa equipa interna.",
     "available_one": "{{count}} alojamento disponível",
     "available_other": "{{count}} alojamentos disponíveis",
@@ -184,9 +184,26 @@
     "unavailableSection": "Indisponíveis nas datas escolhidas",
     "unavailableHint": "Estas casas podem estar disponíveis noutras datas. Fale com o nosso concierge para alternativas.",
     "fromTotal": "Desde {{price}} pela estadia",
-    "metaTitle": "Casas de Férias e Villas em Portugal",
-    "metaDescription": "Descubra {{homes}} casas de férias e villas de luxo no Minho, Porto, Douro, Lisboa, Alentejo e Algarve. Filtre por destino e hóspedes. Reserve direto.",
-    "showMore": "Ver mais"
+    "metaTitle": "Villas de luxo em Portugal",
+    "metaDescription": "Descubra villas e casas de férias de luxo em Portugal. Compare destinos, comodidades e disponibilidade. Reserve com a Portugal Active.",
+    "showMore": "Ver mais",
+    "seo": {
+      "intro": "Explore villas e casas de férias privadas em Portugal. Compare localização, comodidades e espaço para a sua estadia.",
+      "regions": "Encontre a sua villa por destino",
+      "faq": "Planear férias numa villa de luxo em Portugal",
+      "minho": "Minho",
+      "porto": "Porto",
+      "douro": "Vale do Douro",
+      "lisbon": "Lisboa",
+      "alentejo": "Alentejo",
+      "algarve": "Algarve",
+      "whereQuestion": "Onde posso alugar villas de luxo em Portugal?",
+      "whereAnswer": "A Portugal Active apresenta uma seleção de villas e casas de férias no Minho, Porto, Douro, Lisboa, Alentejo e Algarve. Explore cada destino para comparar alojamentos e planear a sua estadia.",
+      "chooseQuestion": "Como escolher a villa privada ideal?",
+      "chooseAnswer": "Escolha as datas, o destino e o número de hóspedes. Compare quartos, capacidade e comodidades. Cada ficha apresenta as instalações, a disponibilidade e as condições de reserva; confirme se a piscina e outras instalações são privadas ou partilhadas.",
+      "servicesQuestion": "Posso reservar um chef privado ou outros serviços?",
+      "servicesAnswer": "A nossa equipa de concierge pode ajudar a organizar serviços de chef privado e outras experiências, sujeitos a disponibilidade. Os serviços variam de casa para casa e podem ter custos adicionais; contacte-nos com antecedência."
+    }
   },
   "property": {
     "bedrooms": "Quartos",

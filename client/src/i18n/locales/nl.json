@@ -106,7 +106,7 @@
     "price600Plus": "€600+"
   },
   "homes": {
-    "title": "Onze huizen.",
+    "title": "Luxe villa’s in Portugal",
     "subtitle": "Privéhuizen op hotelniveau. Elk huis geselecteerd, voorbereid en beheerd door ons eigen team.",
     "available_one": "{{count}} woning beschikbaar",
     "available_other": "{{count}} woningen beschikbaar",
@@ -184,9 +184,26 @@
     "unavailableSection": "Niet beschikbaar op de gekozen data",
     "unavailableHint": "Deze huizen zijn mogelijk op andere data beschikbaar. Vraag onze concierge naar alternatieven.",
     "fromTotal": "Vanaf {{price}} voor het verblijf",
-    "metaTitle": "Villa's Huren & Vakantiehuizen in Portugal",
-    "metaDescription": "Ontdek {{homes}} luxevilla's en vakantiehuizen in Minho, Porto, Lissabon, Alentejo en de Algarve. Filter op bestemming en gasten. Boek direct.",
-    "showMore": "Meer tonen"
+    "metaTitle": "Luxe villa’s in Portugal",
+    "metaDescription": "Ontdek luxe villa’s en exclusieve vakantiehuizen in Portugal. Vergelijk bestemmingen, voorzieningen en beschikbaarheid. Boek bij Portugal Active.",
+    "showMore": "Meer tonen",
+    "seo": {
+      "intro": "Ontdek luxe villa’s en particuliere vakantiehuizen in Portugal. Vergelijk de ligging, voorzieningen en ruimte voor uw verblijf.",
+      "regions": "Vind uw villa per bestemming",
+      "faq": "Een vakantie in een luxe villa in Portugal plannen",
+      "minho": "Minho",
+      "porto": "Porto",
+      "douro": "Dourovallei",
+      "lisbon": "Lissabon",
+      "alentejo": "Alentejo",
+      "algarve": "Algarve",
+      "whereQuestion": "Waar kan ik luxe villa’s in Portugal huren?",
+      "whereAnswer": "Portugal Active biedt een selectie villa’s en vakantiehuizen in Minho, Porto, de Dourovallei, Lissabon, Alentejo en de Algarve. Ontdek elke bestemming om accommodaties te vergelijken en uw verblijf te plannen.",
+      "chooseQuestion": "Hoe kies ik de juiste privévilla?",
+      "chooseAnswer": "Kies uw reisdata, bestemming en het aantal gasten. Vergelijk slaapkamers, capaciteit en voorzieningen. Elke accommodatiepagina vermeldt de faciliteiten, beschikbaarheid en boekingsvoorwaarden; controleer of het zwembad en andere voorzieningen privé of gedeeld zijn.",
+      "servicesQuestion": "Kan ik een privékok of andere diensten regelen?",
+      "servicesAnswer": "Onze conciërge kan helpen bij het regelen van een privékok en andere ervaringen, afhankelijk van beschikbaarheid. Diensten verschillen per accommodatie en kunnen extra kosten met zich meebrengen; neem vooraf contact op."
+    }
   },
   "property": {
     "bedrooms": "Slaapkamers",

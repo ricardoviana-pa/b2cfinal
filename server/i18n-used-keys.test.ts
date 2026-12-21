@@ -87,11 +87,13 @@ describe("every i18n key the code uses exists in every language", () => {
 describe("the structured data of the catalogue and the corporate page is named from the translations", () => {
   const src = (p: string) => fs.readFileSync(path.join(ROOT, p), "utf8");
 
-  it("Homes.tsx: the ItemList name and the breadcrumb names are t() calls, not English literals", () => {
+  it("Homes.tsx uses the shared localized graph rendered in server HTML", () => {
     const homes = src("client/src/pages/Homes.tsx");
-    expect(homes).toMatch(/'@type': 'ItemList',\s*name: t\(/);
-    // buildBreadcrumbSchema([{ name: 'Home', item: '/' }, { name: 'Homes' }]) shipped English in nine languages.
-    expect(homes).not.toMatch(/\{\s*name:\s*['"][A-Za-z ]+['"]/);
+    expect(homes).toContain("buildHomesGraph(");
+    expect(homes).toContain('type="application/ld+json"');
+    const schema = src("shared/homesSeo.ts");
+    expect(schema).toContain("t('propertyDetail.breadcrumbHome')");
+    expect(schema).toContain("t('propertyDetail.breadcrumbHomes')");
   });
 
   it("CorporateRetreats.tsx: the first breadcrumb is a key that exists", () => {
