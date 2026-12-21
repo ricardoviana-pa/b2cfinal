@@ -5,7 +5,12 @@
    ItemList JSON-LD, and cross-links between collections. The acquisition
    channel this site can grow without buying a single click.
    ========================================================================== */
+import { ArrowRight } from 'lucide-react';
+import { CollectionEditorialHero, CollectionEditorialPlanning, collectionIntroParts } from '@/components/collections/CollectionEditorial';
+import { revealFocusedLink } from '@/lib/revealFocusedLink';
 import { usePartnerPrices } from '@/hooks/usePartnerPrices';
+import type { CollectionFilter } from '@/lib/collectionFilters';
+import { COLLECTION_SEARCH_SLUGS } from '@shared/collectionSearchSlugs';
 import { collectionUnitOptionCount, selectCollectionHomes } from '@/lib/collectionHomes';
 import { getDisplayName } from '@/lib/format';
 import { useEffect, useMemo, useState } from 'react';
@@ -23,15 +28,12 @@ import Footer from '@/components/layout/Footer';
 import PropertyCard from '@/components/property/PropertyCard';
 import { cardPriority } from '@/lib/listingImagePriority';
 import { useFromPrices } from '@/hooks/useFromPrices';
-import { StructuredData, buildBreadcrumbSchema } from '@/components/seo/StructuredData';
+import { StructuredData, buildBreadcrumbSchema, buildFaqPageSchema } from '@/components/seo/StructuredData';
 import NotFound from '@/pages/NotFound';
 import ListingWhatsApp from '@/components/homes/ListingWhatsApp';
 import { conciergeWhatsAppHref, listingWhatsAppMessage } from '@/lib/whatsappMessage';
 
-interface CollectionDef {
-  slug: string;
-  filter: { type: string; pattern?: string; min?: number };
-  excludeApartments?: boolean;
+interface CollectionDef extends CollectionFilter {
   en: { title: string; metaDescription: string; intro: string };
   pt: { title: string; metaDescription: string; intro: string };
 }
@@ -57,6 +59,7 @@ export default function Collection() {
   const lang = (i18n.language || 'en').split('-')[0];
   const copy = def ? ((def as any)[lang] ?? def.en) : null;
   const planning = def ? collectionPlanning(def.slug, lang) : null;
+  const isNewCollection = !!def && (COLLECTION_SEARCH_SLUGS as readonly string[]).includes(def.slug);
   const minimumGuests = def?.filter.min ?? 12;
   const capacityContext = def?.slug === 'large-group-villas' && trip.guests && trip.guests > minimumGuests
     ? collectionCapacityCopy(lang, trip.guests, minimumGuests) : null;
@@ -90,9 +93,10 @@ export default function Collection() {
   });
 
   const graph = useMemo(() => {
-    if (!def || !copy || !homes.length) return null;
+    if (!def || !copy) return null;
+    if (!homes.length && !isNewCollection) return null;
     return [
-      {
+      ...(homes.length ? [{
         '@context': 'https://schema.org',
         '@type': 'ItemList',
         name: copy.title,
@@ -103,18 +107,22 @@ export default function Collection() {
           name: getDisplayName(p),
           url: `https://www.portugalactive.com/${lang}/homes/${p.slug}`,
         })),
-      },
+      }] : []),
+      ...(isNewCollection && planning ? [buildFaqPageSchema(planning.questions.map(q => ({ question: q.q, answer: q.a })))] : []),
       buildBreadcrumbSchema([
-        { name: 'Home', item: '/' },
-        { name: 'Homes', item: '/homes' },
+        { name: t('propertyDetail.breadcrumbHome', 'Home'), item: 'https://www.portugalactive.com/' + lang },
+        { name: t('nav.properties', 'Homes'), item: 'https://www.portugalactive.com/' + lang + '/homes' },
         { name: copy.title },
       ]),
     ];
-  }, [def, copy, homes, lang]);
+  }, [def, copy, homes, lang, isNewCollection, planning, t]);
 
   if (!def || !copy) return <NotFound />;
 
   const others = COLLECTIONS.filter(c => c.slug !== slug);
+  const introParts = collectionIntroParts(copy.intro);
+  const contactHref = withEditorialTrip(`/contact?subject=plan-my-stay&collection=${encodeURIComponent(def.slug)}`, search);
+  const availabilityHref = withEditorialTrip(`/homes?collection=${encodeURIComponent(def.slug)}`, search);
   // Phone shortcut to the concierge, with the collection and any trip dates
   // already in the message (ux-home-plp-06).
   const whatsappHref = conciergeWhatsAppHref(listingWhatsAppMessage(t, lang, {
@@ -123,9 +131,30 @@ export default function Collection() {
 
   return (
     <div className="min-h-screen bg-[#FAFAF7]">
-      {graph && <StructuredData id={`collection-${slug}`} data={graph} />}
+      {graph && (isNewCollection
+        ? <script id={`sd-collection-${slug}`} type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({
+            '@context': 'https://schema.org',
+            '@graph': [
+              { '@type': 'CollectionPage', name: copy.title, description: copy.metaDescription, url: `https://www.portugalactive.com/${lang}/collections/${slug}`, inLanguage: lang },
+              ...graph.map(({ '@context': _context, ...node }) => node),
+            ],
+          }).replace(/</g, '\\u003c') }} />
+        : <StructuredData id={`collection-${slug}`} data={graph} />)}
       <Header />
-      <section className="page-intro"><div className="container">
+      <div className={isNewCollection ? 'minho-editorial collection-editorial' : undefined}>
+      {isNewCollection ? <>
+        <CollectionEditorialHero slug={def.slug} homes={homes} title={copy.title} lead={introParts.lead}
+          kicker={t('collections.eyebrow')} browseLabel={t('header.allProperties')} homesLabel={t('destinationStrip.title')}
+          contactLabel={planning?.contact ?? t('nav.contact')} contactHref={contactHref} search={search} />
+        <nav className="minho-chapters collection-chapters" aria-label={t('collections.eyebrow')}>
+          <div className="container" onFocus={revealFocusedLink}>
+            <a href="#collection-homes">{t('destinationGrowth.homes')}</a>
+            {planning && <a href="#collection-planning">{planning.title}</a>}
+            {planning && <a href="#collection-faq">{planning.questionsTitle}</a>}
+            <a href="#collection-related">{t('collections.more')}</a>
+          </div>
+        </nav>
+      </> : <section className="page-intro"><div className="container">
         <p className="text-[12px] font-medium tracking-[0.14em] uppercase text-[#806A48] mb-3">
           {t('collections.eyebrow', 'Curated collection')}
         </p>
@@ -146,10 +175,17 @@ export default function Collection() {
             {capacityContext.reset}
           </Link>
         </div>}
-      </div></section>
+      </div></section>}
 
-      <section className="container pt-8 pb-12 md:pb-16">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 mb-8 border-b border-pa-sand pb-8">
+      <section id={isNewCollection ? 'collection-homes' : undefined} className={isNewCollection ? 'collection-homes' : 'container pt-8 pb-12 md:pb-16'}>
+        <div className={isNewCollection ? 'container' : undefined}>
+        {isNewCollection ? <div className="collection-homes-head">
+          <div>
+            <h2>{t('destinationStrip.title')}</h2>
+            {homes.length > 0 && <p>{t('collections.count', { count: homes.length })}</p>}
+          </div>
+          <Link href={availabilityHref} className="minho-text-link shrink-0">{t('collections.checkAvailability')}<ArrowRight size={17} aria-hidden="true" /></Link>
+        </div> : <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 mb-8 border-b border-pa-sand pb-8">
           {planning && <div className="max-w-xl">
             <h2 className="text-xl font-display text-pa-dark mb-2">{planning.title}</h2>
             <p className="body-sm text-pa-earth">{planning.help}</p>
@@ -158,7 +194,7 @@ export default function Collection() {
             <Link href={withEditorialTrip(`/homes?collection=${encodeURIComponent(def.slug)}`, search)} className="btn-primary text-center" style={{ textTransform: 'none' }}>{t('collections.checkAvailability')}</Link>
             {planning && <Link href={withEditorialTrip(`/contact?subject=plan-my-stay&collection=${encodeURIComponent(def.slug)}`, search)} className="btn-ghost text-center" style={{ textTransform: 'none' }}>{planning.contact}</Link>}
           </div>
-        </div>
+        </div>}
         {isLoading && <p className="body-sm text-pa-earth" role="status">{t('bookingWidget.loadingCalendar')}</p>}
         {!isLoading && homes.length === 0 && <p className="body-sm text-pa-earth mb-6">{t('homes.noMatch')}</p>}
 
@@ -192,28 +228,37 @@ export default function Collection() {
             <p className="caption text-pa-stone tabular-nums" aria-live="polite">{visibleCount} / {homes.length}</p>
           </div>
         )}
+        </div>
       </section>
 
-      {planning && <section className="container max-w-4xl pb-12 md:pb-16">
+      {isNewCollection && planning && <CollectionEditorialPlanning slug={def.slug} homes={homes}
+        title={planning.title} intro={introParts.rest} help={planning.help} contactLabel={planning.contact}
+        contactHref={contactHref} search={search} />}
+      {planning && <section id={isNewCollection ? 'collection-faq' : undefined}
+        className={isNewCollection ? 'collection-faq' : 'container max-w-4xl pb-12 md:pb-16'}>
+        <div className={isNewCollection ? 'container max-w-4xl' : undefined}>
         <h2 className="headline-md text-pa-dark mb-6">{planning.questionsTitle}</h2>
         {planning.questions.map(item => <FaqItem key={item.q} item={{ ...item, ...(item.link ? { link: { ...item.link, href: withEditorialTrip(item.link.href, search) } } : {}) }} />)}
+        </div>
       </section>}
 
       {/* Cross-links — internal linking is the point of a programmatic set */}
-      <section className="container pb-16">
-        <p className="text-[12px] font-medium tracking-[0.14em] uppercase text-[#806A48] mb-4">
+      <section id={isNewCollection ? 'collection-related' : undefined} className={isNewCollection ? 'collection-related' : 'container pb-16'}>
+        <div className={isNewCollection ? 'container' : undefined}>
+        {isNewCollection ? <h2>{t('collections.more')}</h2> : <p className="text-[12px] font-medium tracking-[0.14em] uppercase text-[#806A48] mb-4">
           {t('collections.more', 'More collections')}
-        </p>
-        <div className="flex flex-wrap gap-2">
+        </p>}
+        <div className={isNewCollection ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3' : 'flex flex-wrap gap-2'}>
           {others.map(c => (
             <Link
               key={c.slug}
               href={withEditorialTrip(`/collections/${c.slug}`, search)}
-              className="pa-action min-h-[40px] inline-flex items-center px-4 py-2 tracking-normal! text-left! border border-[#E8E4DC] bg-white text-[15px] text-[#1A1A18] hover:border-[#8B7355] transition-colors"
+              className={isNewCollection ? "collection-related-link" : "pa-action min-h-[40px] inline-flex items-center px-4 py-2 tracking-normal! text-left! border border-[#E8E4DC] bg-white text-[15px] text-[#1A1A18] hover:border-[#8B7355] transition-colors"}
             >
-              {((c as any)[lang] ?? c.en).title}
+              {((c as any)[lang] ?? c.en).title}{isNewCollection && <ArrowRight size={16} aria-hidden="true" />}
             </Link>
           ))}
+        </div>
         </div>
       </section>
       {homes.length > visibleCount && (
@@ -233,6 +278,7 @@ export default function Collection() {
           </nav>
         </section>
       )}
+      </div>
       <Footer />
       <ListingWhatsApp
         href={whatsappHref}

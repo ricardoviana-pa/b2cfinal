@@ -1,3 +1,5 @@
+import collections from './collections.json';
+import { COLLECTION_SEARCH_SLUGS } from '@shared/collectionSearchSlugs';
 type Guide = { q: string; a: string; link?: { href: string; label: string } };
 
 const guides: Record<string, Record<string, Guide[]>> = {
@@ -68,6 +70,24 @@ const guides: Record<string, Record<string, Guide[]>> = {
 };
 
 export function collectionPlanning(slug: string, lang: string) {
+  if ((COLLECTION_SEARCH_SLUGS as readonly string[]).includes(slug)) {
+    const def = collections.find(c => c.slug === slug);
+    const copy = def && (def as unknown as Record<string, { faq?: Guide[] }>)[lang];
+    if (!copy?.faq) return null;
+    const labels: Record<string, [string, string, string, string]> = {
+      en: ['Plan your stay', 'Share your dates and group size; we can help you choose the right home.', 'Help me choose', 'Frequently asked questions'],
+      pt: ['Planeie a sua estadia', 'Partilhe as datas e o número de hóspedes; ajudamos a escolher a casa certa.', 'Ajude-me a escolher', 'Perguntas frequentes'],
+      es: ['Planifica tu estancia', 'Comparte las fechas y el número de huéspedes; te ayudamos a elegir la casa adecuada.', 'Ayúdame a elegir', 'Preguntas frecuentes'],
+      fr: ['Préparez votre séjour', 'Indiquez les dates et le nombre de personnes ; nous vous aidons à choisir la maison adaptée.', 'Aidez-moi à choisir', 'Questions fréquentes'],
+      de: ['Planen Sie Ihren Aufenthalt', 'Nennen Sie uns Reisedaten und Gästezahl; wir helfen Ihnen bei der Hauswahl.', 'Hilfe bei der Auswahl', 'Häufig gestellte Fragen'],
+      it: ['Organizza il tuo soggiorno', 'Comunicaci date e numero di ospiti; ti aiutiamo a scegliere la casa giusta.', 'Aiutami a scegliere', 'Domande frequenti'],
+      nl: ['Plan je verblijf', 'Deel je data en groepsgrootte; we helpen je het juiste huis te kiezen.', 'Help me kiezen', 'Veelgestelde vragen'],
+      fi: ['Suunnittele lomasi', 'Kerro päivämäärät ja vierasmäärä; autamme valitsemaan sopivan talon.', 'Auta valitsemaan', 'Usein kysytyt kysymykset'],
+      sv: ['Planera din vistelse', 'Ange datum och antal gäster; vi hjälper dig att välja rätt hus.', 'Hjälp mig att välja', 'Vanliga frågor'],
+    };
+    const [title, help, contact, questionsTitle] = labels[lang] ?? labels.en;
+    return { title, help, contact, questionsTitle, questions: copy.faq };
+  }
   const questions = guides[slug]?.[lang];
   if (!questions) return null;
   if (slug === 'large-group-villas') return lang === 'pt' ? {
