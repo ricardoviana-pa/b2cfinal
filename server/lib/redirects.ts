@@ -1,3 +1,4 @@
+import { DESTINATION_SEARCH_SLUGS } from "../../shared/destinationSearchCopy.js";
 import { FORMER_PARTNER_SLUGS } from "./partnerFormerSlugs";
 import { Request, Response, NextFunction } from "express";
 import fs from "fs";
@@ -644,6 +645,15 @@ export function redirectTarget(rawPath: string): string | null {
   const catalogue = rawPath.match(/^\/([^/]+)\/homes\/*$/i);
   if (catalogue && SUPPORTED_LANGS.has(catalogue[1].toLowerCase())) {
     const canonical = `/${catalogue[1].toLowerCase()}/homes`;
+    return rawPath === canonical ? null : canonical;
+  }
+
+  // Normalize only the nine established, published destination routes.
+  // Leave the index, draft destinations and unknown paths to their own rules.
+  const destination = rawPath.match(/^\/([^/]+)\/destinations\/([^/]+)\/*$/i);
+  if (destination && SUPPORTED_LANGS.has(destination[1].toLowerCase())
+      && (DESTINATION_SEARCH_SLUGS as readonly string[]).includes(destination[2].toLowerCase())) {
+    const canonical = `/${destination[1].toLowerCase()}/destinations/${destination[2].toLowerCase()}`;
     return rawPath === canonical ? null : canonical;
   }
 

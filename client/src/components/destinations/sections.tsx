@@ -20,6 +20,7 @@ import { visibleDestinationHomes } from '@/lib/destinationHomes';
    ========================================================================== */
 
 import { destinationHomesHref } from '@shared/destinationNavigation';
+import { destinationSearchCopy } from '@shared/destinationSearchCopy';
 import { useMemo } from 'react';
 import { usePartnerPrices } from '@/hooks/usePartnerPrices';
 import { useFromPrices } from '@/hooks/useFromPrices';
@@ -121,6 +122,12 @@ export function WhereToStay({ destination: d, properties, heading, intro, sectio
   const search = useSearch();
   const trip = editorialTripContext(search);
   const regionalAlternatives = d.slug === 'esposende' && !properties.some(p => p.locality?.toLowerCase() === 'esposende');
+  // Preserve the city-only Porto and regional alternatives labels: do not
+  // present a nearby villa as if it were in the city, or imply Esposende
+  // has local inventory when only regional alternatives are available.
+  const searchCopy = sectionId === 'destination-homes' && !regionalAlternatives && d.status === 'active' && !d.comingSoon
+    ? destinationSearchCopy(d.slug, i18n.language) : undefined;
+  const searchHeading = d.slug === 'porto' && heading ? heading : searchCopy?.heading;
   // Same selection as the early strip (DestinationHomesStrip): one price query for both.
   const visibleHomes = useMemo(() => visibleDestinationHomes(properties, { slug: d.slug, featured }), [properties, featured, d.slug]);
   const listingIds = useMemo(() => visibleHomes.filter(p => p.guestyId).map(p => p.guestyId!), [visibleHomes]);
@@ -149,9 +156,10 @@ export function WhereToStay({ destination: d, properties, heading, intro, sectio
         <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
           <div className="max-w-2xl">
             <h2 className="headline-lg text-[#1A1A18]">
-              {heading || t(regionalAlternatives ? 'planning.alternativeHomes' : 'destinationDetail.homesIn', destVars(d, i18n.language))}
+              {searchHeading || heading || t(regionalAlternatives ? 'planning.alternativeHomes' : 'destinationDetail.homesIn', destVars(d, i18n.language))}
             </h2>
-            <p className="body-md mt-3">{intro || t(regionalAlternatives ? 'planning.noLocalHomes' : 'conversion.homesIntro')}</p>
+            <p className="body-md mt-3">{searchCopy?.description || intro || t(regionalAlternatives ? 'planning.noLocalHomes' : 'conversion.homesIntro')}</p>
+            {searchCopy && intro && intro !== searchCopy.description && <p className="body-md mt-2">{intro}</p>}
             {trip.checkin && trip.checkout && <p className="text-sm leading-relaxed mt-3 text-pa-stone-aa">{t('planning.datesKept')} <time dateTime={trip.checkin}>{new Date(trip.checkin+'T12:00:00Z').toLocaleDateString(i18n.language,{timeZone:'UTC'})}</time> – <time dateTime={trip.checkout}>{new Date(trip.checkout+'T12:00:00Z').toLocaleDateString(i18n.language,{timeZone:'UTC'})}</time>. {t('planning.checkPrice')}</p>}
           </div>
           <Link

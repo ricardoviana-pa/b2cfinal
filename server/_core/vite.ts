@@ -1,4 +1,6 @@
 import { buildDestinationGraph } from '../../shared/destinationSchema';
+import { destinationSearchCopy, withDestinationSearchCopy } from '../../shared/destinationSearchCopy';
+import { destinationHomesHref } from '../../shared/destinationNavigation';
 import { homesSeoContent } from '../../shared/homesSeo';
 import { BoundedMap } from "../lib/boundedMap";
 import { languageEntryHtml, shouldSelectLanguage } from "../lib/languageEntry";
@@ -292,10 +294,15 @@ async function getDestinationBySlugCached(slug: string, lang: string): Promise<a
     }
     const ov = code === "en" ? null : ovByLang?.data[slug];
     const name = ov?.name || base.name || slug;
-    // Curated per-destination title, per locale, falling back to English.
-    const seoTitle = (ov?.seoTitle || base.seoTitle || "").trim();
-    const desc = truncateWords(ov?.seoDescription || ov?.description || base.seoDescription || base.description || base.tagline || "", 155);
-    return desc ? { ...deepMerge(base, ov || {}), name, desc, seoTitle: seoTitle || undefined } : null;
+    // Resolve the same localized commercial copy and FAQ as DestinationDetail.
+    const merged = deepMerge(base, ov || {});
+    const localized = withDestinationSearchCopy(merged, code);
+    const seoTitle = (localized.seoTitle || "").trim();
+    const description = localized !== merged
+      ? localized.seoDescription
+      : ov?.seoDescription || ov?.description || base.seoDescription || base.description || base.tagline || "";
+    const desc = truncateWords(description, 155);
+    return desc ? { ...localized, name, desc, seoTitle: seoTitle || undefined } : null;
   } catch (err) {
     console.error("[Meta] Failed to load destination data for meta injection:", err);
     return null;
@@ -1038,6 +1045,17 @@ function buildStaticSeoBody(lang: string, title: string, description: string): s
     link('/about', L.about) + link('/contact', L.contact) +
     `</nav>`;
   return `<article>${h1}${desc}${nav}</article>`;
+}
+
+/** Match the visible destination facts and FAQs if SSR temporarily falls back.
+ *  Normal SSR continues to render the existing guide and live home cards. */
+function buildDestinationSeoBody(lang: string, dest: any): string {
+  const copy = destinationSearchCopy(dest.slug, lang);
+  const t = localeTranslator(lang);
+  const localHomes = copy ? `<h2>${escText(copy.heading)}</h2><p>${escText(copy.description)}</p><a href="/${lang}${escAttr(destinationHomesHref(dest))}">${escText(t('destinationDetail.viewAllHomes', 'View all homes'))}</a>` : '';
+  const faqs = (dest.faqs ?? []).map((f: { question: string; answer: string }) =>
+    `<h3>${escText(f.question)}</h3><p>${escText(f.answer)}</p>`).join('');
+  return buildStaticSeoBody(lang, dest.name, dest.heroSubtitle || dest.description || '').replace('</article>', `${localHomes}${faqs ? `<h2>${escText(t('destinationDetail.guide.faqsTitle', 'Frequently asked questions'))}</h2>${faqs}` : ''}</article>`);
 }
 
 /** Match the catalogue's visible editorial copy if SSR temporarily falls back. */
@@ -2101,6 +2119,7 @@ const _ssrRenderCache = new BoundedMap<string, {
               ...(resolved && {
                 schemaDomId: `sd-destination-${slug}`,
                 schemaGraph: { '@context': 'https://schema.org', '@graph': buildDestinationGraph(resolved, homes, BOT_BASE_URL, lang) },
+                ...(resolved.status === 'active' && !resolved.comingSoon && { bodyHtml: buildDestinationSeoBody(lang, resolved) }),
               }),
               url: `${BOT_BASE_URL}/${lang}/destinations/${slug}`,
             };
@@ -2209,6 +2228,8 @@ export const __testing = {
   getPageMeta,
   buildStaticSeoBody,
   buildHomesSeoBody,
+  buildDestinationSeoBody,
+  getDestinationBySlugCached,
   buildPropertySeoBody,
   buildExperienceSeoBody,
   buildBlogSeoBody,
