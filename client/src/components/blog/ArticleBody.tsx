@@ -41,6 +41,15 @@ export default function ArticleBody({ content, onLink, tablePropertyCtas = false
     {content.split(/\n\s*\n/).map((block, index) => {
       const text = block.trim();
       if (!text) return null;
+      // Native, keyboard-accessible disclosure. No open attribute: closed initially.
+      const faq = text.match(/^:::faq\n([^\n]+)\n([\s\S]+)$/);
+      if (faq) return <details key={index} className="group border-b border-[#C7C4B9] first:border-t">
+        <summary className="list-none [&::-webkit-details-marker]:hidden flex items-center justify-between gap-6 py-5 cursor-pointer font-display text-xl md:text-2xl text-[#1A1A18] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">
+          <span>{inline(faq[1])}</span>
+          <span aria-hidden="true" className="relative w-4 h-4 shrink-0 before:absolute before:left-0 before:top-1/2 before:w-4 before:h-px before:bg-current after:absolute after:top-0 after:left-1/2 after:h-4 after:w-px after:bg-current group-open:after:opacity-0" />
+        </summary>
+        <div className="pb-5 pr-8 text-pa-earth leading-relaxed">{inline(faq[2])}</div>
+      </details>;
       const photo = parsePhotoBlock(text);
       if (photo) {
         const resize = cdnVariant(photo.src);
