@@ -1,3 +1,5 @@
+import collectionDefinitions from '@/data/collections.json';
+import { COLLECTION_SEARCH_SLUGS } from '@shared/collectionSearchSlugs';
 import { Link, useSearch } from 'wouter';
 import { withEditorialTrip } from '@shared/editorialTripContext';
 import { useTranslation } from 'react-i18next';
@@ -10,8 +12,8 @@ const collections = [
   { slug: 'sea-view-villas', key: 'sea', Icon: Sun },
 ] as const;
 
-export default function StayCollections() {
-  const { t } = useTranslation();
+export default function StayCollections({ extended = false }: { extended?: boolean } = {}) {
+  const { t, i18n } = useTranslation();
   const search = useSearch();
   return (
     <section className="bg-pa-warm border-y border-pa-sand py-10 md:py-14">
@@ -34,6 +36,13 @@ export default function StayCollections() {
             </Link>
           ))}
         </div>
+        {extended && <div className="flex flex-wrap gap-2 mt-4">
+          {COLLECTION_SEARCH_SLUGS.map(slug => {
+            const def = collectionDefinitions.find(c => c.slug === slug)!;
+            const copy = (def as unknown as Record<string, { title: string }>)[i18n.language.split('-')[0]] ?? def.en;
+            return <Link key={slug} href={withEditorialTrip(`/collections/${slug}`, search)} className="inline-flex items-center gap-2 rounded-full border border-pa-sand bg-white px-4 py-3 body-sm text-pa-dark hover:border-pa-gold">{copy.title}<ArrowUpRight size={14} aria-hidden="true" /></Link>;
+          })}
+        </div>}
       </div>
     </section>
   );

@@ -1,3 +1,4 @@
+import { COLLECTION_SEARCH_SLUGS } from '../../shared/collectionSearchSlugs';
 /**
  * Fixed routes listed in /sitemap.xml for every language. Only final URLs
  * belong here: a route that 301s ("/adventures" → "/experiences", auditoria
@@ -18,6 +19,7 @@ export const STATIC_SITEMAP_PAGES: { loc: string; priority: string; changefreq: 
   { loc: "/collections/pet-friendly-villas", priority: "0.8", changefreq: "weekly" },
   { loc: "/collections/villas-with-jacuzzi", priority: "0.8", changefreq: "weekly" },
   { loc: "/collections/beach-villas", priority: "0.8", changefreq: "weekly" },
+  ...COLLECTION_SEARCH_SLUGS.map(slug => ({ loc: `/collections/${slug}`, priority: "0.8", changefreq: "weekly" })),
   // The concierge hub lives at /concierge; /services 301s there (auditoria
   // out/2026). Detail pages (/services/<slug>) are added by the handler.
   { loc: "/concierge", priority: "0.8", changefreq: "monthly" },

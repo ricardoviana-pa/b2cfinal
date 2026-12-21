@@ -813,7 +813,7 @@ export default function Homes() {
             <button onClick={() => refetch()} className="btn-primary">{t('homes.retry', 'RETRY')}</button>
           </div>
         </section>
-        <StayCollections />
+        <StayCollections extended />
       <Footer />
       </div>
     );
@@ -1197,7 +1197,7 @@ export default function Homes() {
         </div>
       </section>
 
-      <StayCollections />
+      <StayCollections extended />
       {/* The homes not yet shown as cards, by name, at the end of the page:
           every home keeps a crawlable path from the catalogue in the served
           HTML (only 12 of 93 had one, auditoria set/2026). It shrinks as

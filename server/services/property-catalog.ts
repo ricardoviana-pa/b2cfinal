@@ -11,11 +11,11 @@ const CATALOG_FIELDS = [
 
 /** The catalogue ships amenities only so the listing can filter on them:
  *  pool / heated pool (homeSearch.ts) and the amenity collections in
- *  collections.json (pool, sea view, pets, jacuzzi, beach). The rest (~65
+ *  collections.json (pool, sea view, pets, jacuzzi, beach, tennis, gym). The rest (~65
  *  strings per home) was 45% of the catalogue embedded in every listing
  *  page's HTML. A new amenity-based filter must add its words here; the
  *  test checks every collections.json pattern is covered. */
-export const CATALOG_AMENITY_PATTERN = /pool|heated|sea view|ocean view|beach|pets? allowed|pet friendly|jacuzzi|hot tub/i;
+export const CATALOG_AMENITY_PATTERN = /pool|heated|sea view|ocean view|beach|pets? allowed|pet friendly|jacuzzi|hot tub|tennis court|\bgym\b/i;
 
 function filterAmenities(amenities: unknown): Record<string, string[]> {
   if (!amenities || typeof amenities !== 'object') return {};

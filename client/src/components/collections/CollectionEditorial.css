@@ -1,0 +1,79 @@
+/* A collection borrows the destination visual language, but it is a
+   transactional landing page: its actual homes sit directly after the hero. */
+.collection-editorial .collection-hero {
+  height: auto;
+  min-height: clamp(530px, 75svh, 720px);
+  margin-top: calc(5rem + var(--pa-promobar-h, 0px));
+}
+.collection-editorial .collection-hero > img { inset: 0; object-position: center; }
+.collection-editorial .collection-hero .minho-hero-shade {
+  background: linear-gradient(90deg, rgba(14,24,20,.62), rgba(14,24,20,.05) 92%),
+    linear-gradient(0deg, rgba(14,24,20,.66), transparent 82%);
+}
+.collection-editorial .collection-hero .minho-hero-content {
+  height: auto;
+  min-height: inherit;
+  padding-top: 1.25rem;
+  padding-bottom: 3.2rem;
+  gap: 2rem;
+}
+.collection-editorial .collection-hero .minho-hero-copy { max-width: 62rem; }
+.collection-editorial .collection-hero h1 {
+  font-size: clamp(3rem, 5.35vw, 5.25rem);
+  line-height: 1.015;
+  max-width: 24ch;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+.collection-editorial .collection-hero .minho-kicker {
+  color: #fff;
+  text-transform: uppercase;
+  margin-bottom: 1.1rem;
+}
+.collection-editorial .collection-hero .minho-hero-intro {
+  max-width: 43rem;
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+  line-height: 1.55;
+  text-wrap: pretty;
+  margin-top: 1.25rem;
+}
+.collection-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.4rem; margin-top: 1.75rem; }
+.collection-hero-primary { display: inline-flex; align-items: center; gap: .75rem; min-height: 48px; padding: .8rem 1.4rem; background: #fffdf8; color: #263a2b; font-size: .88rem; font-weight: 500; text-decoration: none; }
+.collection-hero-primary:hover { background: #ede8de; }
+.collection-hero-credit { color: white; font-size: .73rem; display: inline-flex; align-items: center; min-height: 44px; margin-top: .75rem; text-decoration: underline; text-underline-offset: 4px; }
+.collection-editorial section[id] { scroll-margin-top: calc(9rem + var(--pa-promobar-h, 0px)); }
+.collection-editorial .collection-chapters .container { display: flex; gap: 1.6rem; scrollbar-width: none; }
+.collection-editorial .collection-chapters .container::-webkit-scrollbar { display: none; }
+.collection-editorial .collection-homes { padding-block: 3.5rem 4rem; background: white; border-bottom: 1px solid #e8e4dc; }
+.collection-homes-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1.5rem; margin-bottom: 1.8rem; }
+.collection-homes-head h2 { margin: 0; }
+.collection-homes-head p { color: #6b6860; margin-top: .65rem; font-size: .9rem; }
+.collection-editorial .collection-homes article h3 { font-size: 1.4rem; }
+.collection-editorial .collection-planning { background: #f0ece4; padding-block: 4.5rem; }
+.collection-planning-grid { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); align-items: center; gap: clamp(2rem, 6vw, 6rem); }
+.collection-planning-no-photo { display: block; max-width: 800px; }
+.collection-planning-grid h2 { margin-bottom: 1.3rem; }
+.collection-planning-grid p { margin-bottom: 1.15rem; color: #5d5a50; max-width: 60ch; }
+.collection-planning-grid figure { margin: 0; }
+.collection-planning-grid img { width: 100%; aspect-ratio: 3 / 2; height: auto; object-fit: cover; display: block; }
+.collection-planning-grid figcaption { margin-top: .25rem; font-size: .77rem; color: #655b4a; }
+.collection-planning-grid figcaption a { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-underline-offset: 4px; }
+.collection-editorial .collection-faq { padding-block: 4.2rem; background: #fafaf7; }
+.collection-editorial .collection-faq h2 { margin-bottom: 1.8rem; }
+.collection-editorial .collection-related { padding-block: 3.5rem 4.5rem; background: white; border-top: 1px solid #e8e4dc; }
+.collection-editorial .collection-related h2 { margin-bottom: 1.8rem; }
+.collection-editorial .collection-related-link { display: flex; min-height: 5rem; align-items: center; justify-content: space-between; gap: 1rem; border: 1px solid #ded9ce; background: #fafaf7; padding: 1.05rem 1.2rem; color: #263a2b; font-size: .96rem; text-decoration: none; }
+.collection-editorial .collection-related-link:hover { border-color: #8b7355; background: #f0ece4; }
+.collection-editorial .collection-related-link svg { flex-shrink: 0; }
+@media (max-width: 767px) {
+  .collection-editorial .collection-hero { margin-top: calc(4rem + var(--pa-promobar-h, 0px)); min-height: 540px; }
+  .collection-editorial .collection-hero .minho-hero-content { padding-bottom: 1.65rem; gap: 2.5rem; }
+  .collection-editorial .collection-hero h1 { font-size: clamp(2.4rem, 9.5vw, 3.65rem); line-height: 1.04; max-width: 20ch; }
+  .collection-editorial .collection-hero .minho-hero-intro { font-size: 1rem; }
+  .collection-hero-actions { gap: .45rem 1rem; margin-top: 1.3rem; }
+  .collection-editorial .collection-chapters .container { gap: 1.4rem; }
+  .collection-editorial .collection-homes, .collection-editorial .collection-faq, .collection-editorial .collection-related, .collection-editorial .collection-planning { padding-block: 2.5rem; }
+  .collection-homes-head { align-items: flex-start; flex-direction: column; gap: .75rem; }
+  .collection-planning-grid { grid-template-columns: 1fr; gap: 1.7rem; }
+}
+@media (prefers-reduced-motion: reduce) { .collection-editorial * { scroll-behavior: auto !important; } }
