@@ -14,6 +14,7 @@
 import { useState, useMemo, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '@/hooks/usePageMeta';
+import { withDestinationSearchCopy } from '@shared/destinationSearchCopy';
 import { useParams, Link } from 'wouter';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -49,7 +50,8 @@ export default function DestinationDetail() {
 
   const journalOverrides = useContentOverrides('journal', i18n.language);
   const destOverrides = useDestinationOverrides(i18n.language);
-  const dest = localizeDestination(destinations.find(d => d.slug === slug), destOverrides);
+  const localized = localizeDestination(destinations.find(d => d.slug === slug), destOverrides);
+  const dest = useMemo(() => localized ? withDestinationSearchCopy(localized, i18n.language) : localized, [localized, i18n.language]);
 
   usePageMeta({
     title: dest?.seoTitle ?? (dest ? `${dest.name} Portugal | Luxury Villas and Experiences` : undefined),

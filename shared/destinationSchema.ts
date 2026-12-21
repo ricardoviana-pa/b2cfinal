@@ -1,6 +1,12 @@
 import type { Destination, Property } from '../client/src/lib/types';
 import { getDisplayName } from './displayName';
 
+const CRUMBS: Record<string, readonly [string, string]> = {
+  en: ['Home', 'Destinations'], pt: ['Início', 'Destinos'], es: ['Inicio', 'Destinos'],
+  fr: ['Accueil', 'Destinations'], de: ['Startseite', 'Reiseziele'], it: ['Home', 'Destinazioni'],
+  nl: ['Home', 'Bestemmingen'], fi: ['Etusivu', 'Kohteet'], sv: ['Hem', 'Destinationer'],
+};
+
 /** Destination pages describe places and link to homes. Detailed rental
  * markup belongs on the home page, not on incomplete listing stubs. */
 export function buildDestinationGraph(d: Destination, properties: Property[], baseUrl = 'https://www.portugalactive.com', lang = 'en'): Record<string, unknown>[] {
@@ -10,6 +16,7 @@ export function buildDestinationGraph(d: Destination, properties: Property[], ba
   const imageSource = d.regionImage || d.coverImage;
   const image = imageSource?.startsWith('/') ? `${baseUrl}${imageSource}` : imageSource;
   const placeId = `${url}#destination`;
+  const [home, destinations] = CRUMBS[lang] ?? CRUMBS.en;
   // Regional alternatives are useful on the page, but are not contained in
   // the municipality represented by its TouristDestination entity.
   const localProperties = ['porto', 'esposende'].includes(d.slug)
@@ -28,16 +35,18 @@ export function buildDestinationGraph(d: Destination, properties: Property[], ba
       '@type': 'CollectionPage', '@id': url, url, name: d.seoTitle || d.name,
       description: d.seoDescription || d.tagline, inLanguage: lang, image,
       about: { '@id': placeId },
+      breadcrumb: { '@id': `${url}#breadcrumb` },
+      ...(d.faqs?.length && { hasPart: { '@id': `${url}#faq` } }),
     },
     {
-      '@type': 'BreadcrumbList', itemListElement: [
-        { '@type': 'ListItem', position: 1, name: 'Home', item: `${baseUrl}/${lang}` },
-        { '@type': 'ListItem', position: 2, name: 'Destinations', item: `${baseUrl}/${lang}/destinations` },
+      '@type': 'BreadcrumbList', '@id': `${url}#breadcrumb`, itemListElement: [
+        { '@type': 'ListItem', position: 1, name: home, item: `${baseUrl}/${lang}` },
+        { '@type': 'ListItem', position: 2, name: destinations, item: `${baseUrl}/${lang}/destinations` },
         { '@type': 'ListItem', position: 3, name: d.name },
       ],
     },
     ...(d.faqs?.length ? [{
-      '@type': 'FAQPage', mainEntity: d.faqs.map(f => ({
+      '@type': 'FAQPage', '@id': `${url}#faq`, inLanguage: lang, mainEntity: d.faqs.map(f => ({
         '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer },
       })),
     }] : []),
