@@ -882,35 +882,471 @@
   {
     "slug": "villas-with-jacuzzi",
     "filter": {
-      "type": "amenity",
-      "pattern": "jacuzzi|hot tub"
+      "type": "jacuzzi"
     },
     "en": {
-      "title": "Holiday Homes with a Jacuzzi in Portugal",
-      "metaDescription": "Explore holiday homes with a jacuzzi or hot tub in Portugal. Compare locations, check your dates and plan a relaxing stay with our local team.",
-      "intro": "A long walk, dinner together and time to unwind. Explore homes with a jacuzzi or hot tub listed in their amenities, and choose between a coastal setting and a countryside escape. Confirm privacy, heating and access for your stay."
+      "title": "Villas and holiday homes with a jacuzzi in Portugal",
+      "intro": "Make time to unwind in a villa or holiday home with a jacuzzi, from quiet vineyard retreats to coastal escapes and a city hideaway.",
+      "planningIntro": "Choose the setting that suits your stay, then compare the hot tub's location, privacy, size and heating options. Some homes also offer a pool, sauna or other wellness amenities; check the individual listing before booking.",
+      "metaDescription": "Discover villas and holiday homes with a jacuzzi or hot tub in Portugal, from Minho and Porto to Douro and the Algarve. Explore and compare stays.",
+      "faq": [
+        {
+          "q": "Where can I rent a villa with a jacuzzi in Portugal?",
+          "a": "Portugal Active offers homes with a jacuzzi or hot tub in Minho, Porto, the Douro Valley and the Algarve. Compare locations and guest capacity, from intimate stays to larger villas."
+        },
+        {
+          "q": "Are the jacuzzis private and heated?",
+          "a": "Each home lists a jacuzzi or hot tub, but privacy, heating, operating periods and any additional charges vary. Confirm the specific arrangements with our team before booking."
+        },
+        {
+          "q": "Can I book a villa with both a jacuzzi and a private pool?",
+          "a": "Some of these homes also feature a swimming pool. Check whether the pool is private, whether heating is offered and which wellness facilities are available for your dates.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Explore villas with private pools"
+          }
+        }
+      ]
     },
     "pt": {
-      "title": "Casas de Férias com Jacuzzi em Portugal",
-      "metaDescription": "Explore casas de férias com jacuzzi em Portugal. Compare localizações, consulte as suas datas e prepare uma estadia tranquila com a nossa equipa.",
-      "intro": "Um passeio demorado, um jantar a dois e tempo para descontrair. Explore casas com jacuzzi nas comodidades e escolha entre um cenário na costa ou um refúgio no campo. Confirme a privacidade, o aquecimento e o acesso para a sua estadia."
+      "title": "Villas e casas de férias com jacuzzi em Portugal",
+      "intro": "Reserve tempo para descontrair numa villa ou casa de férias com jacuzzi, entre refúgios nas vinhas, escapadas junto ao mar e estadias na cidade.",
+      "planningIntro": "Escolha o cenário ideal e compare a localização, a privacidade, as dimensões e as opções de aquecimento do jacuzzi. Algumas casas têm ainda piscina, sauna ou outras comodidades de bem-estar; confirme os detalhes de cada propriedade.",
+      "metaDescription": "Descubra villas e casas de férias com jacuzzi em Portugal, do Minho e Porto ao Douro e Algarve. Compare alojamentos e planeie a sua estadia.",
+      "faq": [
+        {
+          "q": "Onde posso alugar uma villa com jacuzzi em Portugal?",
+          "a": "A Portugal Active dispõe de casas com jacuzzi no Minho, no Porto, no Douro e no Algarve. Compare localizações e capacidades, de estadias a dois a villas para grupos maiores."
+        },
+        {
+          "q": "Os jacuzzis são privados e aquecidos?",
+          "a": "Cada casa indica um jacuzzi nas suas comodidades, mas a privacidade, o aquecimento, a época de utilização e eventuais custos adicionais variam. Confirme as condições com a equipa antes de reservar."
+        },
+        {
+          "q": "Posso reservar uma villa com jacuzzi e piscina privada?",
+          "a": "Algumas casas desta coleção têm também piscina. Confirme se a piscina é privada, se existe aquecimento e que comodidades de bem-estar estarão disponíveis nas suas datas.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Explore villas com piscina privada"
+          }
+        }
+      ]
+    },
+    "es": {
+      "title": "Villas y casas de vacaciones con jacuzzi en Portugal",
+      "intro": "Reserva tiempo para desconectar en una villa o casa de vacaciones con jacuzzi, desde refugios entre viñedos hasta escapadas costeras y urbanas.",
+      "planningIntro": "Elige el entorno que más te apetezca y compara la ubicación, la privacidad, el tamaño y las opciones de climatización del jacuzzi. Algunas casas también ofrecen piscina, sauna u otros servicios de bienestar; consulta los detalles de cada propiedad.",
+      "metaDescription": "Descubre villas y casas de vacaciones con jacuzzi en Portugal, de Minho y Oporto al Duero y el Algarve. Compara alojamientos y prepara tu estancia.",
+      "faq": [
+        {
+          "q": "¿Dónde puedo alquilar una villa con jacuzzi en Portugal?",
+          "a": "Portugal Active ofrece alojamientos con jacuzzi en Minho, Oporto, el valle del Duero y el Algarve. Compara la ubicación y la capacidad, desde escapadas íntimas hasta villas para grupos grandes."
+        },
+        {
+          "q": "¿Los jacuzzis son privados y están climatizados?",
+          "a": "Cada alojamiento indica un jacuzzi entre sus servicios, pero la privacidad, la climatización, las fechas de funcionamiento y posibles suplementos varían. Confirma los detalles con nuestro equipo antes de reservar."
+        },
+        {
+          "q": "¿Puedo reservar una villa con jacuzzi y piscina privada?",
+          "a": "Algunas casas de esta colección también tienen piscina. Comprueba si es privada, si puede climatizarse y qué servicios de bienestar estarán disponibles durante tu estancia.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Explora villas con piscina privada"
+          }
+        }
+      ]
+    },
+    "fr": {
+      "title": "Villas et maisons de vacances avec jacuzzi au Portugal",
+      "intro": "Offrez-vous une pause dans une villa ou maison de vacances avec jacuzzi, entre domaines viticoles, retraites côtières et escapades urbaines.",
+      "planningIntro": "Choisissez le cadre de votre séjour, puis comparez l’emplacement, l’intimité, la taille et les possibilités de chauffage du jacuzzi. Certaines maisons disposent aussi d’une piscine, d’un sauna ou d’autres équipements de bien-être ; consultez la fiche de chaque logement.",
+      "metaDescription": "Découvrez des villas et maisons de vacances avec jacuzzi au Portugal, du Minho et de Porto au Douro et à l’Algarve. Comparez les séjours.",
+      "faq": [
+        {
+          "q": "Où louer une villa avec jacuzzi au Portugal ?",
+          "a": "Portugal Active propose des maisons avec jacuzzi dans le Minho, à Porto, dans le Douro et en Algarve. Comparez les lieux et la capacité d’accueil, des escapades à deux aux villas pour groupes."
+        },
+        {
+          "q": "Les jacuzzis sont-ils privés et chauffés ?",
+          "a": "Chaque logement indique un jacuzzi parmi ses équipements, mais l’accès privé, le chauffage, les périodes d’utilisation et les éventuels suppléments varient. Confirmez les modalités auprès de notre équipe avant de réserver."
+        },
+        {
+          "q": "Peut-on réserver une villa avec jacuzzi et piscine privée ?",
+          "a": "Certaines maisons de cette collection disposent aussi d’une piscine. Vérifiez si elle est privée, si elle peut être chauffée et quels équipements de bien-être sont disponibles aux dates de votre séjour.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Découvrir les villas avec piscine privée"
+          }
+        }
+      ]
+    },
+    "de": {
+      "title": "Villen und Ferienhäuser mit Whirlpool in Portugal",
+      "intro": "Gönnen Sie sich eine Auszeit in einer Villa oder einem Ferienhaus mit Whirlpool – zwischen Weinbergen, an der Küste oder mitten in der Stadt.",
+      "planningIntro": "Wählen Sie die passende Umgebung und vergleichen Sie Lage, Privatsphäre, Größe und Heizmöglichkeiten des Whirlpools. Einige Häuser bieten auch Pool, Sauna oder weitere Wellness-Ausstattung. Prüfen Sie die Details der jeweiligen Unterkunft.",
+      "metaDescription": "Entdecken Sie Villen und Ferienhäuser mit Whirlpool oder Jacuzzi in Portugal – vom Minho und Porto bis zum Douro-Tal und an die Algarve.",
+      "faq": [
+        {
+          "q": "Wo kann ich in Portugal eine Villa mit Whirlpool mieten?",
+          "a": "Portugal Active bietet Ferienhäuser mit Whirlpool oder Jacuzzi im Minho, in Porto, im Douro-Tal und an der Algarve. Vergleichen Sie Lage und Gästekapazität, vom Aufenthalt zu zweit bis zur großen Villa."
+        },
+        {
+          "q": "Sind die Whirlpools privat und beheizt?",
+          "a": "Jede Unterkunft führt einen Whirlpool in ihrer Ausstattung auf. Privater Zugang, Beheizung, Betriebszeiten und mögliche Zusatzkosten variieren jedoch. Klären Sie die Bedingungen mit unserem Team vor der Buchung."
+        },
+        {
+          "q": "Kann ich eine Villa mit Whirlpool und privatem Pool buchen?",
+          "a": "Einige Häuser dieser Auswahl haben auch einen Pool. Prüfen Sie, ob der Pool privat und beheizbar ist und welche Wellness-Angebote zu Ihren Reisedaten verfügbar sind.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Villen mit privatem Pool entdecken"
+          }
+        }
+      ]
+    },
+    "it": {
+      "title": "Ville e case vacanza con jacuzzi in Portogallo",
+      "intro": "Concediti una pausa in una villa o casa vacanza con jacuzzi, tra tenute nei vigneti, rifugi sul mare e soggiorni in città.",
+      "planningIntro": "Scegli il contesto ideale e confronta posizione, privacy, dimensioni e opzioni di riscaldamento della vasca idromassaggio. Alcune case offrono anche piscina, sauna o altre dotazioni per il benessere; consulta la scheda della singola proprietà.",
+      "metaDescription": "Scopri ville e case vacanza con jacuzzi o idromassaggio in Portogallo, dal Minho e Porto al Douro e all’Algarve. Confronta i soggiorni.",
+      "faq": [
+        {
+          "q": "Dove posso affittare una villa con jacuzzi in Portogallo?",
+          "a": "Portugal Active propone case con jacuzzi o idromassaggio nel Minho, a Porto, nel Douro e in Algarve. Confronta posizione e numero di ospiti, dai soggiorni in coppia alle ville per grandi gruppi."
+        },
+        {
+          "q": "Le jacuzzi sono private e riscaldate?",
+          "a": "Ogni alloggio indica una vasca idromassaggio tra i servizi, ma privacy, riscaldamento, periodi di utilizzo ed eventuali supplementi variano. Conferma le condizioni con il nostro team prima di prenotare."
+        },
+        {
+          "q": "Posso prenotare una villa con jacuzzi e piscina privata?",
+          "a": "Alcune case della collezione dispongono anche di una piscina. Verifica se è privata, se può essere riscaldata e quali servizi benessere sono disponibili nelle tue date.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Scopri le ville con piscina privata"
+          }
+        }
+      ]
+    },
+    "nl": {
+      "title": "Villa’s en vakantiehuizen met jacuzzi in Portugal",
+      "intro": "Neem de tijd om te ontspannen in een villa of vakantiehuis met jacuzzi, tussen wijngaarden, aan de kust of midden in de stad.",
+      "planningIntro": "Kies de omgeving die bij je past en vergelijk de plek, privacy, grootte en verwarmingsmogelijkheden van de jacuzzi. Sommige huizen hebben ook een zwembad, sauna of andere wellnessvoorzieningen; bekijk de informatie per woning.",
+      "metaDescription": "Ontdek villa’s en vakantiehuizen met jacuzzi of bubbelbad in Portugal, van Minho en Porto tot de Douro en de Algarve. Vergelijk je verblijf.",
+      "faq": [
+        {
+          "q": "Waar kan ik een villa met jacuzzi huren in Portugal?",
+          "a": "Portugal Active biedt huizen met jacuzzi of bubbelbad in Minho, Porto, de Dourovallei en de Algarve. Vergelijk de ligging en gastcapaciteit, van een verblijf voor twee tot een grote villa."
+        },
+        {
+          "q": "Zijn de jacuzzi’s privé en verwarmd?",
+          "a": "Elke woning vermeldt een jacuzzi bij de voorzieningen, maar privétoegang, verwarming, gebruiksperiodes en eventuele toeslagen verschillen. Vraag ons team vóór het boeken naar de voorwaarden."
+        },
+        {
+          "q": "Kan ik een villa met jacuzzi en privézwembad boeken?",
+          "a": "Sommige huizen in deze collectie hebben ook een zwembad. Controleer of het privé en verwarmbaar is en welke wellnessvoorzieningen tijdens je verblijf beschikbaar zijn.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Bekijk villa’s met privézwembad"
+          }
+        }
+      ]
+    },
+    "fi": {
+      "title": "Huvilat ja loma-asunnot porealtaalla Portugalissa",
+      "intro": "Varaa aikaa rentoutumiseen porealtaallisessa huvilassa tai loma-asunnossa, viinitilojen keskellä, rannikolla tai kaupungissa.",
+      "planningIntro": "Valitse sopiva ympäristö ja vertaa porealtaan sijaintia, yksityisyyttä, kokoa ja lämmitysmahdollisuuksia. Osassa taloista on lisäksi uima-allas, sauna tai muita hyvinvointipalveluja; tarkista tiedot kohteen sivulta.",
+      "metaDescription": "Tutustu Portugalin huviloihin ja loma-asuntoihin porealtaalla Minhossa, Portossa, Douron laaksossa ja Algarvessa. Vertaile majoituksia.",
+      "faq": [
+        {
+          "q": "Mistä voin vuokrata porealtaallisen huvilan Portugalissa?",
+          "a": "Portugal Active tarjoaa porealtaallisia loma-asuntoja Minhossa, Portossa, Douron laaksossa ja Algarvessa. Vertaa sijaintia ja vierasmäärää kahden hengen lomista suuriin huviloihin."
+        },
+        {
+          "q": "Ovatko porealtaat yksityisiä ja lämmitettyjä?",
+          "a": "Jokaisen kohteen varustelussa on mainittu poreallas, mutta yksityisyys, lämmitys, käyttökaudet ja mahdolliset lisämaksut vaihtelevat. Varmista ehdot tiimiltämme ennen varaamista."
+        },
+        {
+          "q": "Voinko varata huvilan, jossa on poreallas ja oma uima-allas?",
+          "a": "Osassa tämän valikoiman taloista on myös uima-allas. Tarkista, onko se yksityinen ja lämmitettävä, ja mitä hyvinvointipalveluja matkapäivinäsi on käytettävissä.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Tutustu huviloihin omalla uima-altaalla"
+          }
+        }
+      ]
+    },
+    "sv": {
+      "title": "Villor och semesterhus med jacuzzi i Portugal",
+      "intro": "Ta tid för avkoppling i en villa eller ett semesterhus med jacuzzi, bland vingårdar, vid kusten eller mitt i staden.",
+      "planningIntro": "Välj miljön som passar din vistelse och jämför jacuzzins läge, avskildhet, storlek och uppvärmningsmöjligheter. Vissa hus har även pool, bastu eller andra wellnessfaciliteter; läs informationen om det enskilda boendet.",
+      "metaDescription": "Upptäck villor och semesterhus med jacuzzi eller bubbelpool i Portugal, från Minho och Porto till Dourodalen och Algarve. Jämför boenden.",
+      "faq": [
+        {
+          "q": "Var kan jag hyra en villa med jacuzzi i Portugal?",
+          "a": "Portugal Active erbjuder semesterhus med jacuzzi eller bubbelpool i Minho, Porto, Dourodalen och Algarve. Jämför läge och gästkapacitet, från en vistelse för två till stora villor."
+        },
+        {
+          "q": "Är jacuzzierna privata och uppvärmda?",
+          "a": "Varje boende anger jacuzzi bland sina faciliteter, men privat tillgång, uppvärmning, användningsperioder och eventuella extra avgifter varierar. Kontrollera villkoren med oss före bokning."
+        },
+        {
+          "q": "Kan jag boka en villa med jacuzzi och privat pool?",
+          "a": "Vissa hus i denna samling har också pool. Kontrollera om poolen är privat och kan värmas upp samt vilka wellnessfaciliteter som är tillgängliga under din vistelse.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Utforska villor med privat pool"
+          }
+        }
+      ]
     }
   },
   {
     "slug": "beach-villas",
     "filter": {
-      "type": "amenity",
-      "pattern": "beach"
+      "type": "coastalBeach",
+      "verifiedSlugs": [
+        "portugal-active-atlantic-lodge-sea-view-premium-10dd49",
+        "portugal-active-beach-flat-bb2460",
+        "coastal-horizon-by-portugal-active-fd1b52",
+        "portugal-active-bluegreen-beach-apartment-92fdbb",
+        "portugal-active-cabedelo-beach-lodge-heated-pool-16f0b2",
+        "beach-farm-pool-and-jacuzzi-with-sea-view-83ef5f",
+        "dunes-beach-house-with-ocean-views-cb71c9",
+        "habito-s-lodge-by-portugalactive-5min-beach-town-1e8cd6",
+        "lighthouse-view-by-portugal-active-ed2d6c",
+        "lumina-duplex-by-portugal-active-2bbb35",
+        "marble-house-by-portugal-active-163379",
+        "moledo-front-beach-w-sunset-views-and-pool-eaa850",
+        "salty-escape-by-portugal-active-01c7b8",
+        "shoreline-escape-by-portugal-active-5cfb02",
+        "stone-by-the-sea-mountain-beach-retreat-w-pool-7437cd",
+        "sunset-cliffs-with-ocean-view-by-portugal-active-27708c",
+        "portugal-active-sunset-beach-lodge-heated-pool-5ceb91",
+        "villa-aura-sauna-gym-5min-beach-city-738c68",
+        "yellow-breeze-apartament-5cf0fc",
+        "porches-8-bedroom-oceanfront-villa",
+        "comporta-5-bedroom-beach-house-brejos",
+        "estoril-8-bedroom-beachfront-villa",
+        "sintra-colares-7-bedroom-villa-tennis-indoor-pool",
+        "comporta-5-bedroom-villa-ocean-view"
+      ]
     },
     "en": {
-      "title": "Beach Villas & Holiday Homes in Portugal",
-      "metaDescription": "Discover beach villas and holiday homes in Portugal. Compare coastal locations, explore Viana and Caminha, and check availability for your dates.",
-      "intro": "Build your holiday around Atlantic beaches, coastal walks and time outdoors. Explore homes with beach amenities, then choose the stretch of coast that suits you. Distance and access to the sand vary by property."
+      "title": "Beach villas & coastal holiday homes in Portugal",
+      "intro": "Spend your days by Portugal's Atlantic coast. Explore villas and holiday homes near the beach, from northern surf towns to the Lisbon coast, Comporta and the Algarve.",
+      "planningIntro": "Choose a coastline that suits your holiday, whether you prefer surfing, coastal walks or long days on the sand. Compare each home's location, beach distance and access: a clifftop view or a short drive is different from a beachfront stay.",
+      "metaDescription": "Explore beach villas and coastal holiday homes in Portugal, from Minho and Nazaré to Lisbon, Comporta and the Algarve. Compare beach access.",
+      "faq": [
+        {
+          "q": "Where can I rent a beach villa in Portugal?",
+          "a": "Portugal Active offers coastal villas and holiday homes in Minho, the Silver Coast near Nazaré, the Lisbon region, Comporta and the Algarve. Compare the location, guest capacity and features of each home."
+        },
+        {
+          "q": "Are all these beach villas directly on the beachfront?",
+          "a": "No. Some homes sit on or near the seafront, while others are a walk or drive from the coast. A sea view does not guarantee direct beach access. Check the property map, access details and listing before booking."
+        },
+        {
+          "q": "Can I find a beach villa with a private pool?",
+          "a": "Some coastal villas also have a private pool. Confirm the pool's privacy, heating and operating period on the property listing; there is a separate collection of homes with a confirmed private pool.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Explore villas with private pools"
+          }
+        }
+      ]
     },
     "pt": {
-      "title": "Casas e Villas de Praia em Portugal",
-      "metaDescription": "Descubra casas e villas de praia em Portugal. Compare localizações na costa, explore Viana e Caminha e consulte as suas datas.",
-      "intro": "Faça das praias atlânticas, dos passeios na costa e do tempo ao ar livre o centro das suas férias. Explore casas com comodidades de praia e escolha a sua zona da costa. A distância e o acesso ao areal variam por propriedade."
+      "title": "Villas e casas de férias perto da praia em Portugal",
+      "intro": "Desfrute de dias junto à costa atlântica de Portugal. Descubra villas e casas de férias perto da praia, das vilas de surf do Norte à costa de Lisboa, Comporta e Algarve.",
+      "planningIntro": "Escolha a zona da costa que combina com as suas férias, entre surf, passeios à beira-mar e longos dias no areal. Compare a localização, distância e acessos de cada casa: uma vista de falésia ou uns minutos de carro não equivalem a uma estadia em frente à praia.",
+      "metaDescription": "Descubra villas de praia e casas de férias na costa de Portugal, do Minho e Nazaré a Lisboa, Comporta e Algarve. Compare os acessos à praia.",
+      "faq": [
+        {
+          "q": "Onde posso alugar uma villa de praia em Portugal?",
+          "a": "A Portugal Active dispõe de villas e casas de férias na costa do Minho, na Costa de Prata junto à Nazaré, na região de Lisboa, na Comporta e no Algarve. Compare localização, capacidade e características de cada casa."
+        },
+        {
+          "q": "Todas as villas de praia ficam mesmo em frente ao mar?",
+          "a": "Não. Algumas casas ficam junto ao mar, enquanto outras exigem uma caminhada ou deslocação de carro. Ter vista mar não garante acesso direto à praia. Confirme o mapa, os acessos e a ficha da casa antes de reservar."
+        },
+        {
+          "q": "Posso encontrar uma villa de praia com piscina privada?",
+          "a": "Sim, algumas villas na costa têm piscina privada. Confirme a privacidade, o aquecimento e a época de funcionamento na ficha; existe uma coleção específica de casas com piscina privada confirmada.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Explore villas com piscina privada"
+          }
+        }
+      ]
+    },
+    "es": {
+      "title": "Villas de playa y casas de vacaciones en Portugal",
+      "intro": "Disfruta de días junto a la costa atlántica de Portugal. Descubre villas y casas de vacaciones cerca de la playa, desde localidades de surf del norte hasta la costa de Lisboa, Comporta y el Algarve.",
+      "planningIntro": "Elige el tramo de costa que más te guste, entre surf, paseos junto al mar y largos días en la arena. Compara la ubicación, la distancia y el acceso de cada casa: una vista desde un acantilado o un trayecto corto en coche no equivalen a estar en primera línea.",
+      "metaDescription": "Explora villas de playa y casas de vacaciones en la costa de Portugal, de Minho y Nazaré a Lisboa, Comporta y Algarve. Compara los accesos.",
+      "faq": [
+        {
+          "q": "¿Dónde puedo alquilar una villa de playa en Portugal?",
+          "a": "Portugal Active ofrece villas y casas de vacaciones en la costa de Minho, la Costa de Plata cerca de Nazaré, la región de Lisboa, Comporta y el Algarve. Compara la ubicación, la capacidad y las características de cada vivienda."
+        },
+        {
+          "q": "¿Todas estas villas de playa están en primera línea del mar?",
+          "a": "No. Algunas casas están junto al mar y otras requieren un paseo a pie o en coche. Tener vistas al mar no garantiza acceso directo a la playa. Consulta el mapa, los accesos y la ficha antes de reservar."
+        },
+        {
+          "q": "¿Puedo encontrar una villa de playa con piscina privada?",
+          "a": "Algunas villas de la costa también tienen piscina privada. Confirma la privacidad, la climatización y las fechas de funcionamiento en la ficha; hay una colección específica de casas con piscina privada confirmada.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Explora villas con piscina privada"
+          }
+        }
+      ]
+    },
+    "fr": {
+      "title": "Villas de plage et maisons de vacances au Portugal",
+      "intro": "Profitez de longues journées sur la côte atlantique du Portugal. Découvrez des villas et maisons proches de la plage, du littoral du nord à Lisbonne, Comporta et l’Algarve.",
+      "planningIntro": "Choisissez votre portion de littoral selon vos envies : surf, promenades en bord de mer ou journées sur le sable. Comparez l’emplacement, la distance et l’accès à la plage : une vue depuis une falaise ou un court trajet en voiture ne signifie pas un séjour en front de mer.",
+      "metaDescription": "Découvrez des villas de plage et maisons de vacances sur la côte du Portugal, du Minho et de Nazaré à Lisbonne, Comporta et l’Algarve.",
+      "faq": [
+        {
+          "q": "Où louer une villa de plage au Portugal ?",
+          "a": "Portugal Active propose des villas et maisons de vacances sur la côte du Minho, sur la Côte d’Argent près de Nazaré, dans la région de Lisbonne, à Comporta et en Algarve. Comparez localisation, capacité et équipements."
+        },
+        {
+          "q": "Toutes ces villas de plage sont-elles en front de mer ?",
+          "a": "Non. Certaines maisons sont au bord de la mer, d’autres nécessitent une marche ou un trajet en voiture. La vue mer ne garantit pas un accès direct à la plage. Vérifiez le plan, les accès et la fiche avant de réserver."
+        },
+        {
+          "q": "Peut-on trouver une villa de plage avec piscine privée ?",
+          "a": "Certaines villas du littoral disposent aussi d’une piscine privée. Vérifiez son accès privé, son chauffage et les périodes d’ouverture ; une collection distincte regroupe les maisons avec piscine privée confirmée.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Découvrir les villas avec piscine privée"
+          }
+        }
+      ]
+    },
+    "de": {
+      "title": "Strandvillen und Ferienhäuser an Portugals Küste",
+      "intro": "Verbringen Sie entspannte Tage an Portugals Atlantikküste. Entdecken Sie Villen und Ferienhäuser in Strandnähe, von den Surforten im Norden bis Lissabon, Comporta und an die Algarve.",
+      "planningIntro": "Wählen Sie den Küstenabschnitt, der zu Ihnen passt – zum Surfen, für Spaziergänge am Meer oder für lange Strandtage. Vergleichen Sie Lage, Entfernung und Zugang zum Strand: ein Blick von der Klippe oder eine kurze Autofahrt bedeutet nicht Strandlage.",
+      "metaDescription": "Entdecken Sie Strandvillen und Ferienhäuser an Portugals Küste – vom Minho und Nazaré bis Lissabon, Comporta und an die Algarve.",
+      "faq": [
+        {
+          "q": "Wo kann ich eine Strandvilla in Portugal mieten?",
+          "a": "Portugal Active bietet Villen und Ferienhäuser an der Minho-Küste, an der Silberküste bei Nazaré, in der Region Lissabon, Comporta und an der Algarve. Vergleichen Sie Lage, Gästekapazität und Ausstattung."
+        },
+        {
+          "q": "Liegen alle Strandvillen direkt am Meer?",
+          "a": "Nein. Einige Häuser liegen direkt am Meer; andere liegen in Geh- oder Fahrentfernung zum Strand. Meerblick bedeutet nicht automatisch direkten Strandzugang. Prüfen Sie Karte, Zugang und Angaben vor der Buchung."
+        },
+        {
+          "q": "Gibt es Strandvillen mit privatem Pool?",
+          "a": "Einige Küstenvillen verfügen über einen privaten Pool. Prüfen Sie private Nutzung, Beheizung und Betriebszeiten; eine eigene Auswahl zeigt Häuser mit bestätigtem privatem Pool.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Villen mit privatem Pool entdecken"
+          }
+        }
+      ]
+    },
+    "it": {
+      "title": "Ville e case vacanza vicino al mare in Portogallo",
+      "intro": "Trascorri le tue giornate sulla costa atlantica del Portogallo. Scopri ville e case vacanza vicino alla spiaggia, dalle località di surf del nord a Lisbona, Comporta e Algarve.",
+      "planningIntro": "Scegli il tratto di costa ideale per surf, passeggiate sul mare o lunghe giornate sulla sabbia. Confronta posizione, distanza e accesso alla spiaggia: la vista da una scogliera o un breve tragitto in auto non equivalgono a una posizione fronte mare.",
+      "metaDescription": "Scopri ville e case vacanza vicino al mare in Portogallo, dal Minho e Nazaré a Lisbona, Comporta e Algarve. Confronta l’accesso alla spiaggia.",
+      "faq": [
+        {
+          "q": "Dove posso affittare una villa vicino alla spiaggia in Portogallo?",
+          "a": "Portugal Active propone ville e case vacanza sulla costa del Minho, sulla Costa d’Argento vicino a Nazaré, nella regione di Lisbona, a Comporta e in Algarve. Confronta posizione, capacità e servizi."
+        },
+        {
+          "q": "Tutte queste ville sono direttamente fronte mare?",
+          "a": "No. Alcune case si trovano sul mare, mentre altre richiedono un percorso a piedi o in auto. La vista mare non garantisce accesso diretto alla spiaggia. Verifica mappa, accessi e scheda prima di prenotare."
+        },
+        {
+          "q": "Posso trovare una villa vicino al mare con piscina privata?",
+          "a": "Alcune ville costiere hanno anche una piscina privata. Verifica uso privato, riscaldamento e periodi di apertura: una collezione dedicata raccoglie le case con piscina privata confermata.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Scopri le ville con piscina privata"
+          }
+        }
+      ]
+    },
+    "nl": {
+      "title": "Strandvilla’s en vakantiehuizen aan de Portugese kust",
+      "intro": "Breng je dagen door aan de Atlantische kust van Portugal. Ontdek villa’s en vakantiehuizen nabij het strand, van de surfplaatsen in het noorden tot Lissabon, Comporta en de Algarve.",
+      "planningIntro": "Kies de kust die bij je vakantie past, voor surfen, wandelingen langs zee of lange stranddagen. Vergelijk de ligging, afstand en toegang tot het strand: uitzicht vanaf een klif of een korte autorit is niet hetzelfde als een huis direct aan het strand.",
+      "metaDescription": "Ontdek strandvilla’s en vakantiehuizen aan de Portugese kust, van Minho en Nazaré tot Lissabon, Comporta en de Algarve. Vergelijk strandtoegang.",
+      "faq": [
+        {
+          "q": "Waar kan ik een strandvilla huren in Portugal?",
+          "a": "Portugal Active biedt villa’s en vakantiehuizen aan de kust van Minho, de Zilverkust bij Nazaré, de regio Lissabon, Comporta en de Algarve. Vergelijk ligging, gastcapaciteit en voorzieningen."
+        },
+        {
+          "q": "Liggen alle strandvilla’s direct aan zee?",
+          "a": "Nee. Sommige huizen liggen aan zee, andere op loop- of rijafstand van het strand. Zeezicht garandeert geen directe toegang. Controleer de kaart, toegang en woninginformatie voordat je boekt."
+        },
+        {
+          "q": "Kan ik een strandvilla met privézwembad vinden?",
+          "a": "Sommige kustvilla’s hebben ook een privézwembad. Controleer privégebruik, verwarming en openingstijden; een aparte collectie toont huizen met een bevestigd privézwembad.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Bekijk villa’s met privézwembad"
+          }
+        }
+      ]
+    },
+    "fi": {
+      "title": "Rantahuvilat ja loma-asunnot Portugalin rannikolla",
+      "intro": "Vietä lomapäiviä Portugalin Atlantin rannikolla. Löydä huviloita ja loma-asuntoja rannan läheltä, pohjoisen surffikylistä Lissaboniin, Comportaan ja Algarveen.",
+      "planningIntro": "Valitse lomallesi sopiva rannikko surffaamiseen, rantakävelyihin tai kiireettömiin päiviin hiekalla. Vertaa sijaintia, etäisyyttä ja kulkureittiä rannalle: kallion laelta avautuva merinäköala tai lyhyt automatka ei tarkoita aivan rannalla sijaitsevaa taloa.",
+      "metaDescription": "Tutustu Portugalin rantahuviloihin ja loma-asuntoihin Minhossa, Nazaréssa, Lissabonissa, Comportassa ja Algarvessa. Vertaa rantayhteyksiä.",
+      "faq": [
+        {
+          "q": "Mistä voin vuokrata rantahuvilan Portugalissa?",
+          "a": "Portugal Active tarjoaa huviloita ja loma-asuntoja Minhon rannikolla, Hopearannikolla lähellä Nazaréta, Lissabonin alueella, Comportassa ja Algarvessa. Vertaa sijaintia, vierasmäärää ja varustelua."
+        },
+        {
+          "q": "Sijaitsevatko kaikki rantahuvilat aivan meren äärellä?",
+          "a": "Eivät. Osa taloista sijaitsee meren äärellä, toisiin rannalta on kävely- tai ajomatka. Merinäköala ei takaa suoraa rantayhteyttä. Tarkista kartta, kulkureitit ja kohteen tiedot ennen varausta."
+        },
+        {
+          "q": "Voinko löytää rantahuvilan omalla uima-altaalla?",
+          "a": "Osassa rannikon huviloista on myös oma uima-allas. Tarkista yksityisyys, lämmitys ja käyttökaudet; erillinen valikoima kokoaa kohteet, joissa on vahvistettu yksityinen uima-allas.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Tutustu huviloihin omalla uima-altaalla"
+          }
+        }
+      ]
+    },
+    "sv": {
+      "title": "Strandvillor och semesterhus vid Portugals kust",
+      "intro": "Tillbringa dagarna vid Portugals Atlantkust. Upptäck villor och semesterhus nära stranden, från surfbyar i norr till Lissabon, Comporta och Algarve.",
+      "planningIntro": "Välj den kuststräcka som passar din semester, för surfing, strandpromenader eller långa dagar på sanden. Jämför läge, avstånd och vägen till stranden: utsikt från en klippa eller en kort bilresa är inte detsamma som strandläge.",
+      "metaDescription": "Upptäck strandvillor och semesterhus vid Portugals kust, från Minho och Nazaré till Lissabon, Comporta och Algarve. Jämför strandtillgång.",
+      "faq": [
+        {
+          "q": "Var kan jag hyra en strandvilla i Portugal?",
+          "a": "Portugal Active erbjuder villor och semesterhus vid Minhos kust, Silverkusten nära Nazaré, Lissabonregionen, Comporta och Algarve. Jämför läge, gästkapacitet och utrustning."
+        },
+        {
+          "q": "Ligger alla strandvillor direkt vid havet?",
+          "a": "Nej. Vissa hus ligger alldeles vid havet medan andra kräver en promenad eller bilresa till stranden. Havsutsikt garanterar inte direkt strandtillgång. Kontrollera kartan, tillgången och boendets information före bokning."
+        },
+        {
+          "q": "Kan jag hitta en strandvilla med privat pool?",
+          "a": "Vissa kustvillor har även en privat pool. Kontrollera privat tillgång, uppvärmning och öppningsperioder; en separat samling visar hus med bekräftad privat pool.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Utforska villor med privat pool"
+          }
+        }
+      ]
     }
   },
   {
