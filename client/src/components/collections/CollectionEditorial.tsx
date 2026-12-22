@@ -9,6 +9,10 @@ import './CollectionEditorial.css';
 
 type Photo = { slug: string; src: string };
 const editorialPhotos: Record<string, { hero: Photo; planning: Photo }> = {
+  'villas-with-private-pool': {
+    hero: { slug: 'porches-5-bedroom-contemporary-villa-sea-view', src: '/homes/photos/porches-5-bedroom-contemporary-villa-sea-view/01.webp' },
+    planning: { slug: 'stars-view-by-portugal-active-026fa9', src: 'https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533abf142270014026fa9/5062e675-496e-4c-92Est' },
+  },
   'large-group-villas': {
     hero: { slug: 'luxury-and-nature-retreat-w-pool-jacuzzi-bbq-5cfd96', src: 'https://assets.guesty.com/image/upload/v1794823696/production/6957de4388cba42d9e7a905e/ddvurlqh6xxxsdlqguv5.jpg' },
     planning: { slug: 'carcavelos-house-by-portugal-active-badaef', src: 'https://assets.guesty.com/image/upload/v1781277542/production/6957de4388cba42d9e7a905e/kvmleh28p0dxjt6lcj5a.jpg' },

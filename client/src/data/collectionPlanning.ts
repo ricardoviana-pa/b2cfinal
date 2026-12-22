@@ -3,18 +3,6 @@ import { COLLECTION_EDITORIAL_SLUGS } from '@shared/collectionSearchSlugs';
 type Guide = { q: string; a: string; link?: { href: string; label: string } };
 
 const guides: Record<string, Record<string, Guide[]>> = {
-  'villas-with-private-pool': {
-    en: [
-      { q: 'How do I choose a villa with a pool?', a: 'Start with your dates and group size, then compare bedrooms, outdoor space and location. This collection includes homes with a pool; the individual listing explains whether it is private or shared.' },
-      { q: 'Can the pool be heated?', a: 'Heating varies by home and may carry an extra charge. Ask the team to confirm availability, operating dates and the cost for your stay before booking.' },
-      { q: 'Where should we stay in northern Portugal?', a: 'Compare the Atlantic coast around Viana do Castelo and Caminha with a quieter countryside base in Minho. Choose the setting that suits your beach days, walks and time together.', link: { href: '/destinations/minho', label: 'Explore Northern Portugal and Minho' } },
-    ],
-    pt: [
-      { q: 'Como escolher uma casa com piscina?', a: 'Comece pelas datas e pelo número de hóspedes, depois compare quartos, espaço exterior e localização. Esta coleção reúne casas com piscina; cada anúncio indica se é privada ou partilhada.' },
-      { q: 'É possível aquecer a piscina?', a: 'O aquecimento depende da casa e pode ter um custo adicional. Confirme com a equipa a disponibilidade, a época de funcionamento e o valor para a sua estadia antes de reservar.' },
-      { q: 'Onde ficar no Norte de Portugal?', a: 'Compare a costa atlântica de Viana do Castelo e Caminha com uma base mais tranquila no campo, no Minho. Escolha o cenário para os seus dias de praia, caminhadas e tempo em família.', link: { href: '/destinations/minho', label: 'Explorar o Minho e o Norte de Portugal' } },
-    ],
-  },
   'villas-with-jacuzzi': {
     en: [
       { q: 'What should I check about the jacuzzi or hot tub?', a: 'Check the listing for its location, capacity and whether it is private or shared. Ask the team to confirm operating dates, heating and any extra charge for your stay.' },

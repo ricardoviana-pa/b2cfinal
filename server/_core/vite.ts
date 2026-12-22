@@ -2087,7 +2087,7 @@ const _ssrRenderCache = new BoundedMap<string, {
               description: copy.metaDescription,
               url: `${BOT_BASE_URL}/${lang}/collections/${def.slug}`,
               bodyHtml: (COLLECTION_EDITORIAL_SLUGS as readonly string[]).includes(def.slug)
-                ? buildStaticSeoBody(lang, copy.title, copy.intro).replace('</article>', `${(copy.faq ?? []).map((q: any) => `<h2>${escText(q.q)}</h2><p>${escText(q.a)}</p>`).join('')}${defs.filter(c => c.slug !== def.slug).map(c => `<p><a href="/${lang}/collections/${c.slug}">${escText((c[lang] ?? c.en).title)}</a></p>`).join('')}</article>`)
+                ? buildStaticSeoBody(lang, copy.title, [copy.intro, copy.planningIntro].filter(Boolean).join(' ')).replace('</article>', `${(copy.faq ?? []).map((q: any) => `<h2>${escText(q.q)}</h2><p>${escText(q.a)}</p>`).join('')}${defs.filter(c => c.slug !== def.slug).map(c => `<p><a href="/${lang}/collections/${c.slug}">${escText((c[lang] ?? c.en).title)}</a></p>`).join('')}</article>`)
                 : buildStaticSeoBody(lang, copy.title, copy.intro),
             };
           }

@@ -120,7 +120,9 @@ export default function Collection() {
   if (!def || !copy) return <NotFound />;
 
   const others = COLLECTIONS.filter(c => c.slug !== slug);
-  const introParts = collectionIntroParts(copy.intro);
+  const introParts = copy.planningIntro
+    ? { lead: copy.intro, rest: copy.planningIntro }
+    : collectionIntroParts(copy.intro);
   const contactHref = withEditorialTrip(`/contact?subject=plan-my-stay&collection=${encodeURIComponent(def.slug)}`, search);
   const availabilityHref = withEditorialTrip(`/homes?collection=${encodeURIComponent(def.slug)}`, search);
   // Phone shortcut to the concierge, with the collection and any trip dates
