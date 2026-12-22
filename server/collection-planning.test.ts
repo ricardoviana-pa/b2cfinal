@@ -73,7 +73,7 @@ describe('large-group collection SSR and safe booking links', () => {
     expect(appHtml).toContain(collectionUnitOptionsLabel(locale, 5));
     const labels = JSON.parse(fs.readFileSync(`client/src/i18n/locales/${locale}.json`, 'utf8'));
     expect(appHtml).toContain(labels.collections.checkAvailability);
-    const primaryCta = appHtml.match(/<a\b[^>]*class="btn-primary text-center"[^>]*>/)?.[0];
+    const primaryCta = appHtml.match(/<a\b[^>]*class="minho-text-link shrink-0"[^>]*>/)?.[0];
     expect(primaryCta).toContain('style="text-transform:none"');
     expect(appHtml).not.toContain(`>${labels.property.checkAvailability}<`);
     const misleading = (labels.property.unitsAvailable_other ?? labels.property.unitsAvailable).replace('{{count}}', '6');
@@ -85,9 +85,9 @@ describe('large-group collection SSR and safe booking links', () => {
     expect(visibleText).toContain(capacity.reset);
     const reset = appHtml.match(new RegExp(`href="(/${locale}/collections/large-group-villas[^\"]*)"[^>]*>\\s*${capacity.reset.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`));
     expect(reset?.[1]).toBe(`/${locale}/collections/large-group-villas?checkin=2027-05-10&amp;checkout=2027-05-17`);
-    if (['en', 'pt'].includes(locale)) {
+    {
       expect(appHtml).toContain(`href="/${locale}/contact?subject=plan-my-stay&amp;collection=large-group-villas&amp;${trip}"`);
-      const secondaryCta = appHtml.match(/<a\b[^>]*class="btn-ghost text-center"[^>]*>/)?.[0];
+      const secondaryCta = appHtml.match(/<a\b[^>]*class="minho-hero-link"[^>]*>/)?.[0];
       expect(secondaryCta).toContain('style="text-transform:none"');
     }
   });

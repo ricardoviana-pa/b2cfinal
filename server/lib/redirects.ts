@@ -1,4 +1,4 @@
-import { COLLECTION_SEARCH_SLUGS } from '../../shared/collectionSearchSlugs';
+import { COLLECTION_EDITORIAL_SLUGS } from '../../shared/collectionSearchSlugs';
 import { DESTINATION_SEARCH_SLUGS } from "../../shared/destinationSearchCopy.js";
 import { FORMER_PARTNER_SLUGS } from "./partnerFormerSlugs";
 import { Request, Response, NextFunction } from "express";
@@ -658,11 +658,11 @@ export function redirectTarget(rawPath: string): string | null {
     return rawPath === canonical ? null : canonical;
   }
 
-  // These are new routes, with no legacy URLs to migrate. Normalize only
-  // their unambiguous spelling variants.
+  // Normalize only unambiguous spelling variants of editorial collections.
+  // Existing canonical slugs are unchanged; preserve all query parameters.
   const collection = rawPath.match(/^\/([^/]+)\/collections\/([^/]+)\/*$/i);
   if (collection && SUPPORTED_LANGS.has(collection[1].toLowerCase())
-      && (COLLECTION_SEARCH_SLUGS as readonly string[]).includes(collection[2].toLowerCase())) {
+      && (COLLECTION_EDITORIAL_SLUGS as readonly string[]).includes(collection[2].toLowerCase())) {
     const canonical = `/${collection[1].toLowerCase()}/collections/${collection[2].toLowerCase()}`;
     return rawPath === canonical ? null : canonical;
   }

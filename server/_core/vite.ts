@@ -1,4 +1,4 @@
-import { COLLECTION_SEARCH_SLUGS } from '../../shared/collectionSearchSlugs';
+import { COLLECTION_EDITORIAL_SLUGS } from '../../shared/collectionSearchSlugs';
 import { buildDestinationGraph } from '../../shared/destinationSchema';
 import { destinationSearchCopy, withDestinationSearchCopy } from '../../shared/destinationSearchCopy';
 import { destinationHomesHref } from '../../shared/destinationNavigation';
@@ -2086,7 +2086,7 @@ const _ssrRenderCache = new BoundedMap<string, {
               title: `${copy.title} | Portugal Active`,
               description: copy.metaDescription,
               url: `${BOT_BASE_URL}/${lang}/collections/${def.slug}`,
-              bodyHtml: (COLLECTION_SEARCH_SLUGS as readonly string[]).includes(def.slug)
+              bodyHtml: (COLLECTION_EDITORIAL_SLUGS as readonly string[]).includes(def.slug)
                 ? buildStaticSeoBody(lang, copy.title, copy.intro).replace('</article>', `${(copy.faq ?? []).map((q: any) => `<h2>${escText(q.q)}</h2><p>${escText(q.a)}</p>`).join('')}${defs.filter(c => c.slug !== def.slug).map(c => `<p><a href="/${lang}/collections/${c.slug}">${escText((c[lang] ?? c.en).title)}</a></p>`).join('')}</article>`)
                 : buildStaticSeoBody(lang, copy.title, copy.intro),
             };
