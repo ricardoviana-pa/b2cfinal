@@ -19,6 +19,7 @@ import DestinationOptions, { useDestinationOptions } from '@/components/marketin
 import PropertyCard from '@/components/property/PropertyCard';
 import GuestFeedback from '@/components/property/GuestFeedback';
 import EditorialHero from '@/components/marketing/EditorialHero';
+import SeasonalExperiences from '@/components/marketing/SeasonalExperiences';
 import FaqItem from '@/components/ui/FaqItem';
 
 export default function SeasonalCollection({ slug }: { slug: SeasonalSlug }) {
@@ -146,21 +147,24 @@ export default function SeasonalCollection({ slug }: { slug: SeasonalSlug }) {
           </div>
         </section>
 
-        <section className="bg-pa-warm section-padding">
-          <div className="container grid md:grid-cols-2 items-center gap-10 lg:gap-16">
-            <div className="relative">
-              {videoRequested ? <video src="/videos/private-chef.mp4" poster="/videos/private-chef-poster.webp" controls autoPlay playsInline className="w-full aspect-[4/3] rounded-xl bg-pa-dark object-cover" aria-label="Portugal Active private chef"/> :
-                <button type="button" className="block w-full text-left relative" onClick={() => setVideoRequested(true)} aria-label="Play Portugal Active private chef video">
-                  <img className="w-full aspect-[4/3] object-cover rounded-xl" src="/videos/private-chef-poster.webp" alt="Private chef experience" loading="lazy" width={960} height={720}/>
-                  <span className="absolute bottom-5 left-5 btn-white">Play video</span>
-                </button>}
+        <section id="seasonal-concierge" className="bg-pa-warm section-padding scroll-mt-24">
+          <div className="container">
+            <div className="grid md:grid-cols-2 items-center gap-10 lg:gap-16">
+              <div className="relative">
+                {videoRequested ? <video src="/videos/private-chef.mp4" poster="/videos/private-chef-poster.webp" controls autoPlay playsInline className="w-full aspect-[4/3] rounded-xl bg-pa-dark object-cover" aria-label="Portugal Active private chef"/> :
+                  <button type="button" className="block w-full text-left relative" onClick={() => setVideoRequested(true)} aria-label="Play Portugal Active private chef video">
+                    <img className="w-full aspect-[4/3] object-cover rounded-xl" src="/videos/private-chef-poster.webp" alt="Private chef experience" loading="lazy" width={960} height={720}/>
+                    <span className="absolute bottom-5 left-5 btn-white">Play video</span>
+                  </button>}
+              </div>
+              <div>
+                <p className="eyebrow text-pa-gold-aa mb-3">Private hospitality</p>
+                <h2 className="headline-lg text-pa-dark mb-5">{copy.serviceHeading}</h2>
+                <p className="body-lg text-pa-earth mb-7">{copy.serviceIntro}</p>
+                <div className="flex flex-wrap gap-3"><Link href="/concierge" className="btn-primary">Explore concierge</Link><Link href="/experiences" className="btn-ghost">Discover experiences</Link></div>
+              </div>
             </div>
-            <div>
-              <p className="eyebrow text-pa-gold-aa mb-3">Private hospitality</p>
-              <h2 className="headline-lg text-pa-dark mb-5">{copy.serviceHeading}</h2>
-              <p className="body-lg text-pa-earth mb-7">{copy.serviceIntro}</p>
-              <div className="flex flex-wrap gap-3"><Link href="/concierge" className="btn-primary">Explore concierge</Link><Link href="/experiences" className="btn-ghost">Discover experiences</Link></div>
-            </div>
+            <SeasonalExperiences slug={slug} trip={styleTrip.toString()} />
           </div>
         </section>
 

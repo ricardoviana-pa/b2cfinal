@@ -1,4 +1,9 @@
 import React from 'react';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import products from '../client/src/data/products.json';
+import { serviceRouteSlug } from '../shared/serviceRoutes';
+import { seasonalExperienceCards } from '../client/src/components/marketing/SeasonalExperiences';
 import { describe, expect, it } from 'vitest';
 import { render } from '../client/src/entry-server';
 import { SEASONAL_COLLECTIONS } from '../shared/seasonalCollections';
@@ -67,5 +72,35 @@ describe('seasonal travel styles', () => {
     for (const style of copy.styles) {
       expect(appHtml).toContain('/en'+style.href.replaceAll('&', '&amp;'));
     }
+  });
+});
+
+describe('seasonal concierge and experiences', () => {
+  it.each(Object.values(SEASONAL_COLLECTIONS))('$title links to every active published service and activity, preserving the trip', async copy => {
+    const {appHtml} = await render('/en/collections/'+copy.slug+'?checkin=2027-07-10&checkout=2027-07-17&guests=4&token=private', {prefetch: {catalogForSite: [...properties, ...partnerHomes]}});
+    const cards = seasonalExperienceCards(copy.slug);
+    expect(cards.map(p => p.slug).sort()).toEqual(products.filter(p => p.isActive).map(p => p.slug).sort());
+    expect(cards[0].slug).toBe('private-chef');
+    expect(appHtml).toContain('id="seasonal-concierge"');
+    expect(appHtml).toContain('id="seasonal-experience-track"');
+    expect(appHtml).toContain('aria-label="Next experiences"');
+    expect(appHtml).toContain('aria-label="Filter experiences"');
+    for (const card of cards) {
+      expect(appHtml).toContain('data-seasonal-experience="'+card.slug+'"');
+      expect(appHtml).toContain(card.name.replaceAll('&', '&amp;'));
+      expect(appHtml).toContain('/en'+card.href+'?checkin=2027-07-10&amp;checkout=2027-07-17&amp;guests=4');
+      const published = products.find(p => p.slug === card.slug)!;
+      expect(card.href).toBe(published.type === 'service' ? '/services/'+serviceRouteSlug(published.slug) : '/experiences/'+published.slug);
+      if (card.image.startsWith('/')) expect(existsSync(resolve('client/public', '.'+card.image))).toBe(true);
+    }
+    expect(appHtml).toContain('/en/contact?subject=plan-my-stay&amp;checkin=2027-07-10&amp;checkout=2027-07-17&amp;guests=4');
+    expect(appHtml).not.toContain('token=private');
+    expect(appHtml).toContain('subject to availability, location and weather');
+  });
+  it('uses the season-specific editorial order and a real gym image, not canyoning for personal training', () => {
+    expect(seasonalExperienceCards('summer-villas')[1].slug).toBe('yacht');
+    expect(seasonalExperienceCards('easter-escapes')[1].slug).toBe('private-yoga');
+    const card = seasonalExperienceCards('summer-villas').find(p => p.slug === 'personal-training');
+    expect(properties.find(p => p.slug === 'villa-aura-sauna-gym-5min-beach-city-738c68')?.images).toContain(card?.image);
   });
 });
