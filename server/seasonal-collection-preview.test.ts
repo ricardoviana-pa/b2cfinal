@@ -5,6 +5,8 @@ import products from '../client/src/data/products.json';
 import { serviceRouteSlug } from '../shared/serviceRoutes';
 import { publicPhotoUrl } from './lib/partnerPhotos';
 import { seasonalExperienceCards } from '../client/src/components/marketing/SeasonalExperiences';
+import { SEASONAL_REGIONS, seasonalRegionMatches, seasonalRegionHomes } from '../client/src/components/marketing/SeasonalDestinations';
+import destinations from '../client/src/data/destinations.json';
 import { describe, expect, it } from 'vitest';
 import { render } from '../client/src/entry-server';
 import { SEASONAL_COLLECTIONS } from '../shared/seasonalCollections';
@@ -105,5 +107,58 @@ describe('seasonal concierge and experiences', () => {
     expect(seasonalExperienceCards('easter-escapes')[1].slug).toBe('private-yoga');
     const card = seasonalExperienceCards('summer-villas').find(p => p.slug === 'personal-training');
     expect(properties.find(p => p.slug === 'villa-aura-sauna-gym-5min-beach-city-738c68')?.images).toContain(card?.image);
+  });
+});
+
+describe('seasonal destination discovery', () => {
+  const catalogue = [...properties, ...partnerHomes] as unknown as Property[];
+  it.each(Object.values(SEASONAL_COLLECTIONS))('$title links seven visual destinations to matching local recommendations and regional inventory', async copy => {
+    const {appHtml} = await render('/en/collections/'+copy.slug+'?checkin=2027-07-10&checkout=2027-07-17&guests=4&token=private', {prefetch: {catalogForSite: catalogue}});
+    expect(SEASONAL_REGIONS).toHaveLength(7);
+    expect(appHtml.indexOf('id="seasonal-destinations"')).toBeLessThan(appHtml.indexOf('id="seasonal-homes"'));
+    const seen = new Set<string>();
+    for (const zone of SEASONAL_REGIONS) {
+      expect(appHtml).toContain('href="#seasonal-destination-'+zone.id+'"');
+      expect(appHtml).toContain('id="seasonal-destination-'+zone.id+'"');
+      expect(appHtml).toContain(zone.heading);
+      expect(appHtml).toContain(zone.alt);
+      const html = appHtml.split('data-seasonal-region="'+zone.id+'"')[1]?.split('</article>')[0] ?? '';
+      const chosen = seasonalRegionHomes(catalogue, zone, copy.slug);
+      expect(chosen.length).toBeGreaterThan(0);
+      expect(chosen.length).toBeLessThanOrEqual(2);
+      for (const home of chosen) {
+        expect(seen.has(home.slug)).toBe(false);
+        seen.add(home.slug);
+        expect(seasonalRegionMatches(home, zone.id)).toBe(true);
+        expect(home.isActive).not.toBe(false);
+        expect(home.isPortfolio).not.toBe(true);
+        expect(isChildUnit(home.guestyId)).toBe(false);
+        expect(appHtml).toContain('data-regional-home="'+home.slug+'"');
+        expect(appHtml).toContain('/en/homes/'+home.slug+'?checkin=2027-07-10&amp;checkout=2027-07-17&amp;guests=4');
+      }
+      const season = copy.slug === 'summer-villas' ? zone.summer : zone.easter;
+      for (const idea of season.ideas) expect(html).toContain(idea);
+      expect(appHtml).toContain('/en/homes?destination='+zone.id+'&amp;checkin=2027-07-10&amp;checkout=2027-07-17&amp;guests=4');
+      if (zone.guide) {
+        const d = destinations.find(d => '/destinations/'+d.slug === zone.guide);
+        expect(d?.status).toBe('active');
+        expect(d?.regionImage).toBe(zone.image);
+        expect(appHtml).toContain('/en'+zone.guide+'?checkin=2027-07-10&amp;checkout=2027-07-17&amp;guests=4');
+      } else {
+        expect(zone.id).toBe('silver-coast');
+        expect(chosen[0].images).toContain(zone.image);
+      }
+    }
+    expect(seen.size).toBe(13);
+    expect(appHtml).not.toContain('token=private');
+  });
+  it('does not duplicate Douro in the Porto section and changes regional picks by season', () => {
+    const porto = SEASONAL_REGIONS.find(z => z.id === 'porto')!;
+    const douro = SEASONAL_REGIONS.find(z => z.id === 'douro')!;
+    const minho = SEASONAL_REGIONS.find(z => z.id === 'minho')!;
+    expect(seasonalRegionHomes(catalogue, porto, 'summer-villas').every(p => p.destination === 'porto')).toBe(true);
+    expect(seasonalRegionHomes(catalogue, douro, 'summer-villas').every(p => p.destination === 'douro')).toBe(true);
+    expect(seasonalRegionHomes(catalogue, minho, 'summer-villas')[0]?.slug).not.toBe(seasonalRegionHomes(catalogue, minho, 'easter-escapes')[0]?.slug);
+    expect(seasonalRegionHomes([], porto, 'summer-villas')).toEqual([]);
   });
 });

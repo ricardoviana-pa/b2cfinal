@@ -20,6 +20,7 @@ import PropertyCard from '@/components/property/PropertyCard';
 import GuestFeedback from '@/components/property/GuestFeedback';
 import EditorialHero from '@/components/marketing/EditorialHero';
 import SeasonalExperiences from '@/components/marketing/SeasonalExperiences';
+import SeasonalDestinations, { SeasonalDestinationNav } from '@/components/marketing/SeasonalDestinations';
 import FaqItem from '@/components/ui/FaqItem';
 
 export default function SeasonalCollection({ slug }: { slug: SeasonalSlug }) {
@@ -96,6 +97,8 @@ export default function SeasonalCollection({ slug }: { slug: SeasonalSlug }) {
           </div>
         </section>
 
+        <SeasonalDestinationNav slug={slug} />
+
         <section className="container section-padding grid md:grid-cols-2 items-center gap-10 lg:gap-16">
           <div>
             <h2 className="headline-lg text-pa-dark mb-5">{copy.storyHeading}</h2>
@@ -167,6 +170,8 @@ export default function SeasonalCollection({ slug }: { slug: SeasonalSlug }) {
             <SeasonalExperiences slug={slug} trip={styleTrip.toString()} />
           </div>
         </section>
+
+        <SeasonalDestinations slug={slug} properties={properties} trip={styleTrip.toString()} isLoading={catalogue.isLoading} isError={catalogue.isError} />
 
         <GuestFeedback />
         <section className="container max-w-4xl section-padding">
