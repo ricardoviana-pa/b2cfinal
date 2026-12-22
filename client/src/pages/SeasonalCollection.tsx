@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearch } from 'wouter';
-import { editorialTripContext } from '@shared/editorialTripContext';
+import { editorialTripContext, withEditorialTrip } from '@shared/editorialTripContext';
 import { ArrowRight } from 'lucide-react';
 import { SEASONAL_COLLECTIONS, type SeasonalSlug } from '@shared/seasonalCollections';
 import { trpc } from '@/lib/trpc';
@@ -9,8 +9,8 @@ import { isChildUnit } from '@/config/propertyGroups';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { useFromPrices } from '@/hooks/useFromPrices';
 import { usePartnerPrices } from '@/hooks/usePartnerPrices';
-import { propertyCatalogId, pushEcommerce } from '@/lib/datalayer';
-import { IMAGES } from '@/lib/images';
+import { propertyCatalogId, pushDL, pushEcommerce } from '@/lib/datalayer';
+import { IMAGES, cdnResize, cdnSrcSet } from '@/lib/images';
 import { addSearchDays } from '@/lib/homeSearch';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -64,6 +64,11 @@ export default function SeasonalCollection({ slug }: { slug: SeasonalSlug }) {
     }});
   }, [homes, copy.title, listId]);
   const [videoRequested, setVideoRequested] = useState(false);
+  const styleTrip = new URLSearchParams();
+  if (checkin) styleTrip.set('checkin', checkin);
+  if (checkout) styleTrip.set('checkout', checkout);
+  if (guestsChosen) styleTrip.set('guests', String(guests));
+
   return (
     <div className="min-h-screen bg-pa-cream">
       <Header />
@@ -99,6 +104,30 @@ export default function SeasonalCollection({ slug }: { slug: SeasonalSlug }) {
           <img src={copy.storyImage} alt={copy.storyAlt} loading="lazy" className="w-full aspect-[4/3] rounded-xl object-cover" width={960} height={720} />
         </section>
 
+        <section id="seasonal-styles" className="container pb-16 md:pb-24 scroll-mt-24" aria-labelledby="seasonal-styles-heading">
+          <div className="mb-7 md:mb-10">
+            <h2 id="seasonal-styles-heading" className="headline-lg text-pa-dark mb-3">{copy.styleHeading}</h2>
+            <p className="body-md text-pa-earth">Choose how you would like to spend your time and explore the homes that fit.</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 md:gap-6">
+            {copy.styles.map(style => (
+              <Link key={style.id} href={withEditorialTrip(style.href, styleTrip.toString())}
+                className="group min-w-0 flex flex-col rounded-xl overflow-hidden border border-pa-sand bg-white hover:border-pa-gold focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-pa-gold"
+                onClick={() => pushDL({ event: 'select_content', content_type: 'seasonal_travel_style', item_id: style.id, seasonal_collection: slug })}>
+                <span className="block overflow-hidden aspect-[4/3] lg:aspect-[16/10]">
+                  <img src={cdnResize(style.image, 900)} srcSet={cdnSrcSet(style.image, [360, 540, 720, 1080]) || undefined}
+                    sizes="(max-width: 767px) 48vw, 46vw" alt={style.alt} width={1080} height={720} loading="lazy"
+                    className="w-full h-full object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.025]" />
+                </span>
+                <span className="flex flex-1 items-center justify-between gap-2 p-3 md:p-5">
+                  <span className="font-display font-normal text-xl md:text-2xl leading-tight text-pa-dark">{style.label}</span>
+                  <ArrowRight size={18} aria-hidden="true" className="shrink-0 text-pa-gold-aa" />
+                </span>
+              </Link>
+            ))}
+          </div>
+        </section>
+
         <section id="seasonal-homes" className="bg-white section-padding scroll-mt-24 border-y border-pa-sand">
           <div className="container">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-5 mb-9">
@@ -114,13 +143,6 @@ export default function SeasonalCollection({ slug }: { slug: SeasonalSlug }) {
                 hidePrice={!!(checkin && checkout && checkout > checkin)} fromPrice={p.supplierUid ? partner.prices[p.supplierUid] : prices?.[p.guestyId ?? '']} />)}
             </div>
             <div className="flex justify-center mt-9"><Link className="btn-primary" href="/homes">Explore all homes</Link></div>
-          </div>
-        </section>
-
-        <section className="container section-padding">
-          <h2 className="headline-lg text-pa-dark mb-7">Find your kind of escape</h2>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {copy.links.map(item => <Link key={item.href} href={item.href} className="border border-pa-sand rounded-lg px-5 py-5 flex items-center justify-between gap-3 bg-white hover:border-pa-gold body-md">{item.label}<ArrowRight size={18}/></Link>)}
           </div>
         </section>
 

@@ -28,10 +28,12 @@ export const SEASONAL_COLLECTIONS = {
     reserveHeading: 'Make this summer yours.',
     serviceHeading: 'A home of your own. A team at your service.',
     serviceIntro: 'From a private chef at sunset to a day on the water, our concierge can help shape the days you will remember.',
-    links: [
-      { label: 'Beach villas', href: '/collections/beach-villas' },
-      { label: 'Villas with private pool', href: '/collections/villas-with-private-pool' },
-      { label: 'Large group villas', href: '/collections/large-group-villas' },
+    styleHeading: 'Find your kind of summer',
+    styles: [
+      { id: 'poolside', label: 'Poolside living', href: '/homes?type=houses&pool=1', photoProperty: 'villa-aura-sauna-gym-5min-beach-city-738c68', image: 'https://assets.guesty.com/image/upload/v1786517293/production/6957de4388cba42d9e7a905e/y7blwm4tpqtar62h6x43.jpg', alt: 'The sunlit pool and garden at Villa Aura' },
+      { id: 'ocean', label: 'By the ocean', href: '/homes?type=houses&seaView=1', photoProperty: 'burgau-5-bedroom-clifftop-villa-sea-view', image: '/homes/photos/PT0253/02.webp', alt: 'Atlantic views from the pool terrace at Burgau Clifftop Villa' },
+      { id: 'together', label: 'Better together', href: '/homes?collection=large-group-villas', photoProperty: 'beach-farm-pool-and-jacuzzi-with-sea-view-83ef5f', image: 'https://assets.guesty.com/image/upload/v1775836137/production/6957de4388cba42d9e7a905e/ij7pxr9yxisu1nj9kzfz.jpg', alt: 'A table overlooking the pool at Carreço Beach Farm' },
+      { id: 'countryside', label: 'Away from it all', href: '/homes?type=houses&destination=alentejo', photoProperty: 'alentejo-rural-farmhouse-with-pool-and-total-privacy-9a3c37', image: 'https://assets.guesty.com/image/upload/v1774956497/production/6957de4388cba42d9e7a905e/vixfweth8ksrygzxxjeb.jpg', alt: 'Shaded veranda and green garden at Monte do Sossego in Alentejo' },
     ],
     questions: [
       { q: 'When should I book a summer villa in Portugal?', a: 'Choose your dates as early as you can, particularly if you are travelling with a larger group in July or August. Availability and prices depend on the individual home and the dates you select.' },
@@ -66,10 +68,12 @@ export const SEASONAL_COLLECTIONS = {
     reserveHeading: 'Make time for what matters.',
     serviceHeading: 'Let us take care of the little things.',
     serviceIntro: 'A family lunch prepared by a private chef, a local adventure or something special for the whole family. Tell us how you would like to spend your time.',
-    links: [
-      { label: 'Villas with jacuzzi', href: '/collections/villas-with-jacuzzi' },
-      { label: 'Villas for large families', href: '/collections/large-group-villas' },
-      { label: 'Explore the Douro', href: '/destinations/douro' },
+    styleHeading: 'Find your kind of Easter escape',
+    styles: [
+      { id: 'family', label: 'Family retreats', href: '/homes?type=houses&guests=6', photoProperty: 'carcavelos-house-by-portugal-active-badaef', image: 'https://assets.guesty.com/image/upload/v1781277468/production/6957de4388cba42d9e7a905e/oh16stufdlyy2l9ehuxm.jpg', alt: 'Carcavelos Manor House and its gardens' },
+      { id: 'heated-pool', label: 'Heated pool escapes', href: '/homes?type=houses&heatedPool=1', photoProperty: 'alvarinho-villa-5-suites-heated-pool-4854c5', image: 'https://assets.guesty.com/image/upload/v1778167810/production/6957de4388cba42d9e7a905e/f5trvzardbpotkvlu9xh.jpg', alt: 'The outdoor pool and terrace at Alvarinho Villa' },
+      { id: 'slow-living', label: 'Slow living', href: '/homes?type=houses&destination=douro', photoProperty: 'douro-6-bedroom-quinta-vineyard-heated-pool', image: '/homes/photos/PT0186/03.webp', alt: 'Living room with fireplace at Douro Hilltop Vineyard Quinta' },
+      { id: 'intimate', label: 'Intimate getaways', href: '/homes?bedrooms=1-2', photoProperty: 'invictus-escape-jacuzzi-charm-in-the-city-24abad', image: 'https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/69653388753fb0001424abad/244992ae-1172-43-gG2mj', alt: 'Breakfast on the private patio at Invictus Escape in Porto' },
     ],
     questions: [
       { q: 'When is Easter in 2027?', a: 'Easter Sunday falls on 28 March 2027. Plan a long weekend or a longer spring escape around the dates that suit your family; minimum stays vary by property.' },
