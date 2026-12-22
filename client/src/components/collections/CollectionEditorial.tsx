@@ -9,6 +9,18 @@ import './CollectionEditorial.css';
 
 type Photo = { slug: string; src: string };
 const editorialPhotos: Record<string, { hero: Photo; planning: Photo }> = {
+  'large-group-villas': {
+    hero: { slug: 'luxury-and-nature-retreat-w-pool-jacuzzi-bbq-5cfd96', src: 'https://assets.guesty.com/image/upload/v1794823696/production/6957de4388cba42d9e7a905e/ddvurlqh6xxxsdlqguv5.jpg' },
+    planning: { slug: 'carcavelos-house-by-portugal-active-badaef', src: 'https://assets.guesty.com/image/upload/v1781277542/production/6957de4388cba42d9e7a905e/kvmleh28p0dxjt6lcj5a.jpg' },
+  },
+  'pet-friendly-villas': {
+    hero: { slug: 'alentejo-rural-farmhouse-with-pool-and-total-privacy-9a3c37', src: 'https://assets.guesty.com/image/upload/v1774956497/production/6957de4388cba42d9e7a905e/vixfweth8ksrygzxxjeb.jpg' },
+    planning: { slug: 'montaria-lodge-by-portugal-active-742da8', src: 'https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/6965334abf04fe0013742da8/5a0ceebe-50aa-4a-sNYbm' },
+  },
+  'sea-view-villas': {
+    hero: { slug: 'burgau-5-bedroom-clifftop-villa-sea-view', src: '/homes/photos/burgau-5-bedroom-clifftop-villa-sea-view/02.webp' },
+    planning: { slug: 'moledo-front-beach-w-sunset-views-and-pool-eaa850', src: 'https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/6970af61638a8a0015eaa850/046eb65d-ffba-43-OtBBM' },
+  },
   'villas-with-private-tennis-court': {
     hero: { slug: 'abreu-retreat-palace-luxury-elegance-leisure-e914e2', src: 'https://assets.guesty.com/image/upload/v1786010157/production/6957de4388cba42d9e7a905e/xtabl4eyucasb3wmiuxm.jpg' },
     planning: { slug: 'comporta-5-bedroom-villa-tennis-court', src: '/homes/photos/comporta-5-bedroom-villa-tennis-court/02.webp' },
@@ -63,7 +75,7 @@ export function CollectionEditorialHero({ slug, homes, title, lead, kicker, brow
           <p className="minho-hero-intro">{lead}</p>
           <div className="collection-hero-actions">
             <a className="collection-hero-primary" href="#collection-homes">{homesLabel}<ArrowRight size={17} aria-hidden="true" /></a>
-            <Link href={contactHref} className="minho-hero-link">{contactLabel}<ArrowRight size={17} aria-hidden="true" /></Link>
+            <Link href={contactHref} className="minho-hero-link" style={{ textTransform: 'none' }}>{contactLabel}<ArrowRight size={17} aria-hidden="true" /></Link>
           </div>
           {photo && <Link className="collection-hero-credit" href={withEditorialTrip('/homes/' + photo.home.slug, search)}>{getDisplayName(photo.home)} ↗</Link>}
         </div>

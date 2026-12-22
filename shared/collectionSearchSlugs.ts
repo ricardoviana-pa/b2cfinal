@@ -5,3 +5,16 @@ export const COLLECTION_SEARCH_SLUGS = [
   'six-bedroom-villas',
   'eight-bedroom-estates',
 ] as const;
+
+/** Existing collections receiving the same editorial design, without moving their URLs. */
+export const COLLECTION_REFRESH_SLUGS = [
+  'large-group-villas',
+  'pet-friendly-villas',
+  'sea-view-villas',
+] as const;
+
+/** Includes both newly created and refreshed existing canonical collections. */
+export const COLLECTION_EDITORIAL_SLUGS = [
+  ...COLLECTION_SEARCH_SLUGS,
+  ...COLLECTION_REFRESH_SLUGS,
+] as const;

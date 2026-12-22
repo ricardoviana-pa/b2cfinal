@@ -12,6 +12,12 @@ export function matchesCollection(p: Record<string, any>, def: CollectionFilter)
   if (def.slug === 'pet-friendly-villas') return p.petsAllowed === true;
   if (def.slug === 'villas-with-private-pool') return hasSwimmingPool(amenities);
   if (def.filter.type === 'minGuests') return (p.maxGuests ?? 0) >= (def.filter.min ?? 0);
+  if (def.filter.type === 'seaView') {
+    // A beach can be beside a river. Explicit sea/ocean views or a reviewed
+    // coastal listing are required; do not infer sea view from Beach Front.
+    return amenities.some(a => /^(?:sea|ocean) view$/i.test(a.trim()))
+      || !!def.filter.verifiedSlugs?.includes(p.slug);
+  }
   if (def.filter.type === 'exactBedrooms') return p.bedrooms === def.filter.min;
   if (def.filter.type === 'minBedrooms') return (p.bedrooms ?? 0) >= (def.filter.min ?? 0);
   // A generic gym/tennis amenity can be shared. Only reviewed whole-home

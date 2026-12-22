@@ -55,53 +55,219 @@
   {
     "slug": "sea-view-villas",
     "filter": {
-      "type": "amenity",
-      "pattern": "sea view|ocean view|beach view|beach front"
+      "type": "seaView",
+      "pattern": "sea view|ocean view",
+      "verifiedSlugs": [
+        "dunes-beach-house-with-ocean-views-cb71c9",
+        "coastal-horizon-by-portugal-active-fd1b52"
+      ]
     },
     "en": {
-      "title": "Sea-View Holiday Homes in Portugal",
-      "intro": "Wake up to the Atlantic and return from a day out to a view worth slowing down for. Compare homes with sea or ocean views, from coastal apartments to villas. Check each listing for the outlook and route to the beach.",
-      "metaDescription": "Find sea-view holiday homes in Portugal. Compare villas and apartments, explore the coast and check availability for your dates."
+      "title": "Sea-view villas and holiday homes in Portugal",
+      "intro": "Wake up to the Atlantic in a villa or coastal holiday home with a sea or ocean view. From Minho’s beaches to the Lisbon coast, Comporta and the Algarve, compare terraces, outdoor spaces, views and the route to the beach to find your ideal coastal stay.",
+      "metaDescription": "Explore sea-view villas and coastal holiday homes in Portugal, from Minho to Lisbon, Comporta and the Algarve. Compare views and beach access.",
+      "faq": [
+        {
+          "q": "Where can I rent a sea-view villa in Portugal?",
+          "a": "Explore coastal homes in Minho, the Lisbon region, Comporta and the Algarve in this collection. Compare the listing photographs, location and which rooms or terraces have an ocean view; the outlook differs by home."
+        },
+        {
+          "q": "Does a sea view mean the villa is beachfront with direct beach access?",
+          "a": "No. A sea view, beachfront location and direct beach access are different features. A cliff-top or hillside home can have a panoramic view without a walkable route to the sand. Check the map and access details for the specific property."
+        },
+        {
+          "q": "Can I book a sea-view villa with a private pool?",
+          "a": "Some homes in this collection also have a pool. Verify on the listing whether it is private or shared, whether heating is offered and any seasonal operating dates or charges before booking.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Explore villas with pools"
+          }
+        }
+      ]
     },
     "pt": {
-      "title": "Casas de Férias com Vista Mar em Portugal",
-      "intro": "Acordar com o Atlântico e regressar de um passeio a uma vista que convida a ficar. Compare apartamentos e villas com vista mar e escolha a sua base na costa. Confirme em cada anúncio a vista e o acesso à praia.",
-      "metaDescription": "Encontre casas de férias com vista mar em Portugal. Compare villas e apartamentos na costa e consulte a disponibilidade para as suas datas."
+      "title": "Villas e casas de férias com vista mar em Portugal",
+      "intro": "Acorde com o Atlântico numa villa ou casa de férias com vista mar. Das praias do Minho à costa de Lisboa, Comporta e Algarve, compare terraços, espaços exteriores, vistas e o percurso até à praia para escolher a sua estadia junto ao mar.",
+      "metaDescription": "Descubra villas e casas com vista mar em Portugal, do Minho a Lisboa, Comporta e Algarve. Compare a vista e o acesso à praia.",
+      "faq": [
+        {
+          "q": "Onde alugar uma villa com vista mar em Portugal?",
+          "a": "Explore nesta coleção casas na costa do Minho, região de Lisboa, Comporta e Algarve. Compare fotografias, localização e os quartos ou terraços com vista para o mar; a vista varia de casa para casa."
+        },
+        {
+          "q": "Ter vista mar significa estar em frente à praia e ter acesso direto?",
+          "a": "Não. Vista mar, localização em frente à praia e acesso direto são características diferentes. Uma casa numa falésia ou encosta pode ter uma vista panorâmica sem acesso pedonal ao areal. Confirme o mapa e os acessos específicos da propriedade."
+        },
+        {
+          "q": "Posso reservar uma villa com vista mar e piscina privada?",
+          "a": "Algumas casas desta coleção também têm piscina. Confirme no anúncio se é privada ou partilhada, se dispõe de aquecimento e quais as datas de funcionamento ou custos adicionais antes de reservar.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Explorar villas com piscina"
+          }
+        }
+      ]
     },
     "es": {
-      "title": "Junto al mar · Portugal",
-      "intro": "Compare ubicación, espacio y comodidades. Encuentre la casa ideal para su próxima estancia. Chef, traslados y limpieza adicional son opcionales. Precios y disponibilidad dependen de la casa y las fechas.",
-      "metaDescription": "Junto al mar · Portugal. Compare ubicación, espacio y comodidades. Encuentre la casa ideal para su próxima estancia."
+      "title": "Villas y casas de vacaciones con vistas al mar en Portugal",
+      "intro": "Despierta frente al Atlántico en una villa o casa de vacaciones con vistas al mar. Desde las playas del Miño hasta la costa de Lisboa, Comporta y el Algarve, compara terrazas, espacios exteriores, vistas y el recorrido hasta la playa para elegir tu estancia.",
+      "metaDescription": "Descubre villas y casas con vistas al mar en Portugal, de Miño a Lisboa, Comporta y Algarve. Compara las vistas y el acceso a la playa.",
+      "faq": [
+        {
+          "q": "¿Dónde alquilar una villa con vistas al mar en Portugal?",
+          "a": "Explora en esta colección alojamientos en la costa del Miño, la región de Lisboa, Comporta y el Algarve. Compara fotografías, ubicación y qué dormitorios o terrazas tienen vistas al mar; las vistas varían según la casa."
+        },
+        {
+          "q": "¿Las vistas al mar implican estar en primera línea y tener acceso directo a la playa?",
+          "a": "No. Las vistas al mar, la ubicación en primera línea y el acceso directo a la playa son características distintas. Una casa en un acantilado o ladera puede tener vistas panorámicas sin un camino peatonal a la arena. Consulta el mapa y los accesos de la propiedad."
+        },
+        {
+          "q": "¿Puedo reservar una villa con vistas al mar y piscina privada?",
+          "a": "Algunas casas de esta colección también tienen piscina. Confirma en el anuncio si es privada o compartida, si se puede climatizar y si hay temporadas de funcionamiento o costes adicionales antes de reservar.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Explora villas con piscina"
+          }
+        }
+      ]
     },
     "fr": {
-      "title": "Au bord de la mer · Portugal",
-      "intro": "Comparez les lieux, les espaces et les équipements. Trouvez la maison qui vous convient. Chef, transferts et ménage supplémentaire sont en option. Prix et disponibilité varient selon la maison et les dates.",
-      "metaDescription": "Au bord de la mer · Portugal. Comparez les lieux, les espaces et les équipements. Trouvez la maison qui vous convient."
+      "title": "Villas et maisons de vacances avec vue mer au Portugal",
+      "intro": "Réveillez-vous face à l’Atlantique dans une villa ou maison de vacances avec vue sur la mer. Des plages du Minho à la côte de Lisbonne, Comporta et l’Algarve, comparez les terrasses, espaces extérieurs, vues et accès au sable pour choisir votre séjour.",
+      "metaDescription": "Découvrez des villas et maisons avec vue mer au Portugal, du Minho à Lisbonne, Comporta et l’Algarve. Comparez les vues et l’accès à la plage.",
+      "faq": [
+        {
+          "q": "Où louer une villa avec vue mer au Portugal ?",
+          "a": "Explorez dans cette collection des maisons sur la côte du Minho, dans la région de Lisbonne, à Comporta et en Algarve. Comparez les photos, l’emplacement et les chambres ou terrasses avec vue sur la mer ; la vue varie selon la maison."
+        },
+        {
+          "q": "Une vue mer signifie-t-elle un accès direct à la plage ?",
+          "a": "Non. La vue mer, une situation en front de mer et l’accès direct à la plage sont des caractéristiques différentes. Une maison sur une falaise ou une colline peut offrir un panorama sans chemin piéton jusqu’au sable. Consultez la carte et les accès de la propriété."
+        },
+        {
+          "q": "Puis-je réserver une villa avec vue mer et piscine privée ?",
+          "a": "Certaines maisons de la collection disposent également d’une piscine. Vérifiez dans l’annonce si elle est privée ou partagée, si elle peut être chauffée et les périodes d’ouverture ou frais éventuels avant de réserver.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Découvrir les villas avec piscine"
+          }
+        }
+      ]
     },
     "de": {
-      "title": "Am Meer · Portugal",
-      "intro": "Vergleichen Sie Lage, Platz und Ausstattung. Finden Sie das passende Haus für Ihren nächsten Aufenthalt. Koch, Transfers und zusätzliche Reinigung sind optional. Preise und Verfügbarkeit hängen vom Haus und den Daten ab.",
-      "metaDescription": "Am Meer · Portugal. Vergleichen Sie Lage, Platz und Ausstattung. Finden Sie das passende Haus für Ihren nächsten Aufenthalt."
+      "title": "Villen und Ferienhäuser mit Meerblick in Portugal",
+      "intro": "Wachen Sie in einer Villa oder einem Ferienhaus mit Blick auf den Atlantik auf. Von den Stränden des Minho über die Küste von Lissabon und Comporta bis zur Algarve: Vergleichen Sie Terrassen, Außenbereiche, Aussicht und den Weg zum Strand.",
+      "metaDescription": "Entdecken Sie Villen und Ferienhäuser mit Meerblick in Portugal: Minho, Lissabon, Comporta und Algarve. Vergleichen Sie Aussicht und Strandzugang.",
+      "faq": [
+        {
+          "q": "Wo kann man in Portugal eine Villa mit Meerblick mieten?",
+          "a": "Entdecken Sie in dieser Auswahl Häuser an der Küste des Minho, in der Region Lissabon, in Comporta und an der Algarve. Vergleichen Sie Fotos, Lage und welche Zimmer oder Terrassen Meerblick bieten; die Aussicht unterscheidet sich je nach Haus."
+        },
+        {
+          "q": "Bedeutet Meerblick direkten Zugang zum Strand?",
+          "a": "Nein. Meerblick, eine Lage direkt am Meer und direkter Strandzugang sind unterschiedliche Merkmale. Ein Haus auf einer Klippe oder am Hang kann einen Panoramablick ohne Fußweg zum Strand bieten. Prüfen Sie Karte und Zugang der konkreten Unterkunft."
+        },
+        {
+          "q": "Kann ich eine Villa mit Meerblick und privatem Pool buchen?",
+          "a": "Einige Häuser dieser Auswahl haben auch einen Pool. Prüfen Sie vor der Buchung im Angebot, ob er privat oder gemeinschaftlich genutzt wird, ob er beheizbar ist und welche Betriebszeiten oder zusätzlichen Kosten gelten.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Villen mit Pool entdecken"
+          }
+        }
+      ]
     },
     "it": {
-      "title": "Vicino al mare · Portugal",
-      "intro": "Confronti posizione, spazi e dotazioni. Trovi la casa giusta per il prossimo soggiorno. Chef, trasferimenti e pulizie aggiuntive sono facoltativi. Prezzi e disponibilità dipendono dalla casa e dalle date.",
-      "metaDescription": "Vicino al mare · Portugal. Confronti posizione, spazi e dotazioni. Trovi la casa giusta per il prossimo soggiorno."
+      "title": "Ville e case vacanza con vista mare in Portogallo",
+      "intro": "Risvegliati davanti all’Atlantico in una villa o casa vacanza con vista mare. Dalle spiagge del Minho alla costa di Lisbona, Comporta e Algarve, confronta terrazze, spazi esterni, panorami e il percorso verso la spiaggia per scegliere il tuo soggiorno.",
+      "metaDescription": "Scopri ville e case con vista mare in Portogallo, dal Minho a Lisbona, Comporta e Algarve. Confronta panorami e accesso alla spiaggia.",
+      "faq": [
+        {
+          "q": "Dove affittare una villa con vista mare in Portogallo?",
+          "a": "Scopri in questa collezione alloggi sulla costa del Minho, nella regione di Lisbona, a Comporta e in Algarve. Confronta fotografie, posizione e camere o terrazze con vista mare; il panorama varia da casa a casa."
+        },
+        {
+          "q": "La vista mare implica una posizione fronte mare e accesso diretto alla spiaggia?",
+          "a": "No. Vista mare, posizione fronte mare e accesso diretto alla spiaggia sono caratteristiche diverse. Una casa su una scogliera o collina può offrire un panorama senza un percorso pedonale fino alla sabbia. Consulta mappa e accessi della proprietà."
+        },
+        {
+          "q": "Posso prenotare una villa con vista mare e piscina privata?",
+          "a": "Alcune case della collezione hanno anche una piscina. Prima di prenotare, verifica nell’annuncio se è privata o condivisa, se può essere riscaldata e quali sono periodi di apertura ed eventuali costi.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Scopri le ville con piscina"
+          }
+        }
+      ]
     },
     "nl": {
-      "title": "Aan zee · Portugal",
-      "intro": "Vergelijk locatie, ruimte en voorzieningen. Vind het juiste huis voor uw volgende verblijf. Kok, transfers en extra schoonmaak zijn optioneel. Prijzen en beschikbaarheid hangen af van het huis en de datums.",
-      "metaDescription": "Aan zee · Portugal. Vergelijk locatie, ruimte en voorzieningen. Vind het juiste huis voor uw volgende verblijf."
+      "title": "Villa’s en vakantiehuizen met zeezicht in Portugal",
+      "intro": "Word wakker met uitzicht op de Atlantische Oceaan in een villa of vakantiehuis aan de kust. Van de stranden van Minho tot de kust van Lissabon, Comporta en de Algarve: vergelijk terrassen, buitenruimtes, uitzicht en de route naar het strand.",
+      "metaDescription": "Ontdek villa’s en vakantiehuizen met zeezicht in Portugal, van Minho tot Lissabon, Comporta en de Algarve. Vergelijk uitzicht en strandtoegang.",
+      "faq": [
+        {
+          "q": "Waar huur ik een villa met zeezicht in Portugal?",
+          "a": "Ontdek in deze selectie huizen aan de kust van Minho, in de regio Lissabon, Comporta en de Algarve. Vergelijk foto’s, ligging en welke kamers of terrassen zeezicht hebben; het uitzicht verschilt per huis."
+        },
+        {
+          "q": "Betekent zeezicht dat de villa aan het strand ligt en directe toegang heeft?",
+          "a": "Nee. Zeezicht, ligging direct aan zee en directe toegang tot het strand zijn verschillende kenmerken. Een huis op een klif of heuvel kan panoramisch uitzicht hebben zonder wandelroute naar het strand. Controleer de kaart en de toegang van de specifieke accommodatie."
+        },
+        {
+          "q": "Kan ik een villa met zeezicht en privézwembad boeken?",
+          "a": "Sommige huizen in deze collectie hebben ook een zwembad. Controleer vóór het boeken in de advertentie of het privé of gedeeld is, of verwarming mogelijk is en of er seizoensgebonden openingstijden of extra kosten gelden.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Ontdek villa’s met zwembad"
+          }
+        }
+      ]
     },
     "fi": {
-      "title": "Meren äärellä · Portugal",
-      "intro": "Vertaa sijaintia, tiloja ja varustelua. Löydä sopiva talo seuraavalle lomallesi. Kokki, kuljetukset ja lisäsiivous ovat valinnaisia. Hinnat ja saatavuus riippuvat talosta ja päivistä.",
-      "metaDescription": "Meren äärellä · Portugal. Vertaa sijaintia, tiloja ja varustelua. Löydä sopiva talo seuraavalle lomallesi."
+      "title": "Huvilat ja loma-asunnot merinäköalalla Portugalissa",
+      "intro": "Herää Atlantin äärellä huvilassa tai loma-asunnossa, josta avautuu merinäköala. Minhon rannoilta Lissabonin rannikolle, Comportaan ja Algarveen: vertaile terasseja, ulkotiloja, näkymiä ja kulkureittiä rannalle.",
+      "metaDescription": "Tutustu Portugalin merinäköalallisiin huviloihin ja loma-asuntoihin Minhossa, Lissabonissa, Comportassa ja Algarvessa. Vertaa näkymiä ja rantayhteyksiä.",
+      "faq": [
+        {
+          "q": "Mistä voi vuokrata merinäköalallisen huvilan Portugalissa?",
+          "a": "Tutustu valikoiman kohteisiin Minhon rannikolla, Lissabonin seudulla, Comportassa ja Algarvessa. Vertaile kuvia, sijainteja ja sitä, mistä huoneista tai terasseilta näkee merelle; näkymä vaihtelee kohteittain."
+        },
+        {
+          "q": "Tarkoittaako merinäköala sijaintia rannalla ja suoraa pääsyä rannalle?",
+          "a": "Ei. Merinäköala, sijainti aivan meren äärellä ja suora rantayhteys ovat eri ominaisuuksia. Kalliolla tai rinteessä olevasta talosta voi olla panoraamanäkymä ilman kävelyreittiä hiekalle. Tarkista kohteen kartta ja kulkuyhteydet."
+        },
+        {
+          "q": "Voinko varata merinäköalallisen huvilan, jossa on yksityinen uima-allas?",
+          "a": "Osassa valikoiman majoituksista on myös uima-allas. Varmista ilmoituksesta ennen varaamista, onko allas yksityinen vai yhteinen, onko lämmitys mahdollinen ja liittyykö siihen käyttökausia tai lisämaksuja.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Tutustu uima-altaallisiin huviloihin"
+          }
+        }
+      ]
     },
     "sv": {
-      "title": "Vid havet · Portugal",
-      "intro": "Jämför läge, utrymme och bekvämligheter. Hitta rätt hus för din nästa vistelse. Kock, transfer och extra städning är valfria. Priser och tillgänglighet beror på hus och datum.",
-      "metaDescription": "Vid havet · Portugal. Jämför läge, utrymme och bekvämligheter. Hitta rätt hus för din nästa vistelse."
+      "title": "Villor och semesterhus med havsutsikt i Portugal",
+      "intro": "Vakna med utsikt över Atlanten i en villa eller ett semesterhus vid kusten. Från Minhos stränder till Lissabons kust, Comporta och Algarve: jämför terrasser, utomhusytor, utsikt och vägen till stranden inför din vistelse.",
+      "metaDescription": "Upptäck villor och semesterhus med havsutsikt i Portugal, från Minho till Lissabon, Comporta och Algarve. Jämför utsikt och strandtillgång.",
+      "faq": [
+        {
+          "q": "Var kan man hyra en villa med havsutsikt i Portugal?",
+          "a": "Utforska samlingens hus vid Minhos kust, i Lissabonregionen, Comporta och Algarve. Jämför foton, läge och vilka rum eller terrasser som har havsutsikt; utsikten varierar mellan husen."
+        },
+        {
+          "q": "Betyder havsutsikt att villan ligger vid stranden och har direkt strandtillgång?",
+          "a": "Nej. Havsutsikt, läge direkt vid havet och direkt strandtillgång är olika egenskaper. Ett hus på en klippa eller sluttning kan ha panoramautsikt utan gångväg till sanden. Kontrollera kartan och tillgången vid det specifika boendet."
+        },
+        {
+          "q": "Kan jag boka en villa med havsutsikt och privat pool?",
+          "a": "Vissa hus i samlingen har även pool. Kontrollera i annonsen före bokning om poolen är privat eller delad, om den kan värmas och om säsongsöppettider eller extra avgifter gäller.",
+          "link": {
+            "href": "/collections/villas-with-private-pool",
+            "label": "Upptäck villor med pool"
+          }
+        }
+      ]
     }
   },
   {
@@ -111,49 +277,211 @@
       "min": 12
     },
     "en": {
-      "title": "Large Holiday Homes in Portugal for 12+ Guests",
-      "intro": "Bring the people you love together for shared meals, long conversations and days at your own pace. These homes accommodate at least twelve guests. Compare bedroom layouts and shared spaces to find the right fit for your group.",
-      "metaDescription": "Holiday homes in Portugal for 12 or more guests. Compare bedrooms and spaces, check dates and ask our team to help plan your group stay."
+      "title": "Luxury villas in Portugal for large groups (12+ guests)",
+      "intro": "Bring generations together in a luxury villa or private estate with room for at least 12 overnight guests. From the vineyards of the Douro to the Atlantic coast and Minho countryside, compare whole-property layouts, bedrooms, bathrooms and dining spaces for family reunions and multi-generational holidays.",
+      "metaDescription": "Explore luxury villas and private estates in Portugal for 12+ guests. Compare bedrooms, shared spaces and concierge options for your group stay.",
+      "faq": [
+        {
+          "q": "Where can I rent a luxury villa in Portugal for 12 or more guests?",
+          "a": "This collection brings together villas, manor houses and estates with an advertised capacity of at least 12 overnight guests. Enter your group size and dates, then compare beds, bathrooms and communal spaces; capacity does not guarantee a separate bed or bedroom for every guest."
+        },
+        {
+          "q": "Can we book an entire estate for a family reunion?",
+          "a": "Some properties offer a complete estate as well as individual units. Compare the chosen booking option's capacity and included houses, not the sum of overlapping listings. Overnight stays do not automatically permit events or extra visitors; confirm house rules and any necessary approval."
+        },
+        {
+          "q": "Can we arrange a private chef or transfers for our group?",
+          "a": "Our team can help coordinate a private chef and transfers for selected stays, subject to availability and a separate quote. Share your dates, guest count and preferences before booking.",
+          "link": {
+            "href": "/services/private-chef",
+            "label": "Explore private chef services"
+          }
+        }
+      ]
     },
     "pt": {
-      "title": "Casas de Férias para Grupos em Portugal, 12+ Hóspedes",
-      "intro": "Junte as pessoas de quem gosta para refeições demoradas, conversas e dias ao vosso ritmo. Estas casas têm capacidade para pelo menos doze hóspedes. Compare a distribuição dos quartos e os espaços de convívio para encontrar a opção certa.",
-      "metaDescription": "Casas de férias em Portugal para 12 ou mais hóspedes. Compare quartos e espaços, consulte as datas e planeie a estadia do grupo com a nossa equipa."
+      "title": "Villas de luxo em Portugal para grupos de 12+ pessoas",
+      "intro": "Reúna várias gerações numa villa de luxo ou quinta privada com capacidade para pelo menos 12 hóspedes. Das vinhas do Douro à costa atlântica e ao Minho, compare a disposição da propriedade, quartos, casas de banho e espaços de convívio para férias em família.",
+      "metaDescription": "Descubra villas e quintas de luxo em Portugal para 12 ou mais hóspedes. Compare quartos, áreas comuns e serviços de concierge para o seu grupo.",
+      "faq": [
+        {
+          "q": "Onde alugar uma villa de luxo em Portugal para 12 ou mais pessoas?",
+          "a": "Esta coleção reúne villas, solares e quintas com capacidade anunciada para pelo menos 12 hóspedes. Indique as datas e o número de pessoas e compare camas, casas de banho e áreas comuns; a capacidade não garante uma cama ou quarto individual para cada hóspede."
+        },
+        {
+          "q": "Podemos reservar uma quinta inteira para uma reunião familiar?",
+          "a": "Algumas propriedades disponibilizam a quinta completa e unidades independentes. Compare a capacidade e as casas incluídas na opção escolhida, sem somar anúncios que se sobrepõem. A estadia não autoriza automaticamente eventos ou visitantes adicionais; confirme as regras e a aprovação necessária."
+        },
+        {
+          "q": "Podemos contratar um chef privado ou transfers para o grupo?",
+          "a": "A nossa equipa ajuda a organizar chef privado e transfers em estadias selecionadas, sujeitos a disponibilidade e orçamento à parte. Partilhe as datas, o número de hóspedes e as preferências antes de reservar.",
+          "link": {
+            "href": "/services/private-chef",
+            "label": "Conhecer o serviço de chef privado"
+          }
+        }
+      ]
     },
     "es": {
-      "title": "Juntos, 12+ huéspedes · Portugal",
-      "intro": "Compare ubicación, espacio y comodidades. Encuentre la casa ideal para su próxima estancia. Chef, traslados y limpieza adicional son opcionales. Precios y disponibilidad dependen de la casa y las fechas.",
-      "metaDescription": "Juntos, 12+ huéspedes · Portugal. Compare ubicación, espacio y comodidades. Encuentre la casa ideal para su próxima estancia."
+      "title": "Villas de lujo en Portugal para grupos de 12+ personas",
+      "intro": "Reúne a varias generaciones en una villa de lujo o finca privada con capacidad para al menos 12 huéspedes. Desde los viñedos del Duero hasta la costa atlántica y el Miño, compara la distribución, dormitorios, baños y zonas de encuentro para vacaciones y reuniones familiares.",
+      "metaDescription": "Descubre villas y fincas de lujo en Portugal para 12 o más huéspedes. Compara dormitorios, espacios comunes y servicios de concierge para tu grupo.",
+      "faq": [
+        {
+          "q": "¿Dónde alquilar una villa de lujo en Portugal para 12 o más personas?",
+          "a": "La colección reúne villas, casas señoriales y fincas con capacidad anunciada para al menos 12 huéspedes. Indica fechas y número de personas y compara camas, baños y espacios comunes; la capacidad no garantiza una cama o dormitorio individual para cada huésped."
+        },
+        {
+          "q": "¿Podemos reservar una finca completa para una reunión familiar?",
+          "a": "Algunas propiedades ofrecen la finca completa y unidades independientes. Compara la capacidad y las casas incluidas en la opción elegida, sin sumar anuncios que se solapan. Una estancia no autoriza automáticamente eventos ni visitantes adicionales; confirma las normas y la aprobación necesaria."
+        },
+        {
+          "q": "¿Podemos contratar un chef privado o traslados para el grupo?",
+          "a": "Nuestro equipo puede ayudar a coordinar un chef privado y traslados en determinadas estancias, sujetos a disponibilidad y presupuesto aparte. Comparte las fechas, el número de huéspedes y tus preferencias antes de reservar.",
+          "link": {
+            "href": "/services/private-chef",
+            "label": "Descubre el servicio de chef privado"
+          }
+        }
+      ]
     },
     "fr": {
-      "title": "Ensemble, 12+ voyageurs · Portugal",
-      "intro": "Comparez les lieux, les espaces et les équipements. Trouvez la maison qui vous convient. Chef, transferts et ménage supplémentaire sont en option. Prix et disponibilité varient selon la maison et les dates.",
-      "metaDescription": "Ensemble, 12+ voyageurs · Portugal. Comparez les lieux, les espaces et les équipements. Trouvez la maison qui vous convient."
+      "title": "Villas de luxe au Portugal pour groupes de 12 personnes et plus",
+      "intro": "Réunissez plusieurs générations dans une villa de luxe ou un domaine privé pouvant accueillir au moins 12 personnes. Des vignobles du Douro à la côte atlantique et au Minho, comparez les chambres, salles de bains et espaces de vie pour vos vacances en famille.",
+      "metaDescription": "Découvrez des villas et domaines de luxe au Portugal pour 12 personnes ou plus. Comparez chambres, espaces communs et services de conciergerie.",
+      "faq": [
+        {
+          "q": "Où louer une villa de luxe au Portugal pour 12 personnes ou plus ?",
+          "a": "Cette collection rassemble villas, demeures et domaines dont la capacité annoncée est d’au moins 12 personnes. Indiquez vos dates et le nombre de voyageurs, puis comparez lits, salles de bains et espaces communs ; la capacité ne garantit pas un lit ou une chambre individuelle par personne."
+        },
+        {
+          "q": "Peut-on réserver un domaine entier pour des retrouvailles en famille ?",
+          "a": "Certaines propriétés proposent le domaine complet et des logements indépendants. Vérifiez la capacité et les maisons comprises dans l’option choisie, sans additionner les annonces qui se recoupent. Le séjour n’autorise pas automatiquement les événements ni les visiteurs supplémentaires ; confirmez les règles et l’autorisation requise."
+        },
+        {
+          "q": "Peut-on organiser un chef privé ou des transferts pour le groupe ?",
+          "a": "Notre équipe peut vous aider à organiser un chef privé et des transferts pour certains séjours, selon les disponibilités et sur devis séparé. Indiquez les dates, le nombre de personnes et vos préférences avant de réserver.",
+          "link": {
+            "href": "/services/private-chef",
+            "label": "Découvrir le service de chef privé"
+          }
+        }
+      ]
     },
     "de": {
-      "title": "Zusammen, 12+ Gäste · Portugal",
-      "intro": "Vergleichen Sie Lage, Platz und Ausstattung. Finden Sie das passende Haus für Ihren nächsten Aufenthalt. Koch, Transfers und zusätzliche Reinigung sind optional. Preise und Verfügbarkeit hängen vom Haus und den Daten ab.",
-      "metaDescription": "Zusammen, 12+ Gäste · Portugal. Vergleichen Sie Lage, Platz und Ausstattung. Finden Sie das passende Haus für Ihren nächsten Aufenthalt."
+      "title": "Luxusvillen in Portugal für Gruppen ab 12 Personen",
+      "intro": "Verbringen Sie gemeinsame Ferien mit mehreren Generationen in einer Luxusvilla oder einem privaten Anwesen für mindestens 12 Übernachtungsgäste. Von den Weinbergen des Douro bis zur Atlantikküste und dem Minho: Vergleichen Sie Schlafzimmer, Badezimmer und Aufenthaltsbereiche für Ihre Familienferien.",
+      "metaDescription": "Entdecken Sie Luxusvillen und private Anwesen in Portugal für mindestens 12 Gäste. Vergleichen Sie Schlafzimmer, Gemeinschaftsräume und Concierge-Services.",
+      "faq": [
+        {
+          "q": "Wo kann man in Portugal eine Luxusvilla für mindestens 12 Personen mieten?",
+          "a": "Diese Auswahl umfasst Villen, Herrenhäuser und Anwesen mit einer angegebenen Kapazität von mindestens 12 Gästen. Geben Sie Reisedaten und Gästezahl ein und vergleichen Sie Betten, Badezimmer und Gemeinschaftsräume; die Kapazität garantiert kein eigenes Bett oder Schlafzimmer pro Gast."
+        },
+        {
+          "q": "Kann man für ein Familientreffen ein ganzes Anwesen buchen?",
+          "a": "Manche Anwesen werden sowohl komplett als auch in einzelnen Wohneinheiten angeboten. Vergleichen Sie die Kapazität und die enthaltenen Häuser der gewählten Buchungsoption, ohne überlappende Angebote zu addieren. Übernachtungen erlauben nicht automatisch Veranstaltungen oder zusätzliche Besucher; klären Sie Hausregeln und erforderliche Zustimmung."
+        },
+        {
+          "q": "Können wir einen Privatkoch oder Transfers für die Gruppe organisieren?",
+          "a": "Unser Team kann bei ausgewählten Aufenthalten Privatköche und Transfers vermitteln, je nach Verfügbarkeit und separatem Angebot. Teilen Sie uns vor der Buchung Reisedaten, Gästezahl und Wünsche mit.",
+          "link": {
+            "href": "/services/private-chef",
+            "label": "Privatkoch-Service entdecken"
+          }
+        }
+      ]
     },
     "it": {
-      "title": "Insieme, 12+ ospiti · Portugal",
-      "intro": "Confronti posizione, spazi e dotazioni. Trovi la casa giusta per il prossimo soggiorno. Chef, trasferimenti e pulizie aggiuntive sono facoltativi. Prezzi e disponibilità dipendono dalla casa e dalle date.",
-      "metaDescription": "Insieme, 12+ ospiti · Portugal. Confronti posizione, spazi e dotazioni. Trovi la casa giusta per il prossimo soggiorno."
+      "title": "Ville di lusso in Portogallo per gruppi di 12 o più persone",
+      "intro": "Riunisci più generazioni in una villa di lusso o tenuta privata per almeno 12 ospiti. Dai vigneti del Douro alla costa atlantica e al Minho, confronta camere, bagni e spazi conviviali per vacanze e riunioni in famiglia.",
+      "metaDescription": "Scopri ville e tenute di lusso in Portogallo per almeno 12 ospiti. Confronta camere, spazi comuni e servizi di concierge per il tuo gruppo.",
+      "faq": [
+        {
+          "q": "Dove affittare una villa di lusso in Portogallo per almeno 12 persone?",
+          "a": "La collezione comprende ville, dimore storiche e tenute con una capienza dichiarata di almeno 12 ospiti. Indica date e numero di persone e confronta letti, bagni e spazi comuni; la capienza non garantisce un letto o una camera individuale per ogni ospite."
+        },
+        {
+          "q": "Possiamo prenotare un’intera tenuta per una riunione di famiglia?",
+          "a": "Alcune proprietà offrono sia la tenuta completa sia unità indipendenti. Verifica capienza e abitazioni incluse nell’opzione scelta, senza sommare annunci sovrapposti. Il soggiorno non autorizza automaticamente eventi o visitatori aggiuntivi; conferma le regole e l’eventuale autorizzazione."
+        },
+        {
+          "q": "Possiamo organizzare uno chef privato o trasferimenti per il gruppo?",
+          "a": "Il nostro team può aiutarti a organizzare uno chef privato e trasferimenti per soggiorni selezionati, in base alla disponibilità e con preventivo separato. Comunica date, numero di ospiti e preferenze prima di prenotare.",
+          "link": {
+            "href": "/services/private-chef",
+            "label": "Scopri il servizio di chef privato"
+          }
+        }
+      ]
     },
     "nl": {
-      "title": "Samen, 12+ gasten · Portugal",
-      "intro": "Vergelijk locatie, ruimte en voorzieningen. Vind het juiste huis voor uw volgende verblijf. Kok, transfers en extra schoonmaak zijn optioneel. Prijzen en beschikbaarheid hangen af van het huis en de datums.",
-      "metaDescription": "Samen, 12+ gasten · Portugal. Vergelijk locatie, ruimte en voorzieningen. Vind het juiste huis voor uw volgende verblijf."
+      "title": "Luxe villa’s in Portugal voor groepen vanaf 12 personen",
+      "intro": "Breng meerdere generaties samen in een luxe villa of privélandgoed met ruimte voor minstens 12 overnachtende gasten. Van de wijngaarden van de Douro tot de Atlantische kust en Minho: vergelijk slaapkamers, badkamers en leefruimtes voor een familievakantie.",
+      "metaDescription": "Ontdek luxe villa’s en privélandgoederen in Portugal voor 12+ gasten. Vergelijk slaapkamers, gezamenlijke ruimtes en conciërgediensten.",
+      "faq": [
+        {
+          "q": "Waar huur ik een luxe villa in Portugal voor 12 of meer personen?",
+          "a": "Deze selectie omvat villa’s, landhuizen en landgoederen met een opgegeven capaciteit van minstens 12 gasten. Vul de data en groepsgrootte in en vergelijk bedden, badkamers en gezamenlijke ruimtes; de capaciteit garandeert geen eigen bed of slaapkamer per gast."
+        },
+        {
+          "q": "Kunnen we een heel landgoed boeken voor een familiereünie?",
+          "a": "Sommige accommodaties bieden zowel het volledige landgoed als afzonderlijke woningen aan. Controleer de capaciteit en inbegrepen huizen van de gekozen boekingsoptie, zonder overlappende aanbiedingen op te tellen. Een verblijf geeft niet automatisch toestemming voor evenementen of extra bezoekers; bevestig de huisregels en eventuele goedkeuring."
+        },
+        {
+          "q": "Kunnen we een privéchef of transfers voor de groep regelen?",
+          "a": "Ons team kan voor geselecteerde verblijven helpen een privéchef en transfers te regelen, afhankelijk van beschikbaarheid en met een aparte offerte. Deel vóór de boeking de data, groepsgrootte en wensen.",
+          "link": {
+            "href": "/services/private-chef",
+            "label": "Ontdek de privéchefservice"
+          }
+        }
+      ]
     },
     "fi": {
-      "title": "Yhdessä, yli 12 vierasta · Portugal",
-      "intro": "Vertaa sijaintia, tiloja ja varustelua. Löydä sopiva talo seuraavalle lomallesi. Kokki, kuljetukset ja lisäsiivous ovat valinnaisia. Hinnat ja saatavuus riippuvat talosta ja päivistä.",
-      "metaDescription": "Yhdessä, yli 12 vierasta · Portugal. Vertaa sijaintia, tiloja ja varustelua. Löydä sopiva talo seuraavalle lomallesi."
+      "title": "Luxushuvilat Portugalissa vähintään 12 hengen ryhmille",
+      "intro": "Kokoa useampi sukupolvi yhteen luxushuvilalle tai yksityiselle tilalle, jossa voi yöpyä vähintään 12 vierasta. Douron viinitarhoilta Atlantin rannikolle ja Minhoon: vertaile makuuhuoneita, kylpyhuoneita ja yhteisiä oleskelutiloja perhelomaa varten.",
+      "metaDescription": "Tutustu Portugalin luxushuviloihin ja yksityisiin tiloihin vähintään 12 vieraalle. Vertaa makuuhuoneita, yhteisiä tiloja ja concierge-palveluja.",
+      "faq": [
+        {
+          "q": "Mistä voi vuokrata Portugalissa luxushuvilan vähintään 12 hengelle?",
+          "a": "Valikoimaan kuuluu huviloita, kartanoita ja tiloja, joiden ilmoitettu kapasiteetti on vähintään 12 vierasta. Syötä päivämäärät ja vierasmäärä ja vertaa sänkyjä, kylpyhuoneita sekä yhteisiä tiloja; kapasiteetti ei takaa jokaiselle omaa sänkyä tai makuuhuonetta."
+        },
+        {
+          "q": "Voiko sukutapaamista varten varata kokonaisen tilan?",
+          "a": "Joissakin kohteissa voi varata koko tilan tai erillisiä asuntoja. Tarkista valitsemasi varausvaihtoehdon kapasiteetti ja siihen sisältyvät rakennukset laskematta päällekkäisiä ilmoituksia yhteen. Majoittuminen ei automaattisesti salli tapahtumia tai ylimääräisiä vierailijoita; varmista talon säännöt ja tarvittava lupa."
+        },
+        {
+          "q": "Voimmeko järjestää yksityiskokin tai kuljetukset ryhmälle?",
+          "a": "Tiimimme voi auttaa järjestämään valikoituihin majoituksiin yksityiskokin ja kuljetuksia saatavuuden mukaan ja erillisellä tarjouksella. Kerro päivämäärät, vierasmäärä ja toiveet ennen varaamista.",
+          "link": {
+            "href": "/services/private-chef",
+            "label": "Tutustu yksityiskokkipalveluun"
+          }
+        }
+      ]
     },
     "sv": {
-      "title": "Tillsammans, 12+ gäster · Portugal",
-      "intro": "Jämför läge, utrymme och bekvämligheter. Hitta rätt hus för din nästa vistelse. Kock, transfer och extra städning är valfria. Priser och tillgänglighet beror på hus och datum.",
-      "metaDescription": "Tillsammans, 12+ gäster · Portugal. Jämför läge, utrymme och bekvämligheter. Hitta rätt hus för din nästa vistelse."
+      "title": "Lyxvillor i Portugal för grupper på 12 personer eller fler",
+      "intro": "Samla flera generationer i en lyxvilla eller på en privat egendom med plats för minst 12 övernattande gäster. Från Dourodalens vingårdar till Atlantkusten och Minho: jämför sovrum, badrum och umgängesytor inför familjesemestern.",
+      "metaDescription": "Upptäck lyxvillor och privata egendomar i Portugal för minst 12 gäster. Jämför sovrum, gemensamma ytor och conciergetjänster.",
+      "faq": [
+        {
+          "q": "Var kan man hyra en lyxvilla i Portugal för minst 12 personer?",
+          "a": "Samlingen omfattar villor, herrgårdar och egendomar med uppgiven kapacitet för minst 12 gäster. Ange datum och antal resenärer och jämför sängar, badrum och gemensamma utrymmen; kapaciteten garanterar inte en egen säng eller ett eget sovrum för varje gäst."
+        },
+        {
+          "q": "Kan vi boka en hel egendom för en släktträff?",
+          "a": "Vissa egendomar erbjuder både hela anläggningen och separata boenden. Kontrollera kapaciteten och vilka hus som ingår i det alternativ du väljer, utan att lägga ihop överlappande annonser. Boendet ger inte automatiskt tillstånd till evenemang eller extra besökare; bekräfta husreglerna och nödvändigt godkännande."
+        },
+        {
+          "q": "Kan vi ordna privat kock eller transfer för gruppen?",
+          "a": "Vårt team kan hjälpa till att ordna privat kock och transfer för utvalda vistelser, beroende på tillgänglighet och separat offert. Ange datum, antal gäster och önskemål före bokning.",
+          "link": {
+            "href": "/services/private-chef",
+            "label": "Upptäck tjänsten privat kock"
+          }
+        }
+      ]
     }
   },
   {
@@ -163,49 +491,211 @@
       "pattern": "pets allowed|pet friendly"
     },
     "en": {
-      "title": "Pet-Friendly Holiday Homes in Portugal",
-      "intro": "Make room for every member of the family. Explore homes whose published policy allows pets, with space for a holiday together. Tell our team about your pet so we can confirm the house rules and any extra charges.",
-      "metaDescription": "Discover pet-friendly holiday homes in Portugal. Compare houses, check dates and confirm the pet policy with our local team before booking."
+      "title": "Pet-friendly villas and holiday homes in Portugal",
+      "intro": "Discover Portuguese homes that welcome pets, from countryside villas to coastal holiday homes. Choose the setting for the whole family, then confirm the individual house rules, pet size limits, any fees and outdoor enclosure with our local team before you book.",
+      "metaDescription": "Find pet-friendly villas and holiday homes in Portugal. Compare gardens, coastal or country stays and confirm the pet policy before booking.",
+      "faq": [
+        {
+          "q": "Are there dog-friendly villas in Portugal?",
+          "a": "Yes. This collection shows homes whose current published policy permits pets. It includes villas and other holiday homes; tell us your pet’s species, size and number so we can confirm the individual conditions before booking."
+        },
+        {
+          "q": "Do pet-friendly villas have enclosed gardens and are there extra fees?",
+          "a": "Not necessarily. Gardens, fencing and pet fees vary by property. Check the listing and confirm the exact policy and any extra charge with the team; never assume that an outdoor area is escape-proof."
+        },
+        {
+          "q": "Where can I walk my dog near my holiday home?",
+          "a": "Compare coastal, rural and mountain settings in the destination guides. Pet access varies by beach, season and protected area, so check the rules for the specific route and your travel dates.",
+          "link": {
+            "href": "/destinations/minho",
+            "label": "Explore Minho and Northern Portugal"
+          }
+        }
+      ]
     },
     "pt": {
-      "title": "Casas de Férias que Aceitam Animais em Portugal",
-      "intro": "Há espaço para todos os membros da família. Explore casas cuja política permite animais e escolha o cenário para uns dias juntos. Conte à equipa que animal leva para confirmar as regras e eventuais custos adicionais.",
-      "metaDescription": "Descubra casas de férias que aceitam animais em Portugal. Compare casas, consulte as datas e confirme as condições com a nossa equipa."
+      "title": "Villas e casas de férias pet-friendly em Portugal",
+      "intro": "Descubra casas em Portugal que aceitam animais de estimação, desde villas no campo a casas de férias junto à costa. Escolha o cenário para toda a família e confirme com a nossa equipa as regras da casa, o tamanho dos animais permitido, eventuais custos e a vedação do espaço exterior.",
+      "metaDescription": "Encontre villas e casas de férias em Portugal que aceitam animais. Compare jardins, campo e costa e confirme a política de animais antes de reservar.",
+      "faq": [
+        {
+          "q": "Existem villas em Portugal que aceitam cães?",
+          "a": "Sim. Esta coleção apresenta casas cuja política publicada permite animais. Inclui villas e outras casas de férias; indique a espécie, tamanho e número de animais para confirmarmos as condições de cada propriedade antes da reserva."
+        },
+        {
+          "q": "As casas pet-friendly têm jardim vedado e cobram taxas adicionais?",
+          "a": "Não necessariamente. Jardins, vedações e taxas variam entre propriedades. Consulte o anúncio e confirme as condições e eventuais custos com a equipa; um espaço exterior não garante que esteja completamente vedado."
+        },
+        {
+          "q": "Onde posso passear com o meu cão durante as férias?",
+          "a": "Compare a costa, o campo e a serra nos guias de destino. As regras de acesso com animais variam consoante a praia, época e área protegida; confirme as regras do percurso para as suas datas.",
+          "link": {
+            "href": "/destinations/minho",
+            "label": "Explorar o Minho e o Norte de Portugal"
+          }
+        }
+      ]
     },
     "es": {
-      "title": "Traiga a su perro · Portugal",
-      "intro": "Compare ubicación, espacio y comodidades. Encuentre la casa ideal para su próxima estancia. Chef, traslados y limpieza adicional son opcionales. Precios y disponibilidad dependen de la casa y las fechas.",
-      "metaDescription": "Traiga a su perro · Portugal. Compare ubicación, espacio y comodidades. Encuentre la casa ideal para su próxima estancia."
+      "title": "Villas y casas de vacaciones que admiten mascotas en Portugal",
+      "intro": "Descubre alojamientos en Portugal que admiten mascotas, desde villas rurales hasta casas de vacaciones en la costa. Elige un entorno para toda la familia y confirma con nuestro equipo las normas, los límites de tamaño, posibles suplementos y el cerramiento del espacio exterior antes de reservar.",
+      "metaDescription": "Encuentra villas y casas de vacaciones en Portugal que admiten mascotas. Compara jardín, costa o campo y confirma las condiciones antes de reservar.",
+      "faq": [
+        {
+          "q": "¿Hay villas en Portugal que admiten perros?",
+          "a": "Sí. Esta colección muestra alojamientos cuya política publicada admite mascotas. Incluye villas y otras casas de vacaciones; indica la especie, tamaño y número de animales para confirmar las condiciones de cada propiedad antes de reservar."
+        },
+        {
+          "q": "¿Las villas pet-friendly tienen jardín vallado y cobran suplementos?",
+          "a": "No necesariamente. Los jardines, cerramientos y suplementos varían según la propiedad. Consulta el anuncio y confirma las condiciones y posibles costes con el equipo; un espacio exterior no garantiza que esté completamente cerrado."
+        },
+        {
+          "q": "¿Dónde puedo pasear con mi perro durante las vacaciones?",
+          "a": "Compara costa, campo y montaña en las guías de destinos. Las normas de acceso con animales varían según la playa, la temporada y el área protegida; confirma las reglas de la ruta para tus fechas.",
+          "link": {
+            "href": "/destinations/minho",
+            "label": "Explora Miño y el norte de Portugal"
+          }
+        }
+      ]
     },
     "fr": {
-      "title": "Avec votre chien · Portugal",
-      "intro": "Comparez les lieux, les espaces et les équipements. Trouvez la maison qui vous convient. Chef, transferts et ménage supplémentaire sont en option. Prix et disponibilité varient selon la maison et les dates.",
-      "metaDescription": "Avec votre chien · Portugal. Comparez les lieux, les espaces et les équipements. Trouvez la maison qui vous convient."
+      "title": "Villas et maisons de vacances acceptant les animaux au Portugal",
+      "intro": "Découvrez des maisons au Portugal qui acceptent les animaux, des villas à la campagne aux maisons de vacances sur la côte. Choisissez un cadre pour toute la famille et confirmez les règles, limites de taille des animaux, frais éventuels et clôtures avec notre équipe avant de réserver.",
+      "metaDescription": "Trouvez des villas et maisons de vacances au Portugal acceptant les animaux. Comparez jardins, campagne et côte, puis confirmez les conditions.",
+      "faq": [
+        {
+          "q": "Existe-t-il des villas au Portugal qui acceptent les chiens ?",
+          "a": "Oui. Cette collection présente des logements dont la politique publiée accepte les animaux. Elle comprend des villas et d’autres maisons de vacances ; précisez l’espèce, la taille et le nombre d’animaux afin de confirmer les conditions avant de réserver."
+        },
+        {
+          "q": "Les villas acceptant les animaux ont-elles un jardin clos et des frais supplémentaires ?",
+          "a": "Pas nécessairement. Les jardins, clôtures et frais varient selon le logement. Consultez l’annonce et confirmez les conditions et frais éventuels avec notre équipe ; un espace extérieur n’est pas forcément entièrement clos."
+        },
+        {
+          "q": "Où promener mon chien pendant les vacances ?",
+          "a": "Comparez les destinations côtières, rurales et montagneuses dans nos guides. Les règles d’accès avec des animaux varient selon la plage, la saison et les zones protégées ; vérifiez-les pour l’itinéraire et les dates souhaités.",
+          "link": {
+            "href": "/destinations/minho",
+            "label": "Découvrir le Minho et le nord du Portugal"
+          }
+        }
+      ]
     },
     "de": {
-      "title": "Mit Ihrem Hund · Portugal",
-      "intro": "Vergleichen Sie Lage, Platz und Ausstattung. Finden Sie das passende Haus für Ihren nächsten Aufenthalt. Koch, Transfers und zusätzliche Reinigung sind optional. Preise und Verfügbarkeit hängen vom Haus und den Daten ab.",
-      "metaDescription": "Mit Ihrem Hund · Portugal. Vergleichen Sie Lage, Platz und Ausstattung. Finden Sie das passende Haus für Ihren nächsten Aufenthalt."
+      "title": "Hundefreundliche Villen und Ferienhäuser in Portugal",
+      "intro": "Entdecken Sie Ferienunterkünfte in Portugal, die Haustiere erlauben – von Villen auf dem Land bis zu Ferienhäusern an der Küste. Wählen Sie den passenden Ort für die ganze Familie und klären Sie Hausregeln, Tiergröße, mögliche Gebühren und die Einzäunung mit unserem Team vor der Buchung.",
+      "metaDescription": "Finden Sie haustierfreundliche Villen und Ferienhäuser in Portugal. Vergleichen Sie Gärten, Küste und Land und klären Sie die Tierregeln vorab.",
+      "faq": [
+        {
+          "q": "Gibt es in Portugal Villen, in denen Hunde erlaubt sind?",
+          "a": "Ja. Diese Auswahl zeigt Unterkünfte, deren veröffentlichte Regeln Haustiere erlauben. Dazu gehören Villen und andere Ferienunterkünfte; nennen Sie uns Tierart, Größe und Anzahl, damit wir die Bedingungen vor der Buchung bestätigen können."
+        },
+        {
+          "q": "Haben hundefreundliche Ferienhäuser einen eingezäunten Garten und zusätzliche Gebühren?",
+          "a": "Nicht unbedingt. Gärten, Einzäunungen und Gebühren unterscheiden sich je nach Unterkunft. Prüfen Sie das Angebot und klären Sie Bedingungen und mögliche Kosten mit unserem Team; ein Außenbereich ist nicht automatisch vollständig eingezäunt."
+        },
+        {
+          "q": "Wo kann ich im Urlaub mit meinem Hund spazieren gehen?",
+          "a": "Vergleichen Sie Küsten-, Land- und Bergregionen in unseren Reiseführern. Die Zutrittsregeln für Haustiere variieren je nach Strand, Saison und Schutzgebiet; prüfen Sie die Regeln für Ihre Route und Reisedaten.",
+          "link": {
+            "href": "/destinations/minho",
+            "label": "Minho und Nordportugal entdecken"
+          }
+        }
+      ]
     },
     "it": {
-      "title": "Con il suo cane · Portugal",
-      "intro": "Confronti posizione, spazi e dotazioni. Trovi la casa giusta per il prossimo soggiorno. Chef, trasferimenti e pulizie aggiuntive sono facoltativi. Prezzi e disponibilità dipendono dalla casa e dalle date.",
-      "metaDescription": "Con il suo cane · Portugal. Confronti posizione, spazi e dotazioni. Trovi la casa giusta per il prossimo soggiorno."
+      "title": "Ville e case vacanza in Portogallo che accettano animali",
+      "intro": "Scopri gli alloggi in Portogallo che accettano animali domestici, dalle ville in campagna alle case vacanza sulla costa. Scegli un luogo per tutta la famiglia e verifica con il nostro team regole, limiti di taglia, eventuali costi e recinzioni prima di prenotare.",
+      "metaDescription": "Trova ville e case vacanza in Portogallo che accettano animali. Confronta giardini, costa e campagna e verifica le condizioni prima di prenotare.",
+      "faq": [
+        {
+          "q": "Ci sono ville in Portogallo che accettano cani?",
+          "a": "Sì. Questa collezione mostra alloggi le cui condizioni pubblicate consentono animali domestici. Include ville e altre case vacanza; indica specie, taglia e numero di animali per confermare le condizioni prima della prenotazione."
+        },
+        {
+          "q": "Le ville pet-friendly hanno un giardino recintato e prevedono supplementi?",
+          "a": "Non necessariamente. Giardini, recinzioni e supplementi variano in base all’alloggio. Consulta l’annuncio e verifica condizioni ed eventuali costi con il team; uno spazio esterno non è automaticamente del tutto recintato."
+        },
+        {
+          "q": "Dove posso passeggiare con il mio cane in vacanza?",
+          "a": "Confronta costa, campagna e montagna nelle guide delle destinazioni. Le regole di accesso con animali cambiano in base alla spiaggia, stagione e area protetta; verifica quelle del percorso per le tue date.",
+          "link": {
+            "href": "/destinations/minho",
+            "label": "Scopri il Minho e il nord del Portogallo"
+          }
+        }
+      ]
     },
     "nl": {
-      "title": "Met uw hond · Portugal",
-      "intro": "Vergelijk locatie, ruimte en voorzieningen. Vind het juiste huis voor uw volgende verblijf. Kok, transfers en extra schoonmaak zijn optioneel. Prijzen en beschikbaarheid hangen af van het huis en de datums.",
-      "metaDescription": "Met uw hond · Portugal. Vergelijk locatie, ruimte en voorzieningen. Vind het juiste huis voor uw volgende verblijf."
+      "title": "Huisdiervriendelijke villa’s en vakantiehuizen in Portugal",
+      "intro": "Ontdek accommodaties in Portugal die huisdieren toelaten, van villa’s op het platteland tot vakantiehuizen aan de kust. Kies een plek voor het hele gezin en bevestig vóór het boeken met ons team de huisregels, toegestane grootte, eventuele kosten en omheining.",
+      "metaDescription": "Vind huisdiervriendelijke villa’s en vakantiehuizen in Portugal. Vergelijk tuinen, kust en platteland en bevestig het huisdierenbeleid vooraf.",
+      "faq": [
+        {
+          "q": "Zijn er hondvriendelijke villa’s in Portugal?",
+          "a": "Ja. Deze selectie toont accommodaties waarvan het gepubliceerde beleid huisdieren toestaat. Er zijn villa’s en andere vakantiehuizen; geef de soort, grootte en het aantal huisdieren door zodat we de voorwaarden vóór het boeken kunnen bevestigen."
+        },
+        {
+          "q": "Hebben huisdiervriendelijke villa’s een omheinde tuin en gelden er extra kosten?",
+          "a": "Niet noodzakelijk. Tuinen, omheiningen en kosten verschillen per accommodatie. Bekijk de advertentie en bevestig de voorwaarden en eventuele kosten met ons team; een buitenruimte is niet automatisch volledig omheind."
+        },
+        {
+          "q": "Waar kan ik tijdens mijn vakantie met de hond wandelen?",
+          "a": "Vergelijk kustgebieden, platteland en bergen in de bestemmingsgidsen. Toegangsregels voor huisdieren variëren per strand, seizoen en beschermd gebied; controleer de regels voor je wandelroute en reisdata.",
+          "link": {
+            "href": "/destinations/minho",
+            "label": "Ontdek Minho en Noord-Portugal"
+          }
+        }
+      ]
     },
     "fi": {
-      "title": "Koiran kanssa · Portugal",
-      "intro": "Vertaa sijaintia, tiloja ja varustelua. Löydä sopiva talo seuraavalle lomallesi. Kokki, kuljetukset ja lisäsiivous ovat valinnaisia. Hinnat ja saatavuus riippuvat talosta ja päivistä.",
-      "metaDescription": "Koiran kanssa · Portugal. Vertaa sijaintia, tiloja ja varustelua. Löydä sopiva talo seuraavalle lomallesi."
+      "title": "Lemmikkiystävälliset huvilat ja loma-asunnot Portugalissa",
+      "intro": "Tutustu Portugalin majoituksiin, joihin lemmikit ovat tervetulleita, maaseudun huviloista rannikon loma-asuntoihin. Valitse koko perheelle sopiva ympäristö ja varmista tiimiltämme talon säännöt, lemmikkien kokorajat, mahdolliset lisämaksut ja pihan aitaus ennen varaamista.",
+      "metaDescription": "Löydä Portugalin lemmikkiystävälliset huvilat ja loma-asunnot. Vertaa puutarhoja, rannikkoa ja maaseutua sekä varmista lemmikkiehdot.",
+      "faq": [
+        {
+          "q": "Onko Portugalissa koiraystävällisiä huviloita?",
+          "a": "Kyllä. Valikoimassa ovat majoitukset, joiden julkaistut ehdot sallivat lemmikit. Mukana on huviloita ja muita loma-asuntoja; kerro lemmikkien laji, koko ja määrä, jotta voimme vahvistaa ehdot ennen varausta."
+        },
+        {
+          "q": "Onko lemmikkiystävällisissä huviloissa aidattu piha ja lisämaksuja?",
+          "a": "Ei välttämättä. Puutarhat, aidat ja maksut vaihtelevat kohteittain. Tarkista ilmoitus ja varmista ehdot sekä mahdolliset maksut tiimiltämme; ulkotila ei automaattisesti tarkoita täysin aidattua pihaa."
+        },
+        {
+          "q": "Missä voin ulkoiluttaa koiraani lomalla?",
+          "a": "Vertaa rannikkoa, maaseutua ja vuoristoa kohdeoppaissa. Lemmikkejä koskevat pääsysäännöt vaihtelevat rannan, vuodenajan ja suojelualueen mukaan; tarkista valitsemasi reitin säännöt matkapäivillesi.",
+          "link": {
+            "href": "/destinations/minho",
+            "label": "Tutustu Minhoon ja Pohjois-Portugaliin"
+          }
+        }
+      ]
     },
     "sv": {
-      "title": "Med din hund · Portugal",
-      "intro": "Jämför läge, utrymme och bekvämligheter. Hitta rätt hus för din nästa vistelse. Kock, transfer och extra städning är valfria. Priser och tillgänglighet beror på hus och datum.",
-      "metaDescription": "Med din hund · Portugal. Jämför läge, utrymme och bekvämligheter. Hitta rätt hus för din nästa vistelse."
+      "title": "Husdjursvänliga villor och semesterhus i Portugal",
+      "intro": "Upptäck boenden i Portugal där husdjur välkomnas, från villor på landsbygden till semesterhus vid kusten. Välj en plats för hela familjen och bekräfta husregler, storleksgränser, eventuella avgifter och inhägnad med vårt team innan du bokar.",
+      "metaDescription": "Hitta husdjursvänliga villor och semesterhus i Portugal. Jämför trädgårdar, kust och landsbygd och bekräfta husdjursreglerna före bokning.",
+      "faq": [
+        {
+          "q": "Finns det hundvänliga villor i Portugal?",
+          "a": "Ja. Samlingen visar boenden där de publicerade villkoren tillåter husdjur. Här finns villor och andra semesterhus; ange djurslag, storlek och antal husdjur så att vi kan bekräfta villkoren före bokning."
+        },
+        {
+          "q": "Har husdjursvänliga villor inhägnad trädgård och extra avgifter?",
+          "a": "Inte nödvändigtvis. Trädgårdar, staket och avgifter varierar mellan boenden. Läs annonsen och bekräfta regler och eventuella kostnader med vårt team; en utomhusyta är inte automatiskt helt inhägnad."
+        },
+        {
+          "q": "Var kan jag promenera med min hund under semestern?",
+          "a": "Jämför kusten, landsbygden och bergen i våra destinationsguider. Regler för husdjur varierar mellan stränder, årstider och skyddade områden; kontrollera reglerna för din rutt och dina resedatum.",
+          "link": {
+            "href": "/destinations/minho",
+            "label": "Upptäck Minho och norra Portugal"
+          }
+        }
+      ]
     }
   },
   {

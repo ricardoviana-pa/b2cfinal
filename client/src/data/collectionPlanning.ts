@@ -1,5 +1,5 @@
 import collections from './collections.json';
-import { COLLECTION_SEARCH_SLUGS } from '@shared/collectionSearchSlugs';
+import { COLLECTION_EDITORIAL_SLUGS } from '@shared/collectionSearchSlugs';
 type Guide = { q: string; a: string; link?: { href: string; label: string } };
 
 const guides: Record<string, Record<string, Guide[]>> = {
@@ -13,38 +13,6 @@ const guides: Record<string, Record<string, Guide[]>> = {
       { q: 'Como escolher uma casa com piscina?', a: 'Comece pelas datas e pelo número de hóspedes, depois compare quartos, espaço exterior e localização. Esta coleção reúne casas com piscina; cada anúncio indica se é privada ou partilhada.' },
       { q: 'É possível aquecer a piscina?', a: 'O aquecimento depende da casa e pode ter um custo adicional. Confirme com a equipa a disponibilidade, a época de funcionamento e o valor para a sua estadia antes de reservar.' },
       { q: 'Onde ficar no Norte de Portugal?', a: 'Compare a costa atlântica de Viana do Castelo e Caminha com uma base mais tranquila no campo, no Minho. Escolha o cenário para os seus dias de praia, caminhadas e tempo em família.', link: { href: '/destinations/minho', label: 'Explorar o Minho e o Norte de Portugal' } },
-    ],
-  },
-  'sea-view-villas': {
-    en: [
-      { q: 'Does a sea view mean direct beach access?', a: 'Sea views and beach access are different features. Check the photographs and location of each home, and ask about the walking route to the sand if that matters to your stay.' },
-      { q: 'Which coastal setting suits us?', a: 'Viana do Castelo combines beaches with a historic centre and restaurants. Caminha and Moledo offer a different base near the river mouth and the Atlantic coast.', link: { href: '/destinations/viana-do-castelo', label: 'Plan a stay in Viana do Castelo' } },
-    ],
-    pt: [
-      { q: 'Vista mar significa acesso direto à praia?', a: 'Vista mar e acesso à praia são características diferentes. Consulte as fotografias e a localização de cada casa e confirme o percurso a pé até ao areal, se for importante para a sua estadia.' },
-      { q: 'Que zona da costa escolher?', a: 'Viana do Castelo combina praias com centro histórico e restaurantes. Caminha e Moledo oferecem outra base junto à foz do rio e à costa atlântica.', link: { href: '/destinations/viana-do-castelo', label: 'Planear uma estadia em Viana do Castelo' } },
-    ],
-  },
-  'large-group-villas': {
-    en: [
-      { q: 'How do we choose a home for twelve or more guests?', a: 'Enter the total number of overnight guests, then compare the capacity, bedrooms and bathrooms shown on each home. Check bed types, sofa beds and dining spaces: the guest capacity alone does not describe the sleeping arrangements.' },
-      { q: 'Are we booking the whole property or an individual unit?', a: 'A whole-property stay and an individual unit are different booking options. Use the capacity and bedrooms of the option you choose; do not add their capacities together. Confirm which units and shared spaces are included, then check price and availability for your dates.' },
-      { q: 'What should we confirm before a group stay?', a: 'Read the house rules and confirm the visitor policy and quiet hours before booking. A larger guest capacity does not give permission for events or parties; these require specific approval for the chosen home. Private chefs and transfers can be requested separately, subject to availability and a quote.' },
-    ],
-    pt: [
-      { q: 'Como escolher uma casa para doze ou mais pessoas?', a: 'Indique o total de hóspedes que vão pernoitar e compare a capacidade, os quartos e as casas de banho de cada opção. Confirme os tipos de cama, os sofás-cama e os lugares à mesa: a capacidade de hóspedes, por si só, não explica a distribuição para dormir.' },
-      { q: 'Estamos a reservar o conjunto completo ou uma unidade?', a: 'A estadia no conjunto completo e numa unidade individual são opções de reserva diferentes. Considere a capacidade e os quartos da opção escolhida, sem somar as capacidades entre anúncios. Confirme as unidades e os espaços comuns incluídos e consulte o preço e a disponibilidade para as suas datas.' },
-      { q: 'O que confirmar antes de uma estadia em grupo?', a: 'Leia as regras da casa e confirme a política de visitantes e os horários de silêncio antes de reservar. Uma capacidade maior não autoriza eventos ou festas, que exigem aprovação específica para a casa escolhida. Chef privado e transfers podem ser pedidos à parte, sujeitos a disponibilidade e orçamento.' },
-    ],
-  },
-  'pet-friendly-villas': {
-    en: [
-      { q: 'What should I confirm before travelling with my dog?', a: 'Tell the team the number, size and type of pets travelling with you. Confirm any charges, house rules and whether the outdoor space is enclosed. A pet-friendly policy does not by itself mean a fenced garden.' },
-      { q: 'Where can we plan walks during our stay?', a: 'Use the destination guide to choose between coast, countryside and mountain routes. Access rules for pets vary by beach, season and protected area, so confirm them for your dates.', link: { href: '/destinations/minho', label: 'Discover nature in Northern Portugal' } },
-    ],
-    pt: [
-      { q: 'O que confirmar antes de viajar com o meu cão?', a: 'Indique à equipa quantos animais leva, o tamanho e a espécie. Confirme eventuais custos, regras da casa e se o espaço exterior é vedado. Aceitar animais não significa, por si só, ter um jardim fechado.' },
-      { q: 'Onde podemos passear durante a estadia?', a: 'Use o guia de destino para escolher entre costa, campo e serra. As regras de acesso com animais variam conforme a praia, a época e a área protegida; confirme-as para as suas datas.', link: { href: '/destinations/minho', label: 'Descobrir a natureza no Norte de Portugal' } },
     ],
   },
   'villas-with-jacuzzi': {
@@ -70,7 +38,7 @@ const guides: Record<string, Record<string, Guide[]>> = {
 };
 
 export function collectionPlanning(slug: string, lang: string) {
-  if ((COLLECTION_SEARCH_SLUGS as readonly string[]).includes(slug)) {
+  if ((COLLECTION_EDITORIAL_SLUGS as readonly string[]).includes(slug)) {
     const def = collections.find(c => c.slug === slug);
     const copy = def && (def as unknown as Record<string, { faq?: Guide[] }>)[lang];
     if (!copy?.faq) return null;
@@ -90,15 +58,6 @@ export function collectionPlanning(slug: string, lang: string) {
   }
   const questions = guides[slug]?.[lang];
   if (!questions) return null;
-  if (slug === 'large-group-villas') return lang === 'pt' ? {
-    title: 'Escolha a casa para o grupo',
-    help: 'Comece pelas datas e pelo total de hóspedes. Compare a distribuição para dormir e abra a página da casa para confirmar o preço e a disponibilidade.',
-    contact: 'Ajude-me a escolher', questionsTitle: 'Antes de escolher a sua casa', questions,
-  } : {
-    title: 'Choose a home for the whole group',
-    help: 'Start with your dates and total guest count. Compare sleeping arrangements, then open a home to confirm its price and availability.',
-    contact: 'Help me choose', questionsTitle: 'Choosing your holiday home', questions,
-  };
   return lang === 'pt' ? {
     title: 'Encontre a casa para os seus dias cá',
     help: 'Partilhe as datas e o grupo. A nossa equipa ajuda a escolher a casa e a preparar os detalhes da estadia.',
