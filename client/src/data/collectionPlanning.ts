@@ -2,29 +2,6 @@ import collections from './collections.json';
 import { COLLECTION_EDITORIAL_SLUGS } from '@shared/collectionSearchSlugs';
 type Guide = { q: string; a: string; link?: { href: string; label: string } };
 
-const guides: Record<string, Record<string, Guide[]>> = {
-  'villas-with-jacuzzi': {
-    en: [
-      { q: 'What should I check about the jacuzzi or hot tub?', a: 'Check the listing for its location, capacity and whether it is private or shared. Ask the team to confirm operating dates, heating and any extra charge for your stay.' },
-      { q: 'Can we add a special dinner?', a: 'A private chef can be requested for selected stays, subject to availability and a separate quote. Share your dates and preferences with the team.', link: { href: '/services/private-chef', label: 'Explore the private chef service' } },
-    ],
-    pt: [
-      { q: 'O que confirmar sobre o jacuzzi?', a: 'Veja no anúncio a localização, a capacidade e se o jacuzzi é privado ou partilhado. Confirme com a equipa a época de funcionamento, o aquecimento e eventuais custos para a sua estadia.' },
-      { q: 'Podemos acrescentar um jantar especial?', a: 'Pode pedir um chef privado para estadias selecionadas, sujeito a disponibilidade e orçamento à parte. Partilhe as datas e preferências com a equipa.', link: { href: '/services/private-chef', label: 'Conhecer o serviço de chef privado' } },
-    ],
-  },
-  'beach-villas': {
-    en: [
-      { q: 'How close are these homes to the beach?', a: 'This collection uses the beach amenities listed for each home. Distance and access vary: check the individual location and ask whether the route is walkable before choosing.' },
-      { q: 'Where should we base a beach holiday in the North?', a: 'Explore Viana do Castelo for beach days with city life, or Caminha and Moledo for a base near the river and coast. Match your home to the beach, surf or walking plans you have in mind.', link: { href: '/destinations/caminha', label: 'Discover Caminha and Moledo' } },
-    ],
-    pt: [
-      { q: 'A que distância ficam as casas da praia?', a: 'Esta coleção usa as comodidades de praia indicadas em cada casa. A distância e o acesso variam: confirme a localização e se o percurso pode ser feito a pé antes de escolher.' },
-      { q: 'Onde ficar para umas férias de praia no Norte?', a: 'Explore Viana do Castelo para combinar praia e cidade, ou Caminha e Moledo para uma base junto ao rio e à costa. Escolha a casa de acordo com os seus planos de praia, surf e passeios.', link: { href: '/destinations/caminha', label: 'Descobrir Caminha e Moledo' } },
-    ],
-  },
-};
-
 export function collectionPlanning(slug: string, lang: string) {
   if ((COLLECTION_EDITORIAL_SLUGS as readonly string[]).includes(slug)) {
     const def = collections.find(c => c.slug === slug);
@@ -44,17 +21,7 @@ export function collectionPlanning(slug: string, lang: string) {
     const [title, help, contact, questionsTitle] = labels[lang] ?? labels.en;
     return { title, help, contact, questionsTitle, questions: copy.faq };
   }
-  const questions = guides[slug]?.[lang];
-  if (!questions) return null;
-  return lang === 'pt' ? {
-    title: 'Encontre a casa para os seus dias cá',
-    help: 'Partilhe as datas e o grupo. A nossa equipa ajuda a escolher a casa e a preparar os detalhes da estadia.',
-    contact: 'Ajude-me a escolher', questionsTitle: 'Antes de escolher a sua casa', questions,
-  } : {
-    title: 'Find the home for your time here',
-    help: 'Share your dates and group size. Our local team can help you choose a home and plan the details of your stay.',
-    contact: 'Help me choose', questionsTitle: 'Choosing your holiday home', questions,
-  };
+  return null;
 }
 
 /** Localized booking-option labels, never an availability or capacity total. */

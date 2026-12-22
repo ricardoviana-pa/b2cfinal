@@ -9,6 +9,14 @@ import './CollectionEditorial.css';
 
 type Photo = { slug: string; src: string };
 const editorialPhotos: Record<string, { hero: Photo; planning: Photo }> = {
+  'villas-with-jacuzzi': {
+    hero: { slug: 'beach-farm-pool-and-jacuzzi-with-sea-view-83ef5f', src: 'https://assets.guesty.com/image/upload/v1775836147/production/6957de4388cba42d9e7a905e/uhl1t2lsc8ceixciyeg1.jpg' },
+    planning: { slug: 'villa-aura-sauna-gym-5min-beach-city-738c68', src: 'https://assets.guesty.com/image/upload/v1786517298/production/6957de4388cba42d9e7a905e/jbjiosovjtuxi7wqw09p.jpg' },
+  },
+  'beach-villas': {
+    hero: { slug: 'sunset-cliffs-with-ocean-view-by-portugal-active-27708c', src: 'https://assets.guesty.com/image/upload/v1781621464/production/6957de4388cba42d9e7a905e/eqbadt1s9hkoaueev36m.jpg' },
+    planning: { slug: 'estoril-8-bedroom-beachfront-villa', src: '/homes/photos/estoril-8-bedroom-beachfront-villa/04.webp' },
+  },
   'villas-with-private-pool': {
     hero: { slug: 'porches-5-bedroom-contemporary-villa-sea-view', src: '/homes/photos/porches-5-bedroom-contemporary-villa-sea-view/01.webp' },
     planning: { slug: 'stars-view-by-portugal-active-026fa9', src: 'https://assets.guesty.com/image/upload/listing_images_s3/production/property-photos/37fa8987056cd492c04e218f5de336d16b8597815897dd91/696533abf142270014026fa9/5062e675-496e-4c-92Est' },

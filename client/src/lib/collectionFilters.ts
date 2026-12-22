@@ -19,6 +19,17 @@ export function matchesCollection(p: Record<string, any>, def: CollectionFilter)
         && hasSwimmingPool(amenities)
         && !amenities.some(a => /\bpool\b/i.test(a) && /\b(shared|communal)\b/i.test(a)));
   }
+  if (def.filter.type === 'jacuzzi') {
+    // Match an actual listed hot tub, not an incidental reference or proximity.
+    return amenities.some(a => /^(?:(?:private|shared|communal|outdoor|indoor|heated)\s+)*(?:jacuzzi|hot tub)$/i.test(a.trim()));
+  }
+  if (def.filter.type === 'coastalBeach') {
+    // Beach essentials are equipment, not proximity. A beach may be on a
+    // river, so require a reviewed coastal home or explicit sea/ocean evidence.
+    const beach = amenities.some(a => /^(?:beach(?:\s+(?:access|front|view))?|beachfront)$/i.test(a.trim()));
+    const coastal = amenities.some(a => /^(?:(?:sea|ocean) view|near (?:the )?(?:sea|ocean)|(?:sea|ocean)front)$/i.test(a.trim()));
+    return beach && (coastal || !!def.filter.verifiedSlugs?.includes(p.slug));
+  }
   if (def.filter.type === 'minGuests') return (p.maxGuests ?? 0) >= (def.filter.min ?? 0);
   if (def.filter.type === 'seaView') {
     // A beach can be beside a river. Explicit sea/ocean views or a reviewed
