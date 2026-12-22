@@ -23,8 +23,8 @@ const cases=langs.flatMap(lang=>defs.map(def=>({lang,def})));
 type Copy={title:string;metaDescription:string;intro:string;faq:{q:string;a:string;link?:{href:string;label:string}}[]};
 const copyFor=(def:typeof collections[number],lang:string)=>(def as unknown as Record<string,Copy>)[lang];
 const escape=(x:string)=>x.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const fake=(slug:string,values:Partial<Property>)=>({ id:slug,slug,name:slug,guestyId:slug,propertyType:'Villa',maxGuests:14,bedrooms:6,bathrooms:4,destination:'minho',locality:'Viana do Castelo',isActive:true,petsAllowed:true,images:['/images/destinations/minho-coast.webp'],amenities:{property:['Sea view']},...values } as Property);
-const catalog=[fake('ocean-villa',{}),fake('river-only',{amenities:{property:['Beach Front','Beach View']},petsAllowed:false,maxGuests:6}),fake('small-studio',{propertyType:'Studio',petsAllowed:true,maxGuests:2})];
+const fake=(slug:string,values:Partial<Property>)=>({ id:slug,slug,name:slug,guestyId:slug,propertyType:'Villa',maxGuests:14,bedrooms:6,bathrooms:4,destination:'minho',locality:'Viana do Castelo',isActive:true,petsAllowed:true,images:['/images/destinations/minho-coast.webp'],amenities:{property:['Sea view','Private pool']},...values } as Property);
+const catalog=[fake('ocean-villa',{}),fake('river-only',{amenities:{property:['Beach Front','Beach View','Outdoor pool']},petsAllowed:false,maxGuests:6}),fake('small-studio',{propertyType:'Studio',petsAllowed:true,maxGuests:2})];
 describe('existing editorial collections: intent and metadata',()=>{
  it('changes existing canonical pages only; no duplicate sitemap entries and no new-route migrations',()=>{
   for(const def of defs){
@@ -59,7 +59,7 @@ describe('existing editorial collections: intent and metadata',()=>{
   expect(graph.find((n:any)=>n['@type']==='ItemList').numberOfItems).toBeGreaterThan(0);
  },20000)
 });
-describe('27 historic routes keep HTTP status, canonical and localized fallback',()=>{
+describe('36 historic routes keep HTTP status, canonical and localized fallback',()=>{
  let dir:string;let server:import('node:http').Server;let local:string;
  beforeAll(async()=>{dir=fs.mkdtempSync(path.join(os.tmpdir(),'pa-refresh-'));const pub=path.join(dir,'public');fs.mkdirSync(pub);fs.copyFileSync(path.resolve('client/index.html'),path.join(pub,'index.html'));const app=express();app.use(legacyRedirects);serveStatic(app,{distPath:pub});server=app.listen(0,'127.0.0.1');await new Promise<void>(r=>server.once('listening',r));local='http://127.0.0.1:'+(server.address() as AddressInfo).port;});
  afterAll(async()=>{if(server){server.closeAllConnections();await new Promise<void>(r=>server.close(()=>r()));}if(dir)fs.rmSync(dir,{recursive:true,force:true});});

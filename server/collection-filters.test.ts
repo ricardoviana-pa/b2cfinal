@@ -12,6 +12,20 @@ describe('collection membership', () => {
     expect(matchesCollection({ amenities: { leisure: ['Private swimming pool'] } }, def)).toBe(true);
     expect(matchesCollection({ propertyType: 'Apartment', amenities: { leisure: ['Pool'] } }, def)).toBe(false);
   });
+  it('requires explicit pool privacy or a reviewed listing with a still-present pool', () => {
+    const def = { slug: 'villas-with-private-pool', filter: { type: 'privatePool', verifiedSlugs: ['reviewed-villa'] }, onlyHouses: true, excludeApartments: true };
+    const home = (slug: string, a: string[], propertyType = 'Villa') => ({ slug, propertyType, amenities: { property: a } });
+    expect(matchesCollection(home('private-villa', ['Private pool']), def)).toBe(true);
+    expect(matchesCollection(home('private-and-shared', ['Private swimming pool', 'Communal pool']), def)).toBe(true);
+    expect(matchesCollection(home('generic-villa', ['Outdoor pool']), def)).toBe(false);
+    expect(matchesCollection(home('shared-villa', ['Communal pool']), def)).toBe(false);
+    expect(matchesCollection(home('reviewed-villa', ['Outdoor pool']), def)).toBe(true);
+    expect(matchesCollection(home('reviewed-villa', ['Outdoor pool', 'Shared pool']), def)).toBe(false);
+    expect(matchesCollection(home('reviewed-villa', ['Pool table']), def)).toBe(false);
+    expect(matchesCollection(home('reviewed-villa', ['Garden']), def)).toBe(false);
+    expect(matchesCollection(home('private-studio', ['Private pool'], 'Studio'), def)).toBe(false);
+    expect(matchesCollection(home('private-apartment', ['Private pool'], 'Apartment'), def)).toBe(false);
+  });
   it('matches group size at the advertised threshold', () => {
     const def = { slug: 'large-group-villas', filter: { type: 'minGuests', min: 12 } };
     expect(matchesCollection({ maxGuests: 11 }, def)).toBe(false);

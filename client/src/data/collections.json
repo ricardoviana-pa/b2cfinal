@@ -2,55 +2,236 @@
   {
     "slug": "villas-with-private-pool",
     "filter": {
-      "type": "amenity",
-      "pattern": "pool"
+      "type": "privatePool",
+      "pattern": "pool",
+      "verifiedSlugs": [
+        "agra-country-house-with-pool-by-portugal-active-595ad0",
+        "canopy-house-by-portgual-active-i-heated-pool-2415e0",
+        "dunes-beach-house-with-ocean-views-cb71c9",
+        "montaria-lodge-by-portugal-active-742da8",
+        "stars-view-by-portugal-active-026fa9",
+        "sunrise-escape-with-pool-by-portugal-active-f79dd1",
+        "t3-venade-mountain-33474d"
+      ]
     },
     "excludeApartments": true,
     "en": {
-      "title": "Villas with Pools in Portugal",
-      "intro": "Slow mornings by the pool, long lunches outside and space to spend the day together. Find a villa with a pool, then choose the setting, bedrooms and outdoor space that fit your holiday. Pool privacy and heating vary by home.",
-      "metaDescription": "Explore villas with pools in Portugal. Compare homes, locations and outdoor space, check your dates and plan your stay with our local team."
+      "title": "Luxury villas with private pools in Portugal",
+      "intro": "Make the most of Portugal at your own pace, in a villa with a pool reserved for your stay. From coastal retreats to vineyard estates, find a home for the way you travel.",
+      "planningIntro": "Choose between coastal homes, countryside retreats and vineyard villas across Portugal. Compare pool size, outdoor dining areas, privacy and optional heating to find the right setting for your holiday.",
+      "metaDescription": "Discover luxury villas and holiday homes with private pools in Portugal. Compare stays in Minho, Douro, Lisbon, Comporta and the Algarve.",
+      "faq": [
+        {
+          "q": "Where can I rent a luxury villa with a private pool in Portugal?",
+          "a": "Portugal Active offers villas with private pools in Minho, the Porto region, Douro, Lisbon, Comporta and the Algarve. Explore the collection by location, bedrooms and guest capacity to find your holiday home."
+        },
+        {
+          "q": "Are the pools private and are they heated?",
+          "a": "The homes in this collection have a private pool for guests of the booked home. Heating, operating dates and additional charges vary by property. Check the listing or contact our team before booking."
+        },
+        {
+          "q": "Are private pool villas suitable for families and large groups?",
+          "a": "Many homes offer multiple bedrooms and outdoor living spaces for families or groups. Check pool depth, fencing, access and suitability for children with the team before booking; adult supervision is essential.",
+          "link": {
+            "href": "/collections/large-group-villas",
+            "label": "Explore villas for large groups"
+          }
+        }
+      ]
     },
     "pt": {
-      "title": "Casas e Villas com Piscina em Portugal",
-      "intro": "Manhãs junto à piscina, almoços ao ar livre e tempo para estar em família. Encontre uma casa com piscina e escolha o cenário, os quartos e o espaço exterior para as suas férias. A privacidade e o aquecimento da piscina variam por casa.",
-      "metaDescription": "Descubra casas e villas com piscina em Portugal. Compare localizações e espaços, consulte as suas datas e planeie a estadia com a nossa equipa."
+      "title": "Villas de luxo com piscina privada em Portugal",
+      "intro": "Desfrute de Portugal ao seu ritmo, numa villa com piscina reservada para a sua estadia. De refúgios junto ao mar a quintas nas vinhas, encontre a casa certa para as suas férias.",
+      "planningIntro": "Escolha entre casas junto à costa, refúgios no campo e quintas nas vinhas. Compare as dimensões da piscina, as zonas de refeições ao ar livre, a privacidade e a possibilidade de aquecimento para encontrar a casa ideal.",
+      "metaDescription": "Descubra villas de luxo e casas de férias com piscina privada em Portugal, do Minho e Douro a Lisboa, Comporta e Algarve.",
+      "faq": [
+        {
+          "q": "Onde posso alugar uma villa de luxo com piscina privada em Portugal?",
+          "a": "A Portugal Active dispõe de villas com piscina privada no Minho, na região do Porto, no Douro, em Lisboa, na Comporta e no Algarve. Explore a coleção por localização, número de quartos e capacidade."
+        },
+        {
+          "q": "As piscinas são privadas e aquecidas?",
+          "a": "As casas desta coleção têm piscina de uso privado para os hóspedes da casa reservada. O aquecimento, os períodos de funcionamento e eventuais custos adicionais variam por propriedade. Confirme na ficha ou com a nossa equipa."
+        },
+        {
+          "q": "As villas com piscina privada são adequadas para famílias e grupos?",
+          "a": "Muitas casas dispõem de vários quartos e espaços exteriores para famílias ou grupos. Confirme a profundidade, a vedação e os acessos à piscina antes de reservar; a supervisão das crianças por adultos é indispensável.",
+          "link": {
+            "href": "/collections/large-group-villas",
+            "label": "Explore villas para grupos grandes"
+          }
+        }
+      ]
     },
     "es": {
-      "title": "Estancias con piscina · Portugal",
-      "intro": "Compare ubicación, espacio y comodidades. Encuentre la casa ideal para su próxima estancia. Chef, traslados y limpieza adicional son opcionales. Precios y disponibilidad dependen de la casa y las fechas.",
-      "metaDescription": "Estancias con piscina · Portugal. Compare ubicación, espacio y comodidades. Encuentre la casa ideal para su próxima estancia."
+      "title": "Villas de lujo con piscina privada en Portugal",
+      "intro": "Disfruta de Portugal a tu ritmo, en una villa con piscina reservada para tu estancia. Desde refugios junto al mar hasta fincas entre viñedos, encuentra la casa ideal para tus vacaciones.",
+      "planningIntro": "Elige entre casas junto a la costa, retiros rurales y villas entre viñedos. Compara el tamaño de la piscina, las zonas de comedor al aire libre, la privacidad y las opciones de climatización para encontrar el lugar perfecto.",
+      "metaDescription": "Descubre villas de lujo y casas de vacaciones con piscina privada en Portugal, desde Minho y el Duero hasta Lisboa, Comporta y el Algarve.",
+      "faq": [
+        {
+          "q": "¿Dónde puedo alquilar una villa de lujo con piscina privada en Portugal?",
+          "a": "Portugal Active ofrece villas con piscina privada en Minho, la región de Oporto, el valle del Duero, Lisboa, Comporta y el Algarve. Explora la colección por ubicación, dormitorios y capacidad."
+        },
+        {
+          "q": "¿Las piscinas son privadas y están climatizadas?",
+          "a": "Las casas de esta colección tienen una piscina privada para los huéspedes de la casa reservada. La climatización, las fechas de funcionamiento y posibles suplementos varían según la propiedad. Consulta la ficha o a nuestro equipo antes de reservar."
+        },
+        {
+          "q": "¿Las villas con piscina privada son adecuadas para familias y grupos?",
+          "a": "Muchas casas tienen varios dormitorios y espacios exteriores para familias y grupos. Consulta la profundidad, el vallado y los accesos a la piscina antes de reservar; los niños deben estar supervisados por adultos.",
+          "link": {
+            "href": "/collections/large-group-villas",
+            "label": "Explora villas para grupos grandes"
+          }
+        }
+      ]
     },
     "fr": {
-      "title": "Séjours avec piscine · Portugal",
-      "intro": "Comparez les lieux, les espaces et les équipements. Trouvez la maison qui vous convient. Chef, transferts et ménage supplémentaire sont en option. Prix et disponibilité varient selon la maison et les dates.",
-      "metaDescription": "Séjours avec piscine · Portugal. Comparez les lieux, les espaces et les équipements. Trouvez la maison qui vous convient."
+      "title": "Villas de luxe avec piscine privée au Portugal",
+      "intro": "Profitez du Portugal à votre rythme, dans une villa avec piscine réservée à votre séjour. Des refuges côtiers aux domaines viticoles, trouvez la maison qui vous ressemble.",
+      "planningIntro": "Choisissez entre maisons du littoral, retraites à la campagne et villas au milieu des vignes. Comparez les dimensions de la piscine, les espaces repas extérieurs, l’intimité et les options de chauffage.",
+      "metaDescription": "Découvrez des villas de luxe et maisons de vacances avec piscine privée au Portugal, du Minho et du Douro à Lisbonne, Comporta et l’Algarve.",
+      "faq": [
+        {
+          "q": "Où louer une villa de luxe avec piscine privée au Portugal ?",
+          "a": "Portugal Active propose des villas avec piscine privée dans le Minho, la région de Porto, le Douro, Lisbonne, Comporta et l’Algarve. Explorez la collection selon la localisation, le nombre de chambres et la capacité d’accueil."
+        },
+        {
+          "q": "Les piscines sont-elles privées et chauffées ?",
+          "a": "Les maisons de cette collection disposent d’une piscine privée réservée aux hôtes de la maison louée. Le chauffage, les périodes d’ouverture et les éventuels suppléments varient selon le logement. Consultez la fiche ou contactez notre équipe avant de réserver."
+        },
+        {
+          "q": "Les villas avec piscine privée conviennent-elles aux familles et aux groupes ?",
+          "a": "De nombreuses maisons offrent plusieurs chambres et des espaces extérieurs adaptés aux familles ou aux groupes. Vérifiez la profondeur, les clôtures et l’accès à la piscine avant de réserver ; les enfants doivent rester sous la surveillance d’un adulte.",
+          "link": {
+            "href": "/collections/large-group-villas",
+            "label": "Découvrir les villas pour grands groupes"
+          }
+        }
+      ]
     },
     "de": {
-      "title": "Häuser mit Pool · Portugal",
-      "intro": "Vergleichen Sie Lage, Platz und Ausstattung. Finden Sie das passende Haus für Ihren nächsten Aufenthalt. Koch, Transfers und zusätzliche Reinigung sind optional. Preise und Verfügbarkeit hängen vom Haus und den Daten ab.",
-      "metaDescription": "Häuser mit Pool · Portugal. Vergleichen Sie Lage, Platz und Ausstattung. Finden Sie das passende Haus für Ihren nächsten Aufenthalt."
+      "title": "Luxusvillen mit privatem Pool in Portugal",
+      "intro": "Erleben Sie Portugal in Ihrem eigenen Tempo, in einer Villa mit Pool zur privaten Nutzung. Von Rückzugsorten an der Küste bis zu Weingütern finden Sie das passende Ferienhaus.",
+      "planningIntro": "Wählen Sie zwischen Häusern an der Küste, Landhäusern und Villen in den Weinbergen. Vergleichen Sie Poolgröße, Außenbereiche zum Essen, Privatsphäre und die Möglichkeit einer Poolheizung.",
+      "metaDescription": "Entdecken Sie Luxusvillen und Ferienhäuser mit privatem Pool in Portugal – vom Minho und Douro bis Lissabon, Comporta und an die Algarve.",
+      "faq": [
+        {
+          "q": "Wo kann ich in Portugal eine Luxusvilla mit privatem Pool mieten?",
+          "a": "Portugal Active bietet Villen mit privatem Pool im Minho, in der Region Porto, im Douro-Tal, in Lissabon, Comporta und an der Algarve. Vergleichen Sie Lage, Schlafzimmer und Gästekapazität."
+        },
+        {
+          "q": "Sind die Pools privat und beheizt?",
+          "a": "Diese Häuser verfügen über einen privaten Pool für die Gäste des gebuchten Hauses. Beheizung, Betriebszeiten und mögliche Zusatzkosten variieren je nach Unterkunft. Prüfen Sie die Angaben oder fragen Sie vor der Buchung unser Team."
+        },
+        {
+          "q": "Eignen sich Villen mit privatem Pool für Familien und Gruppen?",
+          "a": "Viele Häuser bieten mehrere Schlafzimmer und Außenbereiche für Familien oder Gruppen. Klären Sie Wassertiefe, Umzäunung und Zugang vor der Buchung; Kinder müssen stets von Erwachsenen beaufsichtigt werden.",
+          "link": {
+            "href": "/collections/large-group-villas",
+            "label": "Villen für große Gruppen entdecken"
+          }
+        }
+      ]
     },
     "it": {
-      "title": "Soggiorni con piscina · Portugal",
-      "intro": "Confronti posizione, spazi e dotazioni. Trovi la casa giusta per il prossimo soggiorno. Chef, trasferimenti e pulizie aggiuntive sono facoltativi. Prezzi e disponibilità dipendono dalla casa e dalle date.",
-      "metaDescription": "Soggiorni con piscina · Portugal. Confronti posizione, spazi e dotazioni. Trovi la casa giusta per il prossimo soggiorno."
+      "title": "Ville di lusso con piscina privata in Portogallo",
+      "intro": "Vivi il Portogallo al tuo ritmo, in una villa con piscina riservata al tuo soggiorno. Dai rifugi sulla costa alle tenute tra i vigneti, trova la casa ideale per le tue vacanze.",
+      "planningIntro": "Scegli tra case sulla costa, rifugi in campagna e ville tra i vigneti. Confronta le dimensioni della piscina, gli spazi per mangiare all’aperto, la privacy e le opzioni di riscaldamento.",
+      "metaDescription": "Scopri ville di lusso e case vacanza con piscina privata in Portogallo, dal Minho e Douro a Lisbona, Comporta e Algarve.",
+      "faq": [
+        {
+          "q": "Dove posso affittare una villa di lusso con piscina privata in Portogallo?",
+          "a": "Portugal Active propone ville con piscina privata nel Minho, nella regione di Porto, nel Douro, a Lisbona, Comporta e in Algarve. Esplora la collezione per posizione, camere e numero di ospiti."
+        },
+        {
+          "q": "Le piscine sono private e riscaldate?",
+          "a": "Le case di questa collezione dispongono di una piscina privata per gli ospiti della casa prenotata. Riscaldamento, periodi di apertura ed eventuali supplementi variano per struttura. Verifica la scheda o contatta il nostro team prima di prenotare."
+        },
+        {
+          "q": "Le ville con piscina privata sono adatte a famiglie e gruppi?",
+          "a": "Molte case dispongono di più camere da letto e spazi esterni per famiglie o gruppi. Verifica profondità, recinzioni e accesso alla piscina prima di prenotare; i bambini devono essere sorvegliati da un adulto.",
+          "link": {
+            "href": "/collections/large-group-villas",
+            "label": "Scopri le ville per grandi gruppi"
+          }
+        }
+      ]
     },
     "nl": {
-      "title": "Verblijven met zwembad · Portugal",
-      "intro": "Vergelijk locatie, ruimte en voorzieningen. Vind het juiste huis voor uw volgende verblijf. Kok, transfers en extra schoonmaak zijn optioneel. Prijzen en beschikbaarheid hangen af van het huis en de datums.",
-      "metaDescription": "Verblijven met zwembad · Portugal. Vergelijk locatie, ruimte en voorzieningen. Vind het juiste huis voor uw volgende verblijf."
+      "title": "Luxe villa’s met privézwembad in Portugal",
+      "intro": "Beleef Portugal op je eigen tempo, in een villa met een zwembad voor privégebruik. Van huizen aan de kust tot landgoederen tussen de wijngaarden, vind jouw ideale vakantiehuis.",
+      "planningIntro": "Kies uit kustwoningen, landelijke verblijven en villa’s tussen de wijngaarden. Vergelijk de afmetingen van het zwembad, buitenruimtes om te eten, privacy en de mogelijkheid tot zwembadverwarming.",
+      "metaDescription": "Ontdek luxe villa’s en vakantiehuizen met privézwembad in Portugal, van Minho en de Douro tot Lissabon, Comporta en de Algarve.",
+      "faq": [
+        {
+          "q": "Waar kan ik een luxe villa met privézwembad huren in Portugal?",
+          "a": "Portugal Active biedt villa’s met privézwembad in Minho, de regio Porto, de Douro, Lissabon, Comporta en de Algarve. Vergelijk de locatie, het aantal slaapkamers en de gastcapaciteit."
+        },
+        {
+          "q": "Zijn de zwembaden privé en verwarmd?",
+          "a": "De huizen in deze collectie hebben een privézwembad voor de gasten van het geboekte huis. Verwarming, openingstijden en eventuele toeslagen verschillen per woning. Bekijk de woninginformatie of vraag het ons team voor je boekt."
+        },
+        {
+          "q": "Zijn villa’s met privézwembad geschikt voor gezinnen en groepen?",
+          "a": "Veel huizen hebben meerdere slaapkamers en buitenruimtes voor gezinnen of groepen. Controleer de diepte, afrastering en toegang tot het zwembad voor je boekt; kinderen moeten onder toezicht van een volwassene blijven.",
+          "link": {
+            "href": "/collections/large-group-villas",
+            "label": "Bekijk villa’s voor grote groepen"
+          }
+        }
+      ]
     },
     "fi": {
-      "title": "Talot uima-altaalla · Portugal",
-      "intro": "Vertaa sijaintia, tiloja ja varustelua. Löydä sopiva talo seuraavalle lomallesi. Kokki, kuljetukset ja lisäsiivous ovat valinnaisia. Hinnat ja saatavuus riippuvat talosta ja päivistä.",
-      "metaDescription": "Talot uima-altaalla · Portugal. Vertaa sijaintia, tiloja ja varustelua. Löydä sopiva talo seuraavalle lomallesi."
+      "title": "Luksushuvilat omalla uima-altaalla Portugalissa",
+      "intro": "Nauti Portugalista omaan tahtiisi huvilassa, jonka uima-allas on käytössäsi koko vierailun ajan. Löydä sopiva loma-asunto rannikolta tai viinitilojen keskeltä.",
+      "planningIntro": "Valitse rannikkohuviloista, maaseudun lomakodeista ja viinitilojen huviloista. Vertaa uima-altaan kokoa, ulkoruokailutiloja, yksityisyyttä ja lämmitysmahdollisuuksia.",
+      "metaDescription": "Tutustu Portugalin luksushuviloihin ja loma-asuntoihin omalla uima-altaalla Minhosta ja Douron laaksosta Lissaboniin, Comportaan ja Algarveen.",
+      "faq": [
+        {
+          "q": "Mistä voin vuokrata luksushuvilan omalla uima-altaalla Portugalissa?",
+          "a": "Portugal Active tarjoaa huviloita omalla uima-altaalla Minhossa, Porton alueella, Douron laaksossa, Lissabonissa, Comportassa ja Algarvessa. Vertaile sijaintia, makuuhuoneita ja vierasmäärää."
+        },
+        {
+          "q": "Ovatko uima-altaat yksityisiä ja lämmitettyjä?",
+          "a": "Tämän kokoelman lomakodeissa on yksityinen uima-allas varatun talon vieraille. Lämmitys, käyttökaudet ja mahdolliset lisämaksut vaihtelevat kohteittain. Tarkista tiedot kohteen sivulta tai kysy tiimiltämme ennen varausta."
+        },
+        {
+          "q": "Sopivatko huvilat omalla uima-altaalla perheille ja ryhmille?",
+          "a": "Monissa taloissa on useita makuuhuoneita ja ulkotiloja perheille tai ryhmille. Tarkista altaan syvyys, aitaus ja kulkureitti ennen varausta. Lasten on oltava aikuisten valvonnassa.",
+          "link": {
+            "href": "/collections/large-group-villas",
+            "label": "Tutustu suurille ryhmille sopiviin huviloihin"
+          }
+        }
+      ]
     },
     "sv": {
-      "title": "Boenden med pool · Portugal",
-      "intro": "Jämför läge, utrymme och bekvämligheter. Hitta rätt hus för din nästa vistelse. Kock, transfer och extra städning är valfria. Priser och tillgänglighet beror på hus och datum.",
-      "metaDescription": "Boenden med pool · Portugal. Jämför läge, utrymme och bekvämligheter. Hitta rätt hus för din nästa vistelse."
-    }
+      "title": "Lyxvillor med privat pool i Portugal",
+      "intro": "Njut av Portugal i din egen takt, i en villa med pool för privat bruk under vistelsen. Från kustnära hus till vingårdar, hitta det semesterboende som passar dig.",
+      "planningIntro": "Välj mellan kusthus, lantliga tillflyktsorter och villor bland vinrankorna. Jämför poolens storlek, matplatser utomhus, avskildhet och möjligheten till uppvärmning.",
+      "metaDescription": "Upptäck lyxvillor och semesterhus med privat pool i Portugal, från Minho och Dourodalen till Lissabon, Comporta och Algarve.",
+      "faq": [
+        {
+          "q": "Var kan jag hyra en lyxvilla med privat pool i Portugal?",
+          "a": "Portugal Active erbjuder villor med privat pool i Minho, Portoregionen, Dourodalen, Lissabon, Comporta och Algarve. Jämför läge, antal sovrum och gästkapacitet."
+        },
+        {
+          "q": "Är poolerna privata och uppvärmda?",
+          "a": "Husen i denna samling har privat pool för gästerna i det bokade huset. Uppvärmning, öppningsperioder och eventuella extra avgifter varierar mellan husen. Kontrollera informationen eller fråga vårt team innan du bokar."
+        },
+        {
+          "q": "Passar villor med privat pool för familjer och grupper?",
+          "a": "Många hus har flera sovrum och utomhusytor för familjer eller grupper. Kontrollera pooldjup, staket och tillgång till poolen före bokning. Barn måste alltid hållas under uppsikt av vuxna.",
+          "link": {
+            "href": "/collections/large-group-villas",
+            "label": "Utforska villor för stora grupper"
+          }
+        }
+      ]
+    },
+    "onlyHouses": true
   },
   {
     "slug": "sea-view-villas",

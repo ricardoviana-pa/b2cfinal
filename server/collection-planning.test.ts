@@ -13,7 +13,7 @@ const fountain = PROPERTY_GROUPS.find(group => group.name === 'Fountain Retreat'
 const home = (slug: string, fields: Partial<Property> = {}) => ({
   id: slug, slug, name: slug, guestyId: slug, destination: 'minho', locality: 'Viana do Castelo',
   maxGuests: 12, bedrooms: 6, bathrooms: 5, propertyType: 'House', isActive: true,
-  images: ['/images/destinations/minho-coast.webp'], amenities: { outdoors: ['Pool'] },
+  images: ['/images/destinations/minho-coast.webp'], amenities: { outdoors: ['Private pool'] },
   ...fields,
 } as Property);
 
@@ -39,7 +39,7 @@ describe('large-group collection selection', () => {
   it('keeps the 12-guest threshold and does not apply group rules to another collection', () => {
     const input = [home('eleven', { maxGuests: 11 }), home('twelve')];
     expect(selectCollectionHomes(input, definition, 4).map(property => property.slug)).toEqual(['twelve']);
-    expect(selectCollectionHomes(input, { slug: 'villas-with-private-pool', filter: { type: 'amenity' } }, 20).map(property => property.slug)).toEqual(['eleven', 'twelve']);
+    expect(selectCollectionHomes(input, { slug: 'villas-with-private-pool', filter: { type: 'privatePool' }, onlyHouses: true, excludeApartments: true }, 20).map(property => property.slug)).toEqual(['eleven', 'twelve']);
   });
 
   it('the unit-option count excludes the whole-property listing and is not a capacity total', () => {

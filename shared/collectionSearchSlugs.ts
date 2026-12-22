@@ -11,6 +11,7 @@ export const COLLECTION_REFRESH_SLUGS = [
   'large-group-villas',
   'pet-friendly-villas',
   'sea-view-villas',
+  'villas-with-private-pool',
 ] as const;
 
 /** Includes both newly created and refreshed existing canonical collections. */
