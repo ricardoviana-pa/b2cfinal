@@ -3,6 +3,7 @@ import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import products from '../client/src/data/products.json';
 import { serviceRouteSlug } from '../shared/serviceRoutes';
+import { publicPhotoUrl } from './lib/partnerPhotos';
 import { seasonalExperienceCards } from '../client/src/components/marketing/SeasonalExperiences';
 import { describe, expect, it } from 'vitest';
 import { render } from '../client/src/entry-server';
@@ -51,7 +52,9 @@ describe('seasonal travel styles', () => {
       url.searchParams.set('guests', '4');
       expect(appHtml).toContain('/en'+url.pathname+'?'+url.searchParams.toString().replaceAll('&', '&amp;'));
       const home = catalogue.find(p => p.slug === style.photoProperty);
-      expect(home?.images).toContain(style.image);
+      const partner = partnerHomes.find(p => p.slug === style.photoProperty);
+      const publicImages = partner ? partner.images.map(url => publicPhotoUrl(url, partner.supplierReference, partner.slug)) : home?.images;
+      expect(publicImages).toContain(style.image);
       // The photo must represent a publicly bookable home matched by the
       // category's *actual* catalogue filters, not just attractive imagery.
       expect(home?.isActive).not.toBe(false);
