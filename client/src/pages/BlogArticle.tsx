@@ -4,13 +4,13 @@
 
 import React, { useState, useCallback, useMemo, useEffect } from 'react';
 import { getDisplayName } from '@shared/displayName';
-import { articleHeadings, reviewedArticleDate } from '@shared/articleNavigation';
-import { pushDL } from '@/lib/datalayer';
+import { articleContents, reviewedArticleDate } from '@shared/articleNavigation';
+import { pushDL, pushEcommerce } from '@/lib/datalayer';
 import { useParams, Link, useSearch } from 'wouter';
 import { withEditorialTrip } from '@shared/editorialTripContext';
 import ArticleBody from '@/components/blog/ArticleBody';
 import { stripPhotoLines } from '@shared/articlePhotos';
-import { blogLanguageRedirect, isBlogLanguagePublished } from '@shared/blogPublication';
+import { journalLocale } from '@shared/journal';
 import { useTranslation } from 'react-i18next';
 import { blogAuthorName, blogAuthorRole, blogCategoryLabel } from '@/lib/blogLabels';
 import { usePageMeta } from '@/hooks/usePageMeta';
@@ -20,12 +20,16 @@ import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { StructuredData, buildArticleSchema, buildBreadcrumbSchema } from '@/components/seo/StructuredData';
 import AnswerCapsule from '@/components/seo/AnswerCapsule';
-import type { BlogArticle as BlogArticleType } from '@/lib/types';
-import blogData from '@/data/blog.json';
-import { useBlogOverrides, mergeBlogOverride } from '@/lib/localizeBlog';
+import JournalRequestState from '@/components/blog/JournalRequestState';
 import { trpc } from '@/lib/trpc';
 
-const articles = (blogData as any).articles as BlogArticleType[];
+// These reviewed planning guides have a specific search and destination page.
+// Keep Esposende local rather than inheriting the broader Minho article tag.
+const GUIDE_DESTINATIONS: Partial<Record<string, { slug: string; name?: string; homesHref: string }>> = {
+  'viana-do-castelo-guide': { slug: 'viana-do-castelo', name: 'Viana do Castelo', homesHref: '/homes?location=viana-do-castelo' },
+  'complete-guide-north-portugal': { slug: 'minho', homesHref: '/homes?destination=minho' },
+  'esposende-guide': { slug: 'esposende', name: 'Esposende', homesHref: '/homes?location=esposende' },
+};
 
 /* ── Video embed: supports Vimeo (primary) and YouTube (fallback) ── */
 function VideoEmbed({ vimeoId, videoId, title }: { vimeoId?: string; videoId?: string; title: string }) {
@@ -91,14 +95,28 @@ export default function BlogArticle() {
   const { t, i18n } = useTranslation();
   const { slug } = useParams<{ slug: string }>();
   const search = useSearch();
-  // Articles are authored in English; overlay per-locale translations
-  // (slug-keyed), loading only the active language's file. EN fallback.
-  const blogOverrides = useBlogOverrides(i18n.language);
-  const rawArticle = articles.find(a => a.slug === slug && a.status === 'published');
-  const article = useMemo(() => mergeBlogOverride(rawArticle, blogOverrides), [rawArticle, blogOverrides]);
-  const redirect = rawArticle ? blogLanguageRedirect(rawArticle, i18n.language) : null;
+  // The server sends just this localized article and three light related cards.
+  // Each locale/slug has its own cache entry, with no previous-language placeholder.
+  const articleQuery = trpc.blog.siteArticle.useQuery(
+    { locale: journalLocale(i18n.language), slug: slug ?? '' },
+    { staleTime: 5 * 60 * 1000, retry: 1, enabled: !!slug },
+  );
+  const article = articleQuery.data?.article;
+  const rawArticle = article; // The service preserves source routing/publication fields.
+  const redirect = articleQuery.data?.redirect;
+  const relatedArticles = articleQuery.data?.relatedArticles ?? [];
   const reviewed = article ? reviewedArticleDate(article,i18n.language) : undefined;
+  const contents = useMemo(() => article ? articleContents(article.content) : [], [article]);
   const editorialCta = reviewed ? article?.cta : undefined;
+  const guideDestination = article ? GUIDE_DESTINATIONS[article.slug] : undefined;
+  const destinationGuide = guideDestination ?? (article?.destinationTag === 'minho-coast' ? GUIDE_DESTINATIONS['complete-guide-north-portugal'] : undefined);
+  const introHomesCta = guideDestination && (
+    editorialCta?.action === 'homes'
+      ? editorialCta
+      : article?.slug === 'complete-guide-north-portugal'
+        ? { href: guideDestination.homesHref, label: t('blogArticle.ctaExplore') }
+        : undefined
+  );
   useEffect(() => { if (redirect) window.location.replace(redirect + window.location.search); }, [redirect]);
   usePageMeta({
     title: article?.seoTitle || article?.title,
@@ -107,6 +125,8 @@ export default function BlogArticle() {
     image: article?.coverImage || article?.featuredImage,
     url: article ? `/blog/${article.slug}` : undefined,
     type: 'article',
+    // Only a confirmed missing article is a 404; loading/network errors are not.
+    noindex: articleQuery.isSuccess && !article && !redirect,
   });
 
   const articleSchema = useMemo(() => {
@@ -128,17 +148,16 @@ export default function BlogArticle() {
     });
   }, [article, i18n.language, reviewed]);
 
-  // Homes to send the reader to. Keyed off rawArticle, not the merged one:
-  // destinationTag is language-independent and the locale overrides load
-  // asynchronously, so using the merged article would change the query key
-  // mid-flight and refetch data the server already embedded.
+  // Language-independent destinationTag/slug match the query embedded by SSR.
   const { data: relatedHomesData } = trpc.properties.relatedHomes.useQuery(
-    { destinationTag: (rawArticle as any)?.destinationTag ?? null, limit: 4 },
+    { destinationTag: (rawArticle as any)?.destinationTag ?? null, limit: 4, articleSlug: rawArticle?.slug },
     { enabled: Boolean(rawArticle) && !redirect && rawArticle?.commercialIntent !== 'corporate' },
   );
   const relatedHomes = relatedHomesData ?? [];
 
   if (redirect) return null;
+
+  if (!articleQuery.data) return <JournalRequestState failed={articleQuery.isError} retry={() => { void articleQuery.refetch(); }} />;
 
   if (!article) {
     return (
@@ -152,10 +171,6 @@ export default function BlogArticle() {
       </div>
     );
   }
-
-  const relatedArticles = articles
-    .filter(a => a.id !== article.id && a.status === 'published' && a.category === article.category && (a.commercialIntent === 'corporate') === (article.commercialIntent === 'corporate') && isBlogLanguagePublished(a, i18n.language))
-    .slice(0, 3).map(a => mergeBlogOverride(a, blogOverrides)!);
 
   return (
     <div className="min-h-screen bg-[#FAFAF7]">
@@ -172,13 +187,20 @@ export default function BlogArticle() {
       {/* Article Header */}
       <section className="pt-28 md:pt-36 pb-8">
         <div className="container max-w-3xl mx-auto">
-          <Link href={withEditorialTrip("/blog",search)} className="inline-flex items-center gap-2 text-[0.8125rem] text-[#726D63] hover:text-[#1A1A18] transition-colors mb-8">
+          <Link href={withEditorialTrip("/blog",search)} className="inline-flex items-center gap-2 text-[15px] text-pa-stone hover:text-[#1A1A18] transition-colors mb-8">
             <ArrowLeft className="w-4 h-4" /> {t('blogArticle.backToJournal')}
           </Link>
           <p className="eyebrow mb-4">{blogCategoryLabel(article.category, t)}</p>
           <h1 className="text-[#1A1A18] mb-6">{article.title}</h1>
           {reviewed && <p className="body-lg mb-6">{article.excerpt}</p>}
-          <div className="flex flex-wrap items-center gap-4 text-sm text-[#726D63]">
+          {introHomesCta && (
+            <Link href={withEditorialTrip(introHomesCta.href, search)}
+              className="inline-flex min-h-11 items-center text-sm text-pa-gold-aa underline underline-offset-4 mb-6"
+              onClick={() => pushDL({ event: 'editorial_guide', article_slug: article.slug, language: journalLocale(i18n.language), section: 'intro', action: 'homes', target_path: introHomesCta.href.split(/[?#]/)[0] })}>
+              {introHomesCta.label}
+            </Link>
+          )}
+          <div className="flex flex-wrap items-center gap-4 text-sm text-pa-stone">
             <span className="flex items-center gap-1.5">
               <Calendar className="w-3.5 h-3.5" />
               {reviewed ? t('planning.updated') + ' ' : ''}{new Date(reviewed || article.publishDate).toLocaleDateString(i18n.language, { day: 'numeric', month: 'long', year: 'numeric',timeZone:'UTC' })}
@@ -206,7 +228,7 @@ export default function BlogArticle() {
             srcSet={cdnSrcSet((article as any).coverImage || (article as any).featuredImage || '/images/destinations/minho-coast.webp', [640, 960, 1280])}
             sizes="(min-width: 896px) 896px, 100vw"
             alt={article.title}
-            className="w-full aspect-[16/9] object-cover"
+            className="w-full aspect-[16/9] object-cover rounded-xl"
             width={1200} height={675} fetchPriority="high"
           />
           {article.imageCaption && <p className="text-xs text-pa-earth mt-3">{article.imageCaption}</p>}
@@ -238,8 +260,8 @@ export default function BlogArticle() {
       {/* Article Content */}
       <section className="pb-16">
         <div className="container max-w-3xl mx-auto">
-          {reviewed && <nav aria-label={t('planning.inThisGuide')} className="bg-pa-warm border-y border-pa-sand p-6 mb-10"><h2 className="text-base font-medium mb-3">{t('planning.inThisGuide')}</h2><ol className="grid sm:grid-cols-2 gap-x-7 gap-y-1">{articleHeadings(article.content).filter(h=>h.level===2).map(h=><li key={h.id}><a href={`#${h.id}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4" onClick={()=>pushDL({event:'editorial_guide',article_slug:article.slug,language:i18n.language.split('-')[0],section:h.id,action:'chapter'})}>{h.title}</a></li>)}</ol></nav>}
-          <ArticleBody content={article.content} onLink={action=>pushDL({event:'editorial_guide',article_slug:article.slug,language:i18n.language.split('-')[0],section:'body',action})} />
+          {reviewed && contents.length > 0 && <nav aria-label={t('planning.inThisGuide')} className="bg-pa-warm border-y border-pa-sand p-6 mb-10"><h2 className="text-base font-medium mb-3">{t('planning.inThisGuide')}</h2><ol className="grid sm:grid-cols-2 gap-x-7 gap-y-1">{contents.map(h=><li key={h.id}><a href={`#${h.id}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4" onClick={()=>pushDL({event:'editorial_guide',article_slug:article.slug,language:i18n.language.split('-')[0],section:h.id,action:'chapter'})}>{h.title}</a></li>)}</ol></nav>}
+          <ArticleBody content={article.content} tablePropertyCtas={article.slug === 'portugal-villa-holidays-2027'} onLink={(action,targetPath)=>pushDL({event:'editorial_guide',article_slug:article.slug,language:i18n.language.split('-')[0],section:'body',action,...(targetPath ? {target_path:targetPath} : {})})} />
         </div>
       </section>
 
@@ -251,12 +273,12 @@ export default function BlogArticle() {
               <img src={article.author.photo} alt={blogAuthorName(article.author, t)} className="w-12 h-12 rounded-full object-cover" loading="lazy" width={48} height={48} />
             ) : (
               <div className="w-12 h-12 rounded-full bg-[#F5F1EB] flex items-center justify-center">
-                <span className="text-[#8B7355] font-display text-lg">{blogAuthorName(article.author, t).charAt(0)}</span>
+                <span className="text-pa-gold-aa font-display text-lg">{blogAuthorName(article.author, t).charAt(0)}</span>
               </div>
             )}
             <div>
-              <p className="text-sm font-medium text-[#1A1A18]">{blogAuthorName(article.author, t)}</p>
-              <p className="text-xs text-[#726D63]">{blogAuthorRole(article.author, t)}</p>
+              <p className="text-[15px] font-medium text-[#1A1A18]">{blogAuthorName(article.author, t)}</p>
+              <p className="text-xs text-pa-stone">{blogAuthorRole(article.author, t)}</p>
             </div>
           </div>
         </div>
@@ -273,18 +295,18 @@ export default function BlogArticle() {
             {editorialCta?.body ?? (article.commercialIntent === 'corporate' ? t('corporate.brief') : t('blogArticle.ctaBody'))}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <Link href={withEditorialTrip(editorialCta?.href ?? (article.commercialIntent === 'corporate' ? '/contact?subject=events&intent=corporate' : article.slug === 'viana-do-castelo-guide' ? '/homes?location=viana-do-castelo' : article.destinationTag === 'minho-coast' ? '/homes?destination=minho' : '/homes'), search)} onClick={()=>pushDL({event:'editorial_guide',article_slug:article.slug,language:i18n.language.split('-')[0],section:'cta',action:editorialCta?.action ?? 'homes'})} className="btn-white inline-flex items-center gap-2">
+            <Link href={withEditorialTrip(editorialCta?.href ?? (article.commercialIntent === 'corporate' ? '/contact?subject=events&intent=corporate' : destinationGuide?.homesHref ?? '/homes'), search)} onClick={()=>pushDL({event:'editorial_guide',article_slug:article.slug,language:i18n.language.split('-')[0],section:'cta',action:editorialCta?.action ?? 'homes'})} className="btn-white inline-flex items-center gap-2" style={{ textTransform: 'none' }}>
               {editorialCta?.label ?? (article.commercialIntent === 'corporate' ? t('destinationGrowth.corporateCta') : t('blogArticle.ctaExplore'))} <ArrowRight size={14} />
             </Link>
-            <a href="https://wa.me/351927161771" target="_blank" rel="noopener noreferrer" className="btn-ghost-light inline-flex items-center gap-2">
+            <a href="https://wa.me/351927161771" target="_blank" rel="noopener noreferrer" className="btn-ghost-light inline-flex items-center gap-2" style={{ textTransform: 'none' }}>
               {t('blogArticle.ctaConcierge')}
             </a>
           </div>
-          {article.commercialIntent !== 'corporate' && (article.slug === 'viana-do-castelo-guide' || article.destinationTag === 'minho-coast') && <Link
-            href={withEditorialTrip(`/destinations/${article.slug === 'viana-do-castelo-guide' ? 'viana-do-castelo' : 'minho'}`, search)}
-            onClick={() => pushDL({event:'destination_planning',destination:article.slug === 'viana-do-castelo-guide' ? 'viana-do-castelo' : 'minho',language:i18n.language.split('-')[0],section:'journal',action:'guide'})}
+          {article.commercialIntent !== 'corporate' && destinationGuide && <Link
+            href={withEditorialTrip(`/destinations/${destinationGuide.slug}`, search)}
+            onClick={() => pushDL({event:'destination_planning',destination:destinationGuide.slug,language:i18n.language.split('-')[0],section:'journal',action:'guide'})}
             className="inline-flex min-h-11 items-center gap-2 mt-5 text-sm text-white underline underline-offset-4">
-            {t('destinationGrowth.guide')} · {article.slug === 'viana-do-castelo-guide' ? 'Viana do Castelo' : t('destinations.minho')}<ArrowRight size={14} />
+            {t('destinationGrowth.guide')} · {destinationGuide.name ?? t('destinations.minho')}<ArrowRight size={14} />
           </Link>}
         </div>
       </section>
@@ -298,9 +320,14 @@ export default function BlogArticle() {
             <h2 className="text-[#1A1A18] mb-2">{t('blogArticle.relatedHomes')}</h2>
             <p className="text-pa-stone-aa mb-8">{t('blogArticle.relatedHomesSub')}</p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              {relatedHomes.map(home => (
-                <Link key={home.slug} href={withEditorialTrip(`/homes/${home.slug}`,search)} className="group block">
-                  <div className="aspect-[4/3] overflow-hidden bg-[#F5F1EB] mb-3">
+              {relatedHomes.map((home, index) => (
+                <Link key={home.slug} href={withEditorialTrip(`/homes/${home.slug}`,search)} className="group block"
+                  onClick={() => {
+                    pushDL({ event: 'editorial_guide', article_slug: article.slug, language: i18n.language.split('-')[0], section: 'related_homes', action: 'homes', target_path: `/homes/${home.slug}` });
+                    pushEcommerce({ event: 'select_item', ecommerce: { item_list_id: `journal_${article.slug}`, item_list_name: article.title,
+                      items: [{ item_id: `PROP-${home.catalogId}`, item_name: home.name, item_category: 'villa', item_category2: home.locality || home.destination || '', index }] } });
+                  }}>
+                  <div className="aspect-[4/3] overflow-hidden rounded-xl bg-[#F5F1EB] mb-3">
                     {home.image && (
                       <img
                         src={cdnResize(home.image, 640)}
@@ -318,11 +345,14 @@ export default function BlogArticle() {
                   <h3 className="text-base font-display text-[#1A1A18] group-hover:text-pa-gold-aa transition-colors line-clamp-2">
                     {getDisplayName(home)}
                   </h3>
-                  {(home.locality || home.bedrooms) && (
-                    <p className="text-sm text-pa-stone-aa mt-1">
-                      {[home.locality, home.bedrooms ? t('blogArticle.bedroomCount', { count: home.bedrooms }) : null]
-                        .filter(Boolean)
-                        .join(' · ')}
+                  {(home.locality || home.bedrooms || home.maxGuests) && (
+                    /* A dot list: a line breaks between facts and none starts
+                       or ends with the dot. */
+                    <p className="pa-dots text-sm text-pa-stone-aa mt-1">
+                      {[home.locality, home.bedrooms ? t('blogArticle.bedroomCount', { count: home.bedrooms }) : null,
+                        home.maxGuests ? t('search.guestsCount', { count: home.maxGuests }) : null]
+                        .filter((part): part is string => !!part)
+                        .map((part) => <span key={part} className="whitespace-nowrap">{part}</span>)}
                     </p>
                   )}
                 </Link>
@@ -340,7 +370,7 @@ export default function BlogArticle() {
             <div className="grid md:grid-cols-3 gap-8">
               {relatedArticles.map(a => (
                 <Link key={a.id} href={withEditorialTrip(`/blog/${a.slug}`,search)} className="group block">
-                  <div className="aspect-[4/3] overflow-hidden bg-[#F5F1EB] mb-4">
+                  <div className="aspect-[4/3] overflow-hidden rounded-xl bg-[#F5F1EB] mb-4">
                     <img
                       src={cdnResize((a as any).coverImage || (a as any).featuredImage || '/images/destinations/minho-coast.webp', 768)}
                       srcSet={cdnSrcSet((a as any).coverImage || (a as any).featuredImage || '/images/destinations/minho-coast.webp', [400, 640, 768])}
@@ -354,7 +384,7 @@ export default function BlogArticle() {
                     />
                   </div>
                   <p className="eyebrow mb-2">{blogCategoryLabel(a.category, t)}</p>
-                  <h3 className="text-lg font-display text-[#1A1A18] group-hover:text-[#8B7355] transition-colors line-clamp-2">
+                  <h3 className="text-lg font-display text-[#1A1A18] group-hover:text-pa-gold-aa transition-colors line-clamp-2">
                     {a.title}
                   </h3>
                 </Link>

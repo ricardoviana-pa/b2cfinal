@@ -23,13 +23,14 @@ function setup(saved?: string, readyState = 'complete') {
     dispatchEvent: vi.fn((event: Event) => { listeners.get(event.type)?.forEach(cb => cb(event)); return true; }),
     dataLayer: [] as any[],
     fbq: undefined as any,
+    oaiq: undefined as any,
     clarity: undefined as any,
   };
   const doc = {
     readyState,
     createElement: vi.fn(() => ({ dataset: {} })),
     head: { appendChild: vi.fn((script: any) => scripts.push(script)) },
-    get cookie() { return '_ga=old; _fbi=old; _clck=old; pa_booking=keep; session=keep'; },
+    get cookie() { return '_ga=old; _fbi=old; _clck=old; __oppref=old; __obref=old; pa_booking=keep; session=keep'; },
     set cookie(value: string) { cookieWrites.push(value); },
   };
   vi.stubGlobal('window', win); vi.stubGlobal('document', doc);
@@ -40,25 +41,64 @@ beforeEach(() => { vi.resetModules(); vi.useFakeTimers(); });
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers(); });
 
 describe('measurement consent and booking isolation', () => {
-  it.each([undefined, 'essential', 'invalid'])('loads GTM in denied consent mode with choice %s', async saved => {
+  // Opt-out (10 Dec 2026): measurement is on until "Apenas essenciais".
+  it.each([undefined, 'invalid', 'all', 'all-v2', 'all-v3'])('loads GTM in granted consent mode with choice %s', async saved => {
     const b = setup(saved);
     const consent = await import('../client/src/lib/measurementConsent');
     await vi.runAllTimersAsync();
-    // Advanced consent mode: one GTM, Google tags stay cookieless; Meta/Clarity are gated in GTM.
     expect(b.scripts).toHaveLength(1);
     expect(b.scripts[0].src).toContain('GTM-TRPCDT3');
+    expect(consent.hasMeasurementConsent()).toBe(true);
+    expect(Array.from(b.win.dataLayer[0])).toEqual(['consent', 'default', {
+      ad_storage: 'granted', analytics_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted',
+    }]);
+    expect(b.win.dataLayer.some(entry => entry[0] === 'set' && entry[1] === 'ads_data_redaction')).toBe(false);
+    // Already on at page load: GTM page-load triggers start the gated tags, no extra event.
+    expect(b.win.dataLayer.some(entry => entry.event === 'pa_consent_granted')).toBe(false);
+    expect(consent.willReloadForEssential()).toBe(true);
+  });
+  it('fresh start (10 dez 2026): an earlier all-v2 grant is asked again, an earlier refusal stays', async () => {
+    const granted = setup('all-v2');
+    const consent = await import('../client/src/lib/measurementConsent');
+    expect(consent.getCookieChoice()).toBeNull(); // banner shows again on the homepage
+    expect(consent.hasMeasurementConsent()).toBe(true); // opt-out: still measured until a refusal
+    expect(granted.win.localStorage.getItem('pa-cookies-consent')).toBe('all-v2');
+    vi.resetModules(); vi.unstubAllGlobals();
+    setup('essential');
+    const again = await import('../client/src/lib/measurementConsent');
+    expect(again.getCookieChoice()).toBe('essential');
+    expect(again.hasMeasurementConsent()).toBe(false);
+  });
+  it('loads GTM in denied, redacted consent mode after a refusal', async () => {
+    const b = setup('essential');
+    const consent = await import('../client/src/lib/measurementConsent');
+    await vi.runAllTimersAsync();
+    expect(b.scripts).toHaveLength(1);
     expect(consent.hasMeasurementConsent()).toBe(false);
     expect(Array.from(b.win.dataLayer[0])).toEqual(['consent', 'default', {
       ad_storage: 'denied', analytics_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied',
     }]);
+    expect(b.win.dataLayer.some(entry => entry[0] === 'set' && entry[1] === 'ads_data_redaction' && entry[2] === true)).toBe(true);
     expect(b.win.dataLayer.some(entry => entry[0] === 'consent' && entry[1] === 'update' && entry[2]?.ad_storage === 'granted')).toBe(false);
-    expect(b.win.dataLayer.some(entry => entry.event === 'pa_consent_granted')).toBe(false);
+    expect(consent.willReloadForEssential()).toBe(false);
   });
-  it('starts gated vendors on the same page when a guest accepts after GTM loaded', async () => {
+  it('accepting while still undecided keeps measurement on without restarting vendors', async () => {
     const b = setup();
     const consent = await import('../client/src/lib/measurementConsent');
     await vi.runAllTimersAsync();
     consent.saveCookieChoice('all');
+    expect(b.win.localStorage.getItem('pa-cookies-consent')).toBe('all-v3');
+    expect(b.win.dataLayer.some(entry => entry.event === 'pa_consent_granted')).toBe(false);
+    expect(b.win.location.reload).not.toHaveBeenCalled();
+  });
+  it('starts gated vendors on the same page when a guest who refused accepts after GTM loaded', async () => {
+    const b = setup('essential');
+    const consent = await import('../client/src/lib/measurementConsent');
+    await vi.runAllTimersAsync();
+    b.win.oaiq = vi.fn();
+    consent.saveCookieChoice('all');
+    expect(b.win.oaiq).toHaveBeenCalledWith('consent', true);
+    expect(b.win.localStorage.getItem('pa-cookies-consent')).toBe('all-v3');
     await vi.runAllTimersAsync();
     expect(b.scripts).toHaveLength(1);
     const grant = b.win.dataLayer.findIndex(entry => entry[0] === 'consent' && entry[1] === 'update' && entry[2]?.ad_storage === 'granted');
@@ -68,17 +108,27 @@ describe('measurement consent and booking isolation', () => {
     expect(b.win.dataLayer.filter(entry => entry.event === 'pa_consent_granted')).toHaveLength(1);
     expect(consent.willReloadForEssential()).toBe(true);
   });
-  it('does not reload when a guest who never accepted chooses essential', async () => {
+  it('an undecided guest choosing essential revokes vendors and reloads', async () => {
     const b = setup();
     const consent = await import('../client/src/lib/measurementConsent');
+    await vi.runAllTimersAsync(); b.win.fbq = vi.fn();
+    expect(consent.willReloadForEssential()).toBe(true);
+    consent.saveCookieChoice('essential');
+    expect(b.win.fbq).toHaveBeenCalledWith('consent', 'revoke');
+    expect(b.cookieWrites.some(cookie => cookie.startsWith('_ga='))).toBe(true);
+    expect(b.win.location.reload).toHaveBeenCalledOnce();
+    expect(consent.hasMeasurementConsent()).toBe(false);
+  });
+  it('does not reload when a guest who already refused chooses essential again', async () => {
+    const b = setup('essential');
+    const consent = await import('../client/src/lib/measurementConsent');
     await vi.runAllTimersAsync();
-    expect(consent.willReloadForEssential()).toBe(false);
     consent.saveCookieChoice('essential');
     expect(b.win.location.reload).not.toHaveBeenCalled();
     expect(b.scripts).toHaveLength(1);
   });
   it.each(['dev.portugalactive.com', 'preview.onrender.com', 'localhost'])('never loads production tracking on %s even with consent', async hostname => {
-    const b = setup('all'); b.win.location.hostname = hostname;
+    const b = setup('all-v3'); b.win.location.hostname = hostname;
     const consent = await import('../client/src/lib/measurementConsent');
     consent.saveCookieChoice('all');
     await vi.runAllTimersAsync();
@@ -87,7 +137,7 @@ describe('measurement consent and booking isolation', () => {
     expect(b.cookieWrites).toHaveLength(0);
   });
   it('restores an existing grant before loading GTM once', async () => {
-    const b = setup('all');
+    const b = setup('all-v3');
     const consent = await import('../client/src/lib/measurementConsent');
     consent.bootstrapMeasurement(); consent.saveCookieChoice('all');
     await vi.runAllTimersAsync();
@@ -117,19 +167,22 @@ describe('measurement consent and booking isolation', () => {
     expect(consent.willReloadForEssential()).toBe(false);
   });
   it('revokes vendors, removes measurement cookies and reloads without touching booking storage', async () => {
-    const b = setup('all'); const consent = await import('../client/src/lib/measurementConsent');
-    await vi.runAllTimersAsync(); b.win.fbq = vi.fn(); b.win.clarity = vi.fn();
+    const b = setup('all-v3'); const consent = await import('../client/src/lib/measurementConsent');
+    await vi.runAllTimersAsync(); b.win.fbq = vi.fn(); b.win.clarity = vi.fn(); b.win.oaiq = vi.fn();
     b.win.localStorage.setItem('pa-booking-draft', 'guest details');
     consent.saveCookieChoice('essential');
     expect(b.win.fbq).toHaveBeenCalledWith('consent', 'revoke');
+    expect(b.win.oaiq).toHaveBeenCalledWith('consent', false);
+    expect(b.cookieWrites.some(cookie => cookie.startsWith('__oppref='))).toBe(true);
+    expect(b.cookieWrites.some(cookie => cookie.startsWith('__obref='))).toBe(true);
     expect(b.win.clarity).toHaveBeenCalledWith('consentv2', { ad_Storage: 'denied', analytics_Storage: 'denied' });
     expect(b.win.location.reload).toHaveBeenCalledOnce();
     expect(b.win.localStorage.getItem('pa-booking-draft')).toBe('guest details');
     expect(b.cookieWrites.every(cookie => !cookie.startsWith('session=') && !cookie.startsWith('pa_booking='))).toBe(true);
     expect(b.cookieWrites.some(cookie => cookie.startsWith('_fbi=') && cookie.includes('Domain=portugalactive.com'))).toBe(true);
   });
-  it('drops funnel events before consent but sends a cookieless purchase without storing a marker', async () => {
-    const b = setup(); const consent = await import('../client/src/lib/measurementConsent');
+  it('drops funnel events after a refusal but sends a cookieless purchase without storing a marker', async () => {
+    const b = setup('essential'); const consent = await import('../client/src/lib/measurementConsent');
     const dl = await import('../client/src/lib/datalayer');
     dl.pushDL({ event: 'generate_lead' });
     dl.pushEcommerce({ event: 'begin_checkout', ecommerce: { value: 800 } });
@@ -151,7 +204,7 @@ describe('measurement consent and booking isolation', () => {
     expect(b.win.dataLayer.some(entry => entry.event === 'begin_checkout')).toBe(false);
   });
   it('adds enhanced-conversion user_data only to a consented purchase', async () => {
-    const b = setup(); const consent = await import('../client/src/lib/measurementConsent');
+    const b = setup('essential'); const consent = await import('../client/src/lib/measurementConsent');
     const dl = await import('../client/src/lib/datalayer');
     const guest = { email: '  Guest@Example.COM ', phone: '+351 912 345 678' };
     dl.pushPurchaseOnce('EC-1', { event: 'purchase', ecommerce: { transaction_id: 'EC-1' } }, guest);
@@ -178,14 +231,14 @@ describe('measurement consent and booking isolation', () => {
     expect(b.win.dataLayer.some(entry => entry.event === 'purchase')).toBe(false);
   });
   it('applies a withdrawal made in another tab', async () => {
-    const b = setup('all'); await import('../client/src/lib/measurementConsent');
+    const b = setup('all-v3'); await import('../client/src/lib/measurementConsent');
     await vi.runAllTimersAsync();
     b.win.localStorage.setItem('pa-cookies-consent', 'essential');
     b.listeners.get('storage')?.[0]({ key: 'pa-cookies-consent' });
     expect(b.win.location.reload).toHaveBeenCalledOnce();
   });
-  it('records AI attribution only after consent and keeps the original landing route', async () => {
-    const b = setup();
+  it('records AI attribution only with consent and keeps the original landing route', async () => {
+    const b = setup('essential');
     const consent = await import('../client/src/lib/measurementConsent');
     const { detectAiReferrer } = await import('../client/src/lib/datalayer');
     const landing = { pathname: '/en/destinations/minho', search: '?utm_source=chatgpt&utm_medium=ai' };
@@ -196,15 +249,60 @@ describe('measurement consent and booking isolation', () => {
       ai_source: 'chatgpt', ai_landing_page: '/en/destinations/minho',
     });
   });
-  it('fails closed when another tab clears all storage', async () => {
-    const b = setup('all');
+  // "Personalizar" (10 dez 2026): analytics and advertising separately.
+  it('keeping only analytics revokes the advertising vendors, clears their cookies and reloads', async () => {
+    const b = setup();
+    const consent = await import('../client/src/lib/measurementConsent');
+    await vi.runAllTimersAsync(); b.win.fbq = vi.fn(); b.win.oaiq = vi.fn();
+    consent.saveCookieCategories({ analytics: true, marketing: false });
+    expect(b.win.localStorage.getItem('pa-cookies-consent')).toBe('analytics-v3');
+    expect(consent.getCookieChoice()).toBe('analytics');
+    expect(b.win.dataLayer.at(-1) && Array.from(b.win.dataLayer.filter(e => e[0] === 'consent' && e[1] === 'update').at(-1))).toEqual(['consent', 'update', {
+      ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied', analytics_storage: 'granted',
+    }]);
+    expect(b.win.fbq).toHaveBeenCalledWith('consent', 'revoke');
+    expect(b.win.oaiq).toHaveBeenCalledWith('consent', false);
+    expect(b.cookieWrites.some(cookie => cookie.startsWith('_fbi='))).toBe(true);
+    expect(b.cookieWrites.some(cookie => cookie.startsWith('__oppref='))).toBe(true);
+    expect(b.cookieWrites.some(cookie => cookie.startsWith('_ga='))).toBe(false);
+    expect(b.cookieWrites.some(cookie => cookie.startsWith('_clck='))).toBe(false);
+    expect(consent.hasMeasurementConsent()).toBe(true);
+    expect(consent.hasMarketingConsent()).toBe(false);
+    expect(b.win.location.reload).toHaveBeenCalledOnce();
+  });
+  it('a stored advertising-only choice starts with analytics denied and advertising granted', async () => {
+    const b = setup('marketing-v3');
+    const consent = await import('../client/src/lib/measurementConsent');
+    await vi.runAllTimersAsync();
+    expect(Array.from(b.win.dataLayer[0])).toEqual(['consent', 'default', {
+      ad_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted', analytics_storage: 'denied',
+    }]);
+    expect(b.win.dataLayer.some(entry => entry[0] === 'set' && entry[1] === 'ads_data_redaction')).toBe(false);
+    expect(b.cookieWrites.some(cookie => cookie.startsWith('_ga='))).toBe(true);
+    expect(b.cookieWrites.some(cookie => cookie.startsWith('_fbi='))).toBe(false);
+    expect(consent.getCookieCategories()).toEqual({ analytics: false, marketing: true });
+    expect(consent.hasMarketingConsent()).toBe(true);
+  });
+  it('saving with every category left on is the same as "Aceitar tudo"; with none, "Apenas essenciais"', async () => {
+    const b = setup();
+    const consent = await import('../client/src/lib/measurementConsent');
+    await vi.runAllTimersAsync();
+    consent.saveCookieCategories({ analytics: true, marketing: true });
+    expect(b.win.localStorage.getItem('pa-cookies-consent')).toBe('all-v3');
+    expect(b.win.location.reload).not.toHaveBeenCalled();
+    consent.saveCookieCategories({ analytics: false, marketing: false });
+    expect(b.win.localStorage.getItem('pa-cookies-consent')).toBe('essential');
+    expect(consent.hasMeasurementConsent()).toBe(false);
+  });
+  it('returns to the opt-out default (on, banner again) when another tab clears all storage', async () => {
+    const b = setup('all-v3');
     const consent = await import('../client/src/lib/measurementConsent');
     await vi.runAllTimersAsync();
     b.win.localStorage.removeItem('pa-cookies-consent');
     b.listeners.get('storage')?.[0]({ key: null });
-    expect(consent.hasMeasurementConsent()).toBe(false);
+    expect(consent.hasMeasurementConsent()).toBe(true);
     expect(consent.getCookieChoice()).toBeNull();
-    expect(b.win.location.reload).toHaveBeenCalledOnce();
+    expect(b.win.location.reload).not.toHaveBeenCalled();
   });
   it('does not break booking when local storage is unavailable', async () => {
     const b = setup();

@@ -1,9 +1,19 @@
+import { SEASONAL_COLLECTIONS, isSeasonalSlug } from '../../shared/seasonalCollections';
+import { COLLECTION_EDITORIAL_SLUGS } from '../../shared/collectionSearchSlugs';
 import { buildDestinationGraph } from '../../shared/destinationSchema';
+import { destinationSearchCopy, withDestinationSearchCopy } from '../../shared/destinationSearchCopy';
+import { destinationHomesHref } from '../../shared/destinationNavigation';
+import { homesSeoContent } from '../../shared/homesSeo';
+import { BoundedMap } from "../lib/boundedMap";
+import { languageEntryHtml, shouldSelectLanguage } from "../lib/languageEntry";
 import { experienceSearchCopy } from '../../shared/experienceSearchCopy';
 import { servicePlanning } from '../../shared/servicePlanning';
 import { blogLanguages, blogLanguageRedirect } from '../../shared/blogPublication';
+import { journalLocale } from '../../shared/journal';
+import { getJournalArticle, getJournalArticlePage, getJournalIndex } from '../services/journal';
 import { articlePhotos, stripPhotoLines } from '../../shared/articlePhotos';
 import { reviewedArticleDate } from '../../shared/articleNavigation';
+import { displayedAggregate } from '../../shared/reviewStats';
 import { corporateSchema } from '../../shared/corporateSchema';
 import { deepMerge } from '../../client/src/lib/deepMerge';
 import { vacationRentalSchema } from '../../shared/vacationRentalSchema';
@@ -11,7 +21,12 @@ import express, { type Express } from "express";
 import { HOME_COUNT_LABEL } from "@shared/brandFacts";
 import { getDisplayName } from "@shared/displayName";
 import { serviceRouteSlug } from '@shared/serviceRoutes';
-import { POLICY_LANGS, cancellationPolicyCopy, cancellationPolicyMetaDescription, cancellationPolicySummary } from '@shared/cancellationPolicy';
+import { legalPageMetaEntries, pageMetaEntries } from '@shared/legalPageMeta';
+import { cancellationPolicyPageMeta } from '@shared/cancellationPolicy';
+import { PROPERTY_DESCRIPTION, PROPERTY_TITLE, asSentence, propertyPageMeta, propertyPageName, truncateWords } from '@shared/propertyMeta';
+import { mergePropertyOverrides, propertyOverrideFor, propertyOverrideKey } from '@shared/propertyLocalization';
+import { buildPdpFaq, faqPageNode, interpolate, type FaqTranslate } from '@shared/pdpFaq';
+import { placePhrases } from '@shared/regionPhrases';
 import fs from "fs";
 import { type Server } from "http";
 import { nanoid } from "nanoid";
@@ -20,6 +35,14 @@ import { pathToFileURL } from "node:url";
 import { createServer as createViteServer } from "vite";
 import viteConfig from "../../vite.config";
 import { isNonIndexableHost } from "../lib/hosts.js";
+import { htmlCacheHeaders, isPrivateHtmlPath } from "../lib/htmlCache";
+import { BOOKING_ROUTE, clientPageStatus, normalisePagePath } from "../lib/clientRoutes";
+import { noStoreIfTracked, ssrRenderUrl } from "../lib/trackingParams";
+import { GUESTY_IMAGE_ORIGIN, injectBeforeBodyEnd, injectIntoHead, needsGuestyPreconnect, routeAssets, routeModulePreloadScript, routeStyleTags, type ViteManifest } from "../lib/routeAssets";
+import { SSR_UNPRICED_RENDER_TTL_MS, guestyIdsOf, readFromPricesForSsr, readPdpFromPriceForSsr, unpricedPdpListing } from "../lib/ssrFromPrices";
+import { onListingPriceChanged } from "../lib/listingPriceEvents";
+import { setStaticFileHeaders } from "../lib/security-headers";
+import { partnerPhotoAlias } from "../lib/partnerPhotos";
 
 /** Server-side rendering kill-switch. SSR is ON by default (phases 0-3 shipped,
  *  tested, hydration verified clean); set the Render env var SSR_ENABLED=false to
@@ -48,6 +71,8 @@ export async function setupVite(app: Express, server: Server) {
     appType: "custom",
   });
 
+  // As in production: a partner home's photos under their public address.
+  app.use("/homes/photos", partnerPhotoAlias(partnerPhotoFolder));
   app.use(vite.middlewares);
   app.use("*", async (req, res, next) => {
     const url = req.originalUrl;
@@ -84,6 +109,11 @@ export async function setupVite(app: Express, server: Server) {
     }
   });
 }
+
+/** The folder on disk behind a partner home's public photo folder. Loaded on
+ *  first use, like every other read of the property store in this file. */
+const partnerPhotoFolder = async (publicFolder: string) =>
+  (await import("../services/properties-store")).partnerPhotoFolder(publicFolder);
 
 const BOT_UA_RE = /googlebot|google-extended|googleother|bingbot|slurp|duckduckbot|baiduspider|yandexbot|facebookexternalhit|twitterbot|linkedinbot|whatsapp|telegrambot|slackbot|discordbot|applebot|applebot-extended|ia_archiver|gptbot|oai-searchbot|chatgpt-user|perplexitybot|perplexity-user|claudebot|claude-web|anthropic-ai|ccbot|meta-externalagent|bytespider|amazonbot|diffbot/i;
 
@@ -217,9 +247,8 @@ function localizeExperienceForMeta(exp: any, lang: string): any {
  *  overrides in client/src/data/blog.i18n/<lang>.json (slug → fields). Returns
  *  the article with the active language's title/excerpt/content/seo* applied so
  *  bots get the localised meta + body. */
-let _blogArticles: { expiresAt: number; data: Map<string, any> } | null = null;
 const _i18nOverrides = new Map<string, { expiresAt: number; data: Record<string, any> }>();
-function loadI18nOverrides(kind: "blog" | "properties", lang: string): Record<string, any> {
+function loadI18nOverrides(kind: "properties", lang: string): Record<string, any> {
   const code = (lang || "en").split("-")[0];
   if (code === "en") return {};
   const cacheKey = `${kind}:${code}`;
@@ -234,22 +263,7 @@ function loadI18nOverrides(kind: "blog" | "properties", lang: string): Record<st
   return data;
 }
 async function getBlogArticleBySlugCached(slug: string, lang: string): Promise<any | null> {
-  try {
-    if (!_blogArticles || Date.now() > _blogArticles.expiresAt) {
-      const p = path.join(process.cwd(), "client", "src", "data", "blog.json");
-      const data = JSON.parse(fs.readFileSync(p, "utf-8"));
-      const map = new Map<string, any>();
-      for (const a of (data.articles || [])) if (a.slug) map.set(a.slug, a);
-      _blogArticles = { expiresAt: Date.now() + DYNAMIC_META_TTL_MS, data: map };
-    }
-    const base = _blogArticles.data.get(slug);
-    if (!base) return null;
-    const ov = loadI18nOverrides("blog", lang)[slug];
-    return ov ? deepMerge(base, ov) : base;
-  } catch (err) {
-    console.error("[Meta] Failed to load blog data for meta injection:", err);
-    return null;
-  }
+  return getJournalArticle(slug, lang);
 }
 
 /** Destinations live in client/src/data/destinations.json; overrides in
@@ -282,10 +296,15 @@ async function getDestinationBySlugCached(slug: string, lang: string): Promise<a
     }
     const ov = code === "en" ? null : ovByLang?.data[slug];
     const name = ov?.name || base.name || slug;
-    // Curated per-destination title, per locale, falling back to English.
-    const seoTitle = (ov?.seoTitle || base.seoTitle || "").trim();
-    const desc = truncateWords(ov?.seoDescription || ov?.description || base.seoDescription || base.description || base.tagline || "", 155);
-    return desc ? { ...deepMerge(base, ov || {}), name, desc, seoTitle: seoTitle || undefined } : null;
+    // Resolve the same localized commercial copy and FAQ as DestinationDetail.
+    const merged = deepMerge(base, ov || {});
+    const localized = withDestinationSearchCopy(merged, code);
+    const seoTitle = (localized.seoTitle || "").trim();
+    const description = localized !== merged
+      ? localized.seoDescription
+      : ov?.seoDescription || ov?.description || base.seoDescription || base.description || base.tagline || "";
+    const desc = truncateWords(description, 155);
+    return desc ? { ...localized, name, desc, seoTitle: seoTitle || undefined } : null;
   } catch (err) {
     console.error("[Meta] Failed to load destination data for meta injection:", err);
     return null;
@@ -416,26 +435,6 @@ const PAGE_META: Record<string, Record<string, MetaEntry>> = {
     sv: { title: 'Lyxvillor & Semesterhus i Portugal | Portugal Active',
           description: '{{homes}} lyxvillor och semesterhus i Minho, Porto, Douro, Lissabon, Alentejo och Algarve. Ett hems avskildhet, ett hotells service. Boka direkt.' },
   },
-  '/homes': {
-    en: { title: 'Villa Rentals & Holiday Homes in Portugal | Portugal Active',
-          description: 'Browse {{homes}} luxury villas and holiday homes in Minho, Porto, Douro, Lisbon, Alentejo and Algarve. Filter by destination, guests and amenities. Book direct.' },
-    pt: { title: 'Casas de Férias e Villas em Portugal | Portugal Active',
-          description: 'Descubra {{homes}} casas de férias e villas de luxo no Minho, Porto, Douro, Lisboa, Alentejo e Algarve. Filtre por destino e hóspedes. Reserve direto.' },
-    es: { title: 'Alquiler de Villas y Casas en Portugal | Portugal Active',
-          description: 'Descubra {{homes}} villas y casas de lujo en Minho, Oporto, Duero, Lisboa, Alentejo y Algarve. Filtre por destino, huéspedes y servicios. Reserve directo.' },
-    fr: { title: 'Location de Villas et Maisons au Portugal | Portugal Active',
-          description: 'Découvrez {{homes}} villas et maisons de luxe au Minho, à Porto, Lisbonne, en Alentejo et en Algarve. Filtrez par destination. Réservez en direct.' },
-    de: { title: 'Ferienvillen & Ferienhäuser in Portugal | Portugal Active',
-          description: 'Entdecken Sie {{homes}} Luxusvillen und Ferienhäuser in Minho, Porto, Lissabon, Alentejo und Algarve. Nach Reiseziel und Gästen filtern. Direkt buchen.' },
-    it: { title: 'Ville in Affitto e Case Vacanza in Portogallo | Portugal Active',
-          description: 'Scopri {{homes}} ville e case di lusso tra Minho, Porto, Douro, Lisbona, Alentejo e Algarve. Filtra per destinazione, ospiti e servizi. Prenota diretto.' },
-    nl: { title: "Villa's Huren & Vakantiehuizen in Portugal | Portugal Active",
-          description: "Ontdek {{homes}} luxevilla's en vakantiehuizen in Minho, Porto, Lissabon, Alentejo en de Algarve. Filter op bestemming en gasten. Boek direct." },
-    fi: { title: 'Huvilat ja Lomakodit Portugalissa | Portugal Active',
-          description: 'Selaa {{homes}} luksushuvilaa ja lomakotia Minhossa, Portossa, Lissabonissa, Alentejossa ja Algarvessa. Suodata kohteen ja vieraiden mukaan. Varaa suoraan.' },
-    sv: { title: 'Hyra Villa & Semesterhus i Portugal | Portugal Active',
-          description: 'Utforska {{homes}} lyxvillor och semesterhus i Minho, Porto, Douro, Lissabon, Alentejo och Algarve. Filtrera efter resmål och gäster. Boka direkt.' },
-  },
   '/destinations': {
     en: { title: "Where to Stay in Portugal: Regions & Villas | Portugal Active", description: "Find your place in Portugal: compare beach, nature and wine regions, discover holiday homes and plan your stay with help from our local team." },
     pt: { title: "Onde Ficar em Portugal: Regiões e Casas | Portugal Active", description: "Encontre o seu lugar em Portugal: compare regiões de praia, natureza e vinho, descubra casas de férias e planeie a estadia com a nossa equipa local." },
@@ -540,23 +539,23 @@ const PAGE_META: Record<string, Record<string, MetaEntry>> = {
   },
   '/about': {
     en: { title: 'About Portugal Active | Villas Run with the Service of a Hotel',
-          description: 'We run {{homes}} luxury villas and private homes across Portugal: bookings, concierge, housekeeping. The privacy of a home, the service of a hotel, since 2017.' },
+          description: "{{homes}} villas and private homes across Portugal. Discover your next stay." },
     pt: { title: 'Sobre a Portugal Active | Casas de Luxo com Serviço de Hotel',
-          description: 'Operamos {{homes}} casas de luxo em todo Portugal: reservas, concierge, limpeza. A privacidade de uma casa, o serviço de um hotel, desde 2017.' },
+          description: "{{homes}} casas em Portugal. Encontre a sua próxima estadia." },
     es: { title: 'Sobre Portugal Active | Villas con Servicio de Hotel en Portugal',
-          description: 'Operamos {{homes}} villas y casas de lujo en todo Portugal: reservas, concierge, limpieza. La privacidad de una casa, el servicio de un hotel, desde 2017.' },
+          description: "{{homes}} villas y casas en Portugal. Descubre tu próxima estancia." },
     fr: { title: 'À propos de Portugal Active | Villas avec Service Hôtelier au Portugal',
-          description: "Nous gérons {{homes}} villas de luxe au Portugal : réservations, conciergerie, ménage. L'intimité d'une maison, le service d'un hôtel, depuis 2017." },
+          description: "{{homes}} villas et maisons à travers le Portugal. Découvrez votre prochain séjour." },
     de: { title: 'Über Portugal Active | Villen mit Hotelservice in Portugal',
-          description: 'Wir betreiben {{homes}} Luxusvillen in ganz Portugal: Buchungen, Concierge, Reinigung. Die Privatsphäre eines Hauses, der Service eines Hotels, seit 2017.' },
+          description: "{{homes}} Villen und Ferienhäuser in Portugal. Entdecken Sie Ihren nächsten Aufenthalt." },
     it: { title: 'Chi siamo | Portugal Active | Ville con Servizio Hotel in Portogallo',
-          description: 'Gestiamo {{homes}} ville e case di lusso in tutto il Portogallo: prenotazioni, concierge, pulizie. La privacy di una casa, il servizio di un hotel, dal 2017.' },
+          description: "{{homes}} ville e case in Portogallo. Scopri il tuo prossimo soggiorno." },
     nl: { title: "Over Portugal Active | Villa's met Hotelservice in Portugal",
-          description: "Wij beheren {{homes}} luxevilla's in heel Portugal: boekingen, conciërge, schoonmaak. De privacy van een huis, de service van een hotel, sinds 2017." },
+          description: "{{homes}} villa’s en vakantiehuizen in Portugal. Ontdek je volgende verblijf." },
     fi: { title: 'Tietoa Portugal Activesta | Huvilat hotellin palvelulla Portugalissa',
-          description: 'Operoimme {{homes}} luksushuvilaa ympäri Portugalia: varaukset, concierge, siivous. Kodin yksityisyys, hotellin palvelu, vuodesta 2017.' },
+          description: "{{homes}} huvilaa ja lomakotia Portugalissa. Löydä seuraava lomasi." },
     sv: { title: 'Om Portugal Active | Villor med Hotellservice i Portugal',
-          description: 'Vi driver {{homes}} lyxvillor och semesterhus över hela Portugal: bokningar, concierge, städning. Ett hems avskildhet, ett hotells service, sedan 2017.' },
+          description: "{{homes}} villor och semesterhus i Portugal. Upptäck din nästa vistelse." },
   },
   '/contact': {
     en: { title: 'Contact Portugal Active | Plan Your Stay in Portugal',
@@ -664,14 +663,11 @@ const PAGE_META: Record<string, Record<string, MetaEntry>> = {
     sv: { title: 'Lyxiga Concierge-tjänster | Privat Kock, Spa, Transfer | Portugal Active',
           description: 'Lyft din vistelse med privat kock, hemspa, flygplatstransfer och skräddarsydda upplevelser. Boka tillsammans med din villa.' },
   },
-  '/legal/privacy': {
-    en: { title: 'Privacy Policy | Portugal Active',
-          description: 'How Portugal Active collects, uses and protects your personal data. GDPR compliant.' },
-  },
-  '/legal/terms': {
-    en: { title: 'Terms & Conditions | Portugal Active',
-          description: 'Terms and conditions for booking holiday properties and experiences with Portugal Active.' },
-  },
+  // The legal pages come from shared/legalPageMeta.ts, the same strings the
+  // pages pass to usePageMeta: 9 languages, equal before and after hydration
+  // and after a client-side navigation (auditoria 29 out, Regression:P6).
+  '/legal/privacy': legalPageMetaEntries('/legal/privacy'),
+  '/legal/terms': legalPageMetaEntries('/legal/terms'),
   '/best-rate-guarantee': {
     en: { title: 'Best Rate Guarantee | Portugal Active',
           description: 'Find the same home, dates and conditions cheaper on Airbnb or Booking.com no later than 24 hours after booking and Portugal Active matches the price. The terms, in plain words.' },
@@ -692,38 +688,29 @@ const PAGE_META: Record<string, Record<string, MetaEntry>> = {
     fi: { title: 'Parhaan hinnan takuu | Portugal Active',
           description: 'Löydä sama koti, päivämäärät ja ehdot halvemmalla Airbnb:stä tai Booking.comista 24 tunnin kuluessa varauksesta, niin Portugal Active vastaa hintaan. Ehdot selkokielellä.' },
   },
-  // Titles per language; the description is Guesty's policy summary from
-  // shared/cancellationPolicy.ts (the single source, never restated here).
-  '/legal/cancellation-policy': Object.fromEntries(
-    POLICY_LANGS.map((l) => [l, {
-      title: ({
-        en: 'Cancellation Policies | Portugal Active',
-        pt: 'Políticas de Cancelamento | Portugal Active',
-        es: 'Políticas de Cancelación | Portugal Active',
-        fr: "Politiques d'Annulation | Portugal Active",
-        de: 'Stornierungsbedingungen | Portugal Active',
-        it: 'Politiche di Cancellazione | Portugal Active',
-        nl: 'Annuleringsbeleid | Portugal Active',
-        sv: 'Avbokningspolicyer | Portugal Active',
-        fi: 'Peruutuskäytännöt | Portugal Active',
-      } as Record<string, string>)[l],
-      description: cancellationPolicyMetaDescription(l),
-    }]),
-  ),
-  '/legal/cookies': {
-    en: { title: 'Cookie Policy | Portugal Active',
-          description: 'How Portugal Active uses cookies to improve your browsing experience.' },
-  },
+  // Title and description from shared/cancellationPolicy.ts, the same strings
+  // the page passes to usePageMeta; the description is Guesty's policy summary
+  // (the single source, never restated here).
+  '/legal/cancellation-policy': pageMetaEntries(cancellationPolicyPageMeta),
+  '/legal/cookies': legalPageMetaEntries('/legal/cookies'),
 };
 
 /** Look up localized meta for a static path with graceful fallback to English. */
-/** Brand numbers inside PAGE_META are tokens ({{homes}}) filled from shared/brandFacts. */
+/** Marketing descriptions use the approved public figure, independent of live result counts. */
 function fillBrandTokens(m: MetaEntry): MetaEntry {
-  const fill = (t: string) => t.replace(/\{\{homes\}\}/g, HOME_COUNT_LABEL);
+  const fill = (t: string) => t.replace(/\{\{homes\}\}/g, HOME_COUNT_LABEL).replace(/\{\{ownHomes\}\}/g, HOME_COUNT_LABEL);
   return { title: fill(m.title), description: fill(m.description) };
 }
 
 function getPageMeta(path: string, lang: string): MetaEntry | null {
+  // The catalogue and client navigation read the same nine locale files.
+  if (path === '/homes') {
+    const t = localeTranslator(lang);
+    return {
+      title: `${t('homes.metaTitle', 'Luxury Villas in Portugal')} | Portugal Active`,
+      description: t('homes.metaDescription', 'Discover luxury villas and exclusive holiday homes in Portugal. Compare destinations, features and availability. Book with Portugal Active.'),
+    };
+  }
   const entry = PAGE_META[path];
   if (!entry) return null;
   const m = entry[lang] ?? entry.en ?? null;
@@ -738,27 +725,8 @@ function decodeEntities(s: string): string {
     .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ');
 }
 
-/** Cut a snippet to `max` characters without leaving half a thought: end on
- *  the last whole sentence when one fills most of the budget, else at a word
- *  boundary with an ellipsis — never mid-word ("e as nossa", auditoria
- *  set/2026). */
-function truncateWords(s: string, max: number): string {
-  const clean = String(s ?? '').replace(/\s+/g, ' ').trim();
-  if (clean.length <= max) return clean;
-  const window = clean.slice(0, max);
-  const sentenceEnd = Math.max(window.lastIndexOf('. '), window.lastIndexOf('! '), window.lastIndexOf('? '));
-  if (sentenceEnd > max * 0.6) return window.slice(0, sentenceEnd + 1);
-  const cut = clean.slice(0, max - 1);
-  const at = cut.lastIndexOf(' ');
-  return (at > max * 0.6 ? cut.slice(0, at) : cut).replace(/[\s,;:–—-]+$/, '') + '…';
-}
-
-/** Close a free-text fragment (an imported tagline) with a full stop so the
- *  sentence that follows doesn't run into it ("beach close Book direct"). */
-function asSentence(s: string): string {
-  const clean = String(s ?? '').replace(/\s+/g, ' ').trim();
-  return !clean || /[.!?…]$/.test(clean) ? clean : `${clean}.`;
-}
+// truncateWords / asSentence live in shared/propertyMeta.ts: the client's
+// home-page meta must cut descriptions exactly as the server does.
 
 const DEFAULT_OG_IMAGE = 'https://www.portugalactive.com/hero/home-mirante-tennis-og.jpg';
 
@@ -838,9 +806,12 @@ function buildPropertyGraph(prop: any, lang: string): Record<string, unknown> {
     longitude: prop.address?.lng ?? prop.longitude,
     checkinTime: prop.checkInTime,
     checkoutTime: prop.checkOutTime,
-    aggregateRating: prop.averageRating && prop.reviewCount ? {
-      ratingValue: Number(prop.averageRating), reviewCount: Number(prop.reviewCount),
-    } : null,
+    // What the page shows (shared/reviewStats.ts): the real average of every
+    // review, one decimal, only from three reviews.
+    aggregateRating: (() => {
+      const agg = displayedAggregate(prop);
+      return agg.average === null ? null : { ratingValue: agg.average, reviewCount: agg.count };
+    })(),
   }, lang);
 
   const breadcrumb = {
@@ -852,43 +823,50 @@ function buildPropertyGraph(prop: any, lang: string): Record<string, unknown> {
     ],
   };
 
-  // Mirror the client's "Good to know" FAQ so crawlers that don't execute JS
-  // (most AI crawlers) see the same FAQPage the hydrated page emits. en+pt
-  // templates, en fallback elsewhere — same pattern as collections meta.
-  const pt = lang === 'pt';
-  const faq: Array<{ q: string; a: string }> = [];
-  if (prop.maxGuests != null) {
-    faq.push(pt
-      ? { q: `Quantos hóspedes pode receber ${name}?`, a: `${name} recebe até ${prop.maxGuests} hóspedes em ${prop.bedrooms} quartos com ${prop.bathrooms} casas de banho.` }
-      : { q: `How many guests can ${name} sleep?`, a: `${name} sleeps up to ${prop.maxGuests} guests across ${prop.bedrooms} bedrooms with ${prop.bathrooms} bathrooms.` });
-  }
-  if (prop.petsAllowed === true) {
-    faq.push(pt
-      ? { q: 'Posso levar o meu animal de estimação?', a: `Sim — ${name} aceita animais de estimação. Avise-nos ao reservar; pode aplicar-se uma pequena taxa adicional.` }
-      : { q: 'Can I bring my pet?', a: `Yes — ${name} welcomes pets. Let us know when you book; a small additional fee may apply.` });
-  }
-  // No hardcoded night count — the synced terms value drifts from the
-  // calendar, which is the only per-season source of truth.
-  faq.push(pt
-    ? { q: 'Qual é a estadia mínima?', a: 'A estadia mínima varia com a época — o calendário mostra o requisito exato para as suas datas. Em julho e agosto as estadias são de sábado a sábado com mínimo de 7 noites.' }
-    : { q: 'What is the minimum stay?', a: 'The minimum stay varies by season — the calendar shows the exact requirement for your dates. In July and August stays run Saturday to Saturday with a 7-night minimum.' });
-  // Same cancellation Q&A as the visible "Good to know" (shared source = Guesty's
-  // codes), in the same pt/en language as the rest of this FAQPage.
-  const faqLang = pt ? 'pt' : 'en';
-  faq.push({ q: cancellationPolicyCopy(faqLang).question, a: cancellationPolicySummary(faqLang) });
-  faq.push(pt
-    ? { q: 'Porquê reservar diretamente com a Portugal Active?', a: 'Reservar direto garante o melhor preço online sem taxas de serviço de OTAs, concierge dedicado por WhatsApp e uma equipa local que gere a casa de ponta a ponta.' }
-    : { q: 'Why book directly with Portugal Active?', a: 'Booking direct gets you the best rate online with no OTA service fees, a dedicated WhatsApp concierge, and a local team that operates the home end to end.' });
-  const faqPage = {
-    '@type': 'FAQPage',
-    mainEntity: faq.map((f) => ({
-      '@type': 'Question',
-      name: f.q,
-      acceptedAnswer: { '@type': 'Answer', text: f.a },
-    })),
-  };
+  // The visible "Good to know" list, built by the same function the page uses
+  // (shared/pdpFaq.ts) from the same catalogues, in the page's language. It
+  // used to be a server-only English/Portuguese FAQ with a "best rate" answer
+  // on every home (partner homes included) and a July/August rule no home has
+  // (auditoria out/2026, seo-health-faq-jsonld-drift).
+  const faq = buildPdpFaq(
+    { name: propertyPageName(prop) || name, checkInTime: prop.checkInTime, checkOutTime: prop.checkOutTime, petsAllowed: prop.petsAllowed },
+    lang,
+    localeTranslator(lang),
+  );
 
-  return { '@context': 'https://schema.org', '@graph': [vacationRental, breadcrumb, faqPage] };
+  return { '@context': 'https://schema.org', '@graph': [vacationRental, breadcrumb, faqPageNode(faq)] };
+}
+
+/* ── i18n catalogues on the server ────────────────────────────────────────
+   The client's locale files (client/src/i18n/locales/<lang>.json), read once.
+   Used where the bot HTML must say exactly what the hydrated page says — the
+   home-page FAQPage. Lookup order matches i18next's: the language, then
+   English, then the inline fallback. */
+const _localeCatalogues = new Map<string, Record<string, any> | null>();
+function localeCatalogue(lang: string): Record<string, any> | null {
+  if (!_localeCatalogues.has(lang)) {
+    let data: Record<string, any> | null = null;
+    try {
+      data = JSON.parse(fs.readFileSync(path.join(process.cwd(), 'client', 'src', 'i18n', 'locales', `${lang}.json`), 'utf8'));
+    } catch { data = null; }
+    _localeCatalogues.set(lang, data);
+  }
+  return _localeCatalogues.get(lang) ?? null;
+}
+function lookupKey(cat: Record<string, any> | null, key: string): string | undefined {
+  let node: any = cat;
+  for (const part of key.split('.')) {
+    if (node == null || typeof node !== 'object') return undefined;
+    node = node[part];
+  }
+  return typeof node === 'string' ? node : undefined;
+}
+function localeTranslator(lang: string): FaqTranslate {
+  const l = ALL_LANGS.includes(lang) ? lang : 'en';
+  return (key, fallback, vars) => {
+    const raw = lookupKey(localeCatalogue(l), key) ?? (l !== 'en' ? lookupKey(localeCatalogue('en'), key) : undefined) ?? fallback;
+    return interpolate(raw, vars);
+  };
 }
 
 /** Safely convert any date-ish value to a YYYY-MM-DD string, or null. */
@@ -1071,6 +1049,26 @@ function buildStaticSeoBody(lang: string, title: string, description: string): s
   return `<article>${h1}${desc}${nav}</article>`;
 }
 
+/** Match the visible destination facts and FAQs if SSR temporarily falls back.
+ *  Normal SSR continues to render the existing guide and live home cards. */
+function buildDestinationSeoBody(lang: string, dest: any): string {
+  const copy = destinationSearchCopy(dest.slug, lang);
+  const t = localeTranslator(lang);
+  const localHomes = copy ? `<h2>${escText(copy.heading)}</h2><p>${escText(copy.description)}</p><a href="/${lang}${escAttr(destinationHomesHref(dest))}">${escText(t('destinationDetail.viewAllHomes', 'View all homes'))}</a>` : '';
+  const faqs = (dest.faqs ?? []).map((f: { question: string; answer: string }) =>
+    `<h3>${escText(f.question)}</h3><p>${escText(f.answer)}</p>`).join('');
+  return buildStaticSeoBody(lang, dest.name, dest.heroSubtitle || dest.description || '').replace('</article>', `${localHomes}${faqs ? `<h2>${escText(t('destinationDetail.guide.faqsTitle', 'Frequently asked questions'))}</h2>${faqs}` : ''}</article>`);
+}
+
+/** Match the catalogue's visible editorial copy if SSR temporarily falls back. */
+function buildHomesSeoBody(lang: string, title: string, description: string): string {
+  const translate = localeTranslator(lang);
+  const copy = homesSeoContent(key => translate(key, key));
+  const links = copy.regions.map(region => `<li><a href="/${lang}/destinations/${region.slug}">${escText(region.name)}</a></li>`).join('');
+  const questions = copy.faqs.map(faq => `<h3>${escText(faq.question)}</h3><p>${escText(faq.answer)}</p>`).join('');
+  return buildStaticSeoBody(lang, title, description).replace('</article>', `<p>${escText(copy.intro)}</p><h2>${escText(copy.regionsTitle)}</h2><ul>${links}</ul><h2>${escText(copy.faqTitle)}</h2>${questions}</article>`);
+}
+
 /** Split free text into escaped <p> paragraphs, capped at maxTotal chars. */
 function renderParagraphs(text: string, maxTotal = 3500): string {
   if (!text || typeof text !== 'string') return '';
@@ -1105,6 +1103,52 @@ function buildPropertySeoBody(prop: any, lang: string): string {
     ? `<h2>${escText(L.amenities)}</h2><ul>${amenities.slice(0, 30).map(a => `<li>${escText(a)}</li>`).join('')}</ul>`
     : '';
   return `<article>${breadcrumb}<h1>${escText(name)}</h1>${loc}${img}${tagline}${desc}${amenityList}</article>`;
+}
+
+/** The English record with the language's override laid over it — the same
+ *  deep merge the page does (shared/propertyLocalization.ts). */
+function localizePropertyForLang(prop: any, lang: string): any {
+  if (!prop || lang === 'en') return prop;
+  return mergePropertyOverrides(prop, loadI18nOverrides('properties', lang)) ?? prop;
+}
+
+/** Meta, JSON-LD and crawlable body of /{lang}/homes/{slug}. Title and
+ *  description come from shared/propertyMeta.ts, which the hydrated page
+ *  calls with the same record — so the browser has nothing to rewrite. */
+function buildPropertyDynamicMeta(rawProp: any, lang: string): DynamicMeta {
+  const prop = localizePropertyForLang(rawProp, lang);
+  // The curated display name goes into title, og and the body — never the raw
+  // Guesty seoTitle ("<OTA title> — Portugal Active"), which produced the
+  // double brand (auditoria set/2026, N9). Imported Guesty SEO snippets can
+  // still carry retired names and inclusions, so they are not used either.
+  const meta = propertyPageMeta(prop, lang);
+  return {
+    title: meta.title,
+    description: meta.description,
+    image: meta.image,
+    url: `${BOT_BASE_URL}/${lang}${meta.path}`,
+    type: 'place',
+    // Server-render VacationRental + BreadcrumbList JSON-LD. domId matches the
+    // client `<StructuredData id={`property-${slug}`}>`.
+    schemaDomId: `sd-property-${prop.slug}`,
+    schemaGraph: buildPropertyGraph(prop, lang),
+    bodyHtml: buildPropertySeoBody(prop, lang),
+  };
+}
+
+/** SSR prefetch of a home page: the English record (what the tRPC query
+ *  returns, so client refetches agree with the cache) plus this home's
+ *  override for the page's language, which the page applies on its first
+ *  render — the server HTML is then in the page's language, not English
+ *  under a translated heading (auditoria out/2026). Read-only. */
+function buildPropertyPrefetch(slug: string, prop: any, lang: string): Record<string, unknown> {
+  const out: Record<string, unknown> = { propertyBySlug: { slug, data: prop } };
+  if (prop && lang !== 'en') {
+    const ov = propertyOverrideFor(prop, loadI18nOverrides('properties', lang));
+    const key = propertyOverrideKey(prop);
+    if (ov && key) out.propertyOverrides = { lang, slug, data: { [key]: ov } };
+  }
+  return out;
 }
 
 function buildExperienceSeoBody(exp: any, lang: string): string {
@@ -1319,141 +1363,21 @@ const DESTINATION_DESCRIPTION: Record<string, Record<string, string>> = {
    from Drizzle. Only English SEO text lives in DB, so we wrap the English
    brand name / post title with per-language framing to localize meta for
    the 8 other languages. Proper names (property "Casa do Minho", post
-   titles) stay in the original language — only the framing is translated. */
+   titles) stay in the original language — only the framing is translated.
 
-/** Label for a destination slug in the visitor's language. Used in property
- *  meta (e.g. "in Minho Coast, Portugal"). Keeps region name untranslated
- *  where it's a proper noun (Minho, Alentejo, Algarve); translates "Coast",
- *  "Porto & Douro", "Lisbon". */
-const DEST_LABEL: Record<string, Record<string, string>> = {
-  douro: {
-    en: 'the Douro Valley', pt: 'Douro', es: 'el Duero', fr: 'la vallée du Douro',
-    de: 'Douro-Tal', it: 'Valle del Douro', nl: 'Douro-vallei', fi: 'Douron laakso',
-    sv: 'Dourodalen',
-  },
-  minho: {
-    en: 'Minho Coast', pt: 'Costa do Minho', es: 'Costa del Miño', fr: 'Côte du Minho',
-    de: 'Minho-Küste', it: 'Costa del Minho', nl: 'Minho-kust', fi: 'Minhon rannikko',
-    sv: 'Minhokusten',
-  },
-  porto: {
-    en: 'Porto & Douro', pt: 'Porto e Douro', es: 'Oporto y Duero', fr: 'Porto et Douro',
-    de: 'Porto & Douro', it: 'Porto e Douro', nl: 'Porto & Douro', fi: 'Porto ja Douro',
-    sv: 'Porto & Douro',
-  },
-  lisbon: {
-    en: 'Lisbon', pt: 'Lisboa', es: 'Lisboa', fr: 'Lisbonne', de: 'Lissabon',
-    it: 'Lisbona', nl: 'Lissabon', fi: 'Lissabon', sv: 'Lissabon',
-  },
-  alentejo: {
-    en: 'Alentejo', pt: 'Alentejo', es: 'Alentejo', fr: 'Alentejo', de: 'Alentejo',
-    it: 'Alentejo', nl: 'Alentejo', fi: 'Alentejo', sv: 'Alentejo',
-  },
-  algarve: {
-    en: 'Algarve', pt: 'Algarve', es: 'Algarve', fr: 'Algarve', de: 'Algarve',
-    it: 'Algarve', nl: 'Algarve', fi: 'Algarve', sv: 'Algarve',
-  },
-};
+   Home pages: PROPERTY_TITLE / PROPERTY_DESCRIPTION come from
+   shared/propertyMeta.ts, the builder the hydrated page uses too.
 
-function destLabel(slug: string | null | undefined, lang: string): string {
-  if (!slug) return '';
-  const key = slug.toLowerCase();
-  return DEST_LABEL[key]?.[lang] ?? DEST_LABEL[key]?.en ?? slug;
-}
+   Places inside a sentence come from shared/regionPhrases.ts, with the
+   article and preposition each language needs ("no Minho", "dans le Minho",
+   "an der Algarve"); the old label table interpolated "Minho Coast" after a
+   fixed preposition ("em Costa do Minho", "à Côte du Minho", "in Minho-Küste")
+   and called inland homes and activities coastal (auditoria out/2026,
+   i18n-copy-08). */
 
-/** Property title: "{name} | {bedrooms}-bedroom villa in {destination} | Portugal Active" (per-lang). */
-const PROPERTY_TITLE: Record<string, (p: { name: string; bedrooms?: number | null; destination: string }) => string> = {
-  en: ({ name, bedrooms, destination }) => {
-    const b = bedrooms ? `${bedrooms}-Bedroom ` : '';
-    return `${name} | ${b}Luxury Villa in ${destLabel(destination, 'en')} | Portugal Active`;
-  },
-  pt: ({ name, bedrooms, destination }) => {
-    const b = bedrooms ? `T${bedrooms} ` : '';
-    return `${name} | Casa de Luxo ${b}em ${destLabel(destination, 'pt')} | Portugal Active`;
-  },
-  es: ({ name, bedrooms, destination }) => {
-    const b = bedrooms ? `de ${bedrooms} dormitorios ` : '';
-    return `${name} | Villa de Lujo ${b}en ${destLabel(destination, 'es')} | Portugal Active`;
-  },
-  fr: ({ name, bedrooms, destination }) => {
-    const b = bedrooms ? `${bedrooms} chambres ` : '';
-    return `${name} | Villa de Luxe ${b}à ${destLabel(destination, 'fr')} | Portugal Active`;
-  },
-  de: ({ name, bedrooms, destination }) => {
-    const b = bedrooms ? `${bedrooms}-Schlafzimmer-` : '';
-    return `${name} | ${b}Luxusvilla in ${destLabel(destination, 'de')} | Portugal Active`;
-  },
-  it: ({ name, bedrooms, destination }) => {
-    const b = bedrooms ? `con ${bedrooms} camere da letto ` : '';
-    return `${name} | Villa di Lusso ${b}in ${destLabel(destination, 'it')} | Portugal Active`;
-  },
-  nl: ({ name, bedrooms, destination }) => {
-    const b = bedrooms ? `met ${bedrooms} slaapkamers ` : '';
-    return `${name} | Luxevilla ${b}in ${destLabel(destination, 'nl')} | Portugal Active`;
-  },
-  fi: ({ name, bedrooms, destination }) => {
-    const b = bedrooms ? `${bedrooms} makuuhuoneen ` : '';
-    return `${name} | ${b}Luksushuvila – ${destLabel(destination, 'fi')} | Portugal Active`;
-  },
-  sv: ({ name, bedrooms, destination }) => {
-    const b = bedrooms ? `med ${bedrooms} sovrum ` : '';
-    return `${name} | Lyxvilla ${b}i ${destLabel(destination, 'sv')} | Portugal Active`;
-  },
-};
-
-/** Property description template. Uses tagline if available, else generates
- *  a descriptive sentence. Closes with a localized CTA. Trimmed to 155 chars. */
-const PROPERTY_DESCRIPTION: Record<string, (p: { tagline?: string | null; bedrooms?: number | null; maxGuests?: number | null; destination: string; name: string }) => string> = {
-  en: ({ tagline, bedrooms, maxGuests, destination, name }) => {
-    const base = (tagline && asSentence(tagline)) || `${bedrooms ? `${bedrooms}-bedroom ` : ''}luxury villa in ${destLabel(destination, 'en')}${maxGuests ? ` for up to ${maxGuests} guests` : ''}.`;
-    return `${name}. ${base} Book direct with Portugal Active.`;
-  },
-  // Imported taglines can remain English. On translated routes use the
-  // localised factual template instead of producing mixed-language snippets.
-  pt: ({ tagline, bedrooms, maxGuests, destination, name }) => {
-    const base = `Casa de luxo ${bedrooms ? `T${bedrooms} ` : ''}em ${destLabel(destination, 'pt')}${maxGuests ? ` para até ${maxGuests} hóspedes` : ''}.`;
-    return `${name}. ${base} Reserve diretamente com a Portugal Active.`;
-  },
-  es: ({ tagline, bedrooms, maxGuests, destination, name }) => {
-    const base = `Villa de lujo ${bedrooms ? `de ${bedrooms} dormitorios ` : ''}en ${destLabel(destination, 'es')}${maxGuests ? ` para hasta ${maxGuests} huéspedes` : ''}.`;
-    return `${name}. ${base} Reserve directamente con Portugal Active.`;
-  },
-  fr: ({ tagline, bedrooms, maxGuests, destination, name }) => {
-    const base = `Villa de luxe ${bedrooms ? `${bedrooms} chambres ` : ''}à ${destLabel(destination, 'fr')}${maxGuests ? ` jusqu'à ${maxGuests} personnes` : ''}.`;
-    return `${name}. ${base} Réservez en direct avec Portugal Active.`;
-  },
-  de: ({ tagline, bedrooms, maxGuests, destination, name }) => {
-    const base = `Luxusvilla ${bedrooms ? `mit ${bedrooms} Schlafzimmern ` : ''}in ${destLabel(destination, 'de')}${maxGuests ? ` für bis zu ${maxGuests} Gäste` : ''}.`;
-    return `${name}. ${base} Buchen Sie direkt bei Portugal Active.`;
-  },
-  it: ({ tagline, bedrooms, maxGuests, destination, name }) => {
-    const base = `Villa di lusso ${bedrooms ? `con ${bedrooms} camere ` : ''}in ${destLabel(destination, 'it')}${maxGuests ? ` fino a ${maxGuests} ospiti` : ''}.`;
-    return `${name}. ${base} Prenota direttamente con Portugal Active.`;
-  },
-  nl: ({ tagline, bedrooms, maxGuests, destination, name }) => {
-    const base = `Luxevilla ${bedrooms ? `met ${bedrooms} slaapkamers ` : ''}in ${destLabel(destination, 'nl')}${maxGuests ? ` tot ${maxGuests} gasten` : ''}.`;
-    return `${name}. ${base} Boek direct bij Portugal Active.`;
-  },
-  fi: ({ tagline, bedrooms, maxGuests, destination, name }) => {
-    const base = `Luksushuvila ${bedrooms ? `${bedrooms} makuuhuoneella ` : ''}kohteessa ${destLabel(destination, 'fi')}${maxGuests ? `, jopa ${maxGuests} hengelle` : ''}.`;
-    return `${name}. ${base} Varaa suoraan Portugal Activesta.`;
-  },
-  sv: ({ tagline, bedrooms, maxGuests, destination, name }) => {
-    const base = `Lyxvilla ${bedrooms ? `med ${bedrooms} sovrum ` : ''}i ${destLabel(destination, 'sv')}${maxGuests ? ` för upp till ${maxGuests} gäster` : ''}.`;
-    return `${name}. ${base} Boka direkt med Portugal Active.`;
-  },
-};
-
-/** "on the Minho Coast", "na Costa do Minho", "en la Costa del Miño" — not
- *  "in Minho Coast" / "em Costa do Minho" / "en Costa del Miño". */
-function enIn(label: string): string {
-  return /Coast$/.test(label) ? `on the ${label}` : `in ${label}`;
-}
-function ptIn(label: string): string {
-  return /^(Costa|Serra|Ria)\b/.test(label) ? `na ${label}` : `em ${label}`;
-}
-function esIn(label: string): string {
-  return /^(Costa|Sierra|Serra|Ría)\b/.test(label) ? `en la ${label}` : `en ${label}`;
+/** "{name} in the Minho" — the region phrase for a slug, or '' without one. */
+function inPlace(destination: string | null | undefined, lang: string): string {
+  return destination ? placePhrases(destination, lang).in : '';
 }
 
 /** Localised experience names usually say where they are already ("Canyoning
@@ -1467,29 +1391,27 @@ function experienceTitle(lang: string, e: { name: string; destination?: string |
 }
 
 /** Experience title template. */
-const EXPERIENCE_TITLE: Record<string, (e: { name: string; destination?: string | null }) => string> = {
-  en: ({ name, destination }) => destination ? `${name} ${enIn(destLabel(destination, 'en'))}, Portugal | Portugal Active` : `${name} | Portugal Active`,
-  pt: ({ name, destination }) => destination ? `${name} ${ptIn(destLabel(destination, 'pt'))}, Portugal | Portugal Active` : `${name} | Portugal Active`,
-  es: ({ name, destination }) => destination ? `${name} ${esIn(destLabel(destination, 'es'))}, Portugal | Portugal Active` : `${name} | Portugal Active`,
-  fr: ({ name, destination }) => destination ? `${name} à ${destLabel(destination, 'fr')}, Portugal | Portugal Active` : `${name} | Portugal Active`,
-  de: ({ name, destination }) => destination ? `${name} in ${destLabel(destination, 'de')}, Portugal | Portugal Active` : `${name} | Portugal Active`,
-  it: ({ name, destination }) => destination ? `${name} a ${destLabel(destination, 'it')}, Portogallo | Portugal Active` : `${name} | Portugal Active`,
-  nl: ({ name, destination }) => destination ? `${name} in ${destLabel(destination, 'nl')}, Portugal | Portugal Active` : `${name} | Portugal Active`,
-  fi: ({ name, destination }) => destination ? `${name} – ${destLabel(destination, 'fi')}, Portugali | Portugal Active` : `${name} | Portugal Active`,
-  sv: ({ name, destination }) => destination ? `${name} i ${destLabel(destination, 'sv')}, Portugal | Portugal Active` : `${name} | Portugal Active`,
-};
+const COUNTRY: Record<string, string> = { it: 'Portogallo', fi: 'Portugali' };
+const EXPERIENCE_TITLE: Record<string, (e: { name: string; destination?: string | null }) => string> = Object.fromEntries(
+  ALL_LANGS.map((lang) => [lang, ({ name, destination }: { name: string; destination?: string | null }) => {
+    if (!destination) return `${name} | Portugal Active`;
+    // Finnish inflects the place itself; the dash keeps the name untouched.
+    const where = lang === 'fi' ? `– ${placePhrases(destination, lang).name}` : inPlace(destination, lang);
+    return `${name} ${where}, ${COUNTRY[lang] ?? 'Portugal'} | Portugal Active`;
+  }]),
+);
 
 /** Experience description: preserve tagline if present; otherwise generate. */
 const EXPERIENCE_DESCRIPTION: Record<string, (e: { name: string; tagline?: string | null; duration?: string | null; destination?: string | null }) => string> = {
-  en: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` in ${destLabel(destination, 'en')}` : ''}. Guided by local experts. Book direct with Portugal Active.`,
-  pt: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` em ${destLabel(destination, 'pt')}` : ''}. Guiado por especialistas locais. Reserve direto com a Portugal Active.`,
-  es: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` en ${destLabel(destination, 'es')}` : ''}. Guiado por expertos locales. Reserva directa con Portugal Active.`,
-  fr: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` à ${destLabel(destination, 'fr')}` : ''}. Guidé par des experts locaux. Réservation directe avec Portugal Active.`,
-  de: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` in ${destLabel(destination, 'de')}` : ''}. Geführt von lokalen Experten. Direkt bei Portugal Active buchen.`,
-  it: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` a ${destLabel(destination, 'it')}` : ''}. Guidato da esperti locali. Prenota diretto con Portugal Active.`,
-  nl: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` in ${destLabel(destination, 'nl')}` : ''}. Begeleid door lokale experts. Direct boeken bij Portugal Active.`,
-  fi: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` kohteessa ${destLabel(destination, 'fi')}` : ''}. Paikallisten asiantuntijoiden opastama. Varaa suoraan Portugal Activesta.`,
-  sv: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` i ${destLabel(destination, 'sv')}` : ''}. Guidad av lokala experter. Boka direkt med Portugal Active.`,
+  en: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` ${inPlace(destination, 'en')}` : ''}. Guided by local experts. Book direct with Portugal Active.`,
+  pt: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` ${inPlace(destination, 'pt')}` : ''}. Guiado por especialistas locais. Reserve diretamente com a Portugal Active.`,
+  es: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` ${inPlace(destination, 'es')}` : ''}. Guiado por expertos locales. Reserve directamente con Portugal Active.`,
+  fr: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` ${inPlace(destination, 'fr')}` : ''}. Guidé par des experts locaux. Réservation directe avec Portugal Active.`,
+  de: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` ${inPlace(destination, 'de')}` : ''}. Geführt von lokalen Experten. Direkt bei Portugal Active buchen.`,
+  it: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` ${inPlace(destination, 'it')}` : ''}. Guidato da esperti locali. Prenoti direttamente con Portugal Active.`,
+  nl: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` ${inPlace(destination, 'nl')}` : ''}. Begeleid door lokale experts. Direct boeken bij Portugal Active.`,
+  fi: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` – ${placePhrases(destination, 'fi').name}` : ''}. Paikallisten asiantuntijoiden opastama. Varaa suoraan Portugal Activesta.`,
+  sv: ({ name, tagline, duration, destination }) => (tagline && asSentence(tagline)) || `${name}${duration ? ` — ${duration}` : ''}${destination ? ` ${inPlace(destination, 'sv')}` : ''}. Guidad av lokala experter. Boka direkt med Portugal Active.`,
 };
 
 /** Service title. */
@@ -1531,41 +1453,87 @@ const BLOG_SUFFIX: Record<string, string> = {
   sv: ' | Portugal Active-journalen',
 };
 
-export function serveStatic(app: Express) {
-  const distPath =
+// Dynamic content prefixes: if a slug under these paths doesn't match any
+// record in the data source, we return 404 (not 200 = soft 404).
+// Destinations joined in out/2026: "/en/destinations/<anything>" answered
+// 200, "index, follow", with the homepage title (seo-health-soft-404).
+const DYNAMIC_CONTENT_PREFIXES = ["/homes/", "/collections/", "/blog/", "/services/", "/experiences/", "/activities/", "/destinations/"];
+
+/** The shell's robots meta, rewritten to keep the page out of the index. */
+function forceNoindex(html: string): string {
+  return html.replace(/<meta name="robots" content="[^"]*"/, '<meta name="robots" content="noindex, nofollow"');
+}
+
+/** A missing page has no language versions: its "alternates" are 404s too.
+ *  injectLocaleTags runs before the status is known and wrote the full
+ *  hreflang block on every 404; the language card read it and offered
+ *  "Auf Deutsch ansehen" on "Experience not found", spending the visit's one
+ *  card on a dead page (verificação final de 29 out 2026, P7). */
+export function stripHreflang(html: string): string {
+  return html.replace(/\s*<link\s+rel="alternate"\s+hreflang="[^"]*"[^>]*\/?>\s*/g, '\n');
+}
+
+export function serveStatic(app: Express, opts: { distPath?: string } = {}) {
+  // opts.distPath: tests serve a small fixture build (perf-ssr-html.test.ts).
+  const distPath = opts.distPath ?? (
     process.env.NODE_ENV === "development"
       ? path.resolve(import.meta.dirname, "../..", "dist", "public")
-      : path.resolve(import.meta.dirname, "public");
+      : path.resolve(import.meta.dirname, "public"));
   if (!fs.existsSync(distPath)) {
     console.error(
       `Could not find the build directory: ${distPath}, make sure to build the client first`
     );
   }
 
+  // setStaticFileHeaders: imagens, vídeo, fontes, JS e CSS com
+  // Cross-Origin-Resource-Policy: cross-origin (logótipo dos emails, fotos
+  // ligadas de outros sites); o HTML fica same-origin (lib/security-headers.ts).
   app.use("/assets", express.static(path.join(distPath, "assets"), {
     maxAge: "1y",
     immutable: true,
+    setHeaders: setStaticFileHeaders,
   }));
+
+  // /.well-known/ (llms.txt) is public on purpose. Every other dot-path of the
+  // build is not: dist/public/.vite/manifest.json is the map of the source
+  // modules (admin pages included) that server/lib/routeAssets.ts reads from
+  // disk, and send only hides a dot-FILE by default, not a dot-folder (review
+  // of PR #177). dotfiles: "ignore" below lets those paths fall through to the
+  // 404 page; send decodes the path first, so /%2Evite/… is covered too.
+  app.use("/.well-known", express.static(path.join(distPath, ".well-known"), {
+    maxAge: "1h",
+    setHeaders: setStaticFileHeaders,
+    index: false,
+    redirect: false,
+  }));
+
+  // A partner home's photos are published as /homes/photos/<slug>/… and sit
+  // on disk in a folder named after the supplier's reference: the alias sends
+  // the request on to that folder and the handler below serves the file, with
+  // the same headers as any other (lib/partnerPhotos.ts).
+  app.use("/homes/photos", partnerPhotoAlias(partnerPhotoFolder));
 
   app.use(express.static(distPath, {
     maxAge: "1h",
+    setHeaders: setStaticFileHeaders,
+    dotfiles: "ignore",
     // Do NOT let express.static serve index.html for directory requests.
     // Otherwise "/" is served as the raw shell with a 200 before the
     // bare-path redirect middleware runs — forcing a client-side
     // LocaleRouter redirect to /en (a full second app boot, ~4s on mobile).
-    // With index:false, "/" falls through to the 301 → /en redirect.
+    // With index:false, "/" reaches the minimal automatic-language entry.
     index: false,
+    // Nor add a slash to a bare page path that happens to match a folder of
+    // client/public (/homes, /destinations, /experiences…): that was an extra
+    // 301 (/homes?gclid=… → /homes/?gclid=… → /en/homes/?gclid=…), with no
+    // Cache-Control, carrying the visitor's click id. The path now falls
+    // through to the bare-path redirect below: one hop, and noStoreIfTracked.
+    redirect: false,
   }));
 
   const SUPPORTED_LANGS = ['en', 'pt', 'fr', 'es', 'it', 'fi', 'de', 'nl', 'sv'];
 
-  const KNOWN_ROUTES = new Set([
-    "/", "/homes", "/about", "/contact", "/services", "/adventures",
-    "/events", "/corporate-retreats", "/blog", "/faq", "/careers", "/owners", "/login", "/account",
-    "/legal/privacy", "/legal/terms", "/legal/cookies", "/legal/cancellation-policy", "/admin", "/404",
-    "/destinations", "/experiences", "/concierge", "/best-rate-guarantee",
-  ]);
-  const KNOWN_PREFIXES = ["/homes/", "/collections/", "/destinations/", "/blog/", "/services/", "/admin/", "/booking/", "/experiences/", "/activities/", "/checkout/"];
+  // Which paths are pages of the app: lib/clientRoutes.ts (clientPageStatus).
 
   /** Strip locale prefix from path: /pt/homes → /homes */
   function stripLocale(pathname: string): string {
@@ -1576,24 +1544,32 @@ export function serveStatic(app: Express) {
     return pathname;
   }
 
-  // Redirect bare paths to locale-prefixed paths for SEO
+  // First visits use navigator.languages; explicit URLs are never redirected.
+  // A tiny entry page also sees existing localStorage language choices, which
+  // a server-only Accept-Language redirect would otherwise override.
   app.use("*", async (req, res, next) => {
     const p = req.originalUrl.split("?")[0];
-    const segments = p.split('/').filter(Boolean);
-
-    // If first segment is a supported locale, continue
-    if (segments[0] && SUPPORTED_LANGS.includes(segments[0].toLowerCase())) {
-      return next();
-    }
-
-    // If it's an asset, API, or static file request, skip
-    if (p.startsWith('/assets/') || p.startsWith('/api/') || p.includes('.')) {
-      return next();
-    }
-
-    // Redirect to /en/ prefixed version
+    if (!shouldSelectLanguage(p)) return next();
     const query = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
-    return res.redirect(301, `/en${p === '/' ? '' : p}${query}`);
+    res.set({
+      'Cache-Control': 'private, no-store',
+      'CDN-Cache-Control': 'no-store',
+      'Cloudflare-CDN-Cache-Control': 'no-store',
+      'Vary': 'Accept-Language, Cookie, User-Agent',
+    });
+    // Preserve the established crawler/x-default destination. Localized page
+    // canonical/hreflang tags and HTML caching remain unchanged.
+    if (BOT_UA_RE.test(req.headers['user-agent'] || '')) {
+      return res.redirect(301, `/en${p === '/' ? '' : p}${query}`);
+    }
+    // A path the app has no page for in any language says so here already:
+    // /zz-anything (and /404) answered 200 on this hop and only the
+    // /{lang}/… it forwards to answered 404. The entry page is the same, so
+    // the visitor still lands on the "not found" screen in their language.
+    // Content sections (/homes/<slug>…) stay 200: whether the record exists
+    // is decided on the localized URL.
+    const entryStatus = clientPageStatus(normalisePagePath(p));
+    return res.type('html').status(entryStatus).end(languageEntryHtml(p, query, req.headers['accept-language'], req.headers.cookie));
   });
 
   /** Extract the locale prefix from a path. Returns 'en' as fallback. */
@@ -1613,14 +1589,11 @@ export function serveStatic(app: Express) {
       const rest = segments.slice(2).join('/');
       const query = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
       // Redirect /{lang}/journal/slug → /{lang}/blog/slug
+      noStoreIfTracked(res, query);
       return res.redirect(301, `/${lang}/blog${rest ? `/${rest}` : ''}${query}`);
     }
     return next();
   });
-
-  // Dynamic content prefixes: if a slug under these paths doesn't match
-  // any record in the data source, we return 404 (not 200 = soft 404).
-  const DYNAMIC_CONTENT_PREFIXES = ["/homes/", "/collections/", "/blog/", "/services/", "/experiences/", "/activities/"];
 
   // ── SSR (gated by SSR_ENABLED) ───────────────────────────────────────────
   type SsrRender = (
@@ -1632,13 +1605,16 @@ export function serveStatic(app: Express) {
   let _ssrRender: SsrRender | null = null;
   let _ssrUnavailable = false;
 
-  // Memoise the SSR render output per locale-prefixed path. The render is
-  // deterministic per path (live pricing is client-hydrated, so it isn't in this
-  // markup; property data has its own cache) and query strings don't affect it.
-  // Cloudflare serves the HTML as `DYNAMIC` (uncached), so WITHOUT this every
-  // request re-runs the full React render on the origin — the source of the TTFB
-  // tail latency and the per-request server load. With it, repeat views of a URL
-  // skip the render entirely. 5-min TTL keeps content fresh after a Guesty sync.
+  // Memoise the SSR render output per locale-prefixed URL. Keyed by the URL
+  // WITHOUT tracking parameters (utm_*, gclid, fbclid… — lib/trackingParams.ts):
+  // they never change the markup, and keying on them meant every ad click (a
+  // unique gclid each) rendered the page from scratch and evicted a real page
+  // from this FIFO (auditoria out/2026, performance-01-html-edge-cache). The
+  // page is also RENDERED from that clean URL, so no visitor's click id can end
+  // up in markup that is shared. Other parameters (dates, guests, filters) do
+  // change the page and stay in the key. Without this cache every edge miss
+  // re-runs the full React render on the origin. 5-min TTL keeps content fresh
+  // after a Guesty sync.
   const SSR_RENDER_TTL_MS = 5 * 60 * 1000;
   const SSR_RENDER_CACHE_MAX = 400;
   /** Destination slugs whose page must not be indexed: status !== "active" or comingSoon. */
@@ -1658,7 +1634,27 @@ export function serveStatic(app: Express) {
     return _draftDestinations.has(m[1]);
   }
 
-const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: string; at: number }>();
+// Teto de entradas E de bytes: cada página pesa 100-480 KB (HTML + estado), e
+// 400 páginas num crawl chegavam aos 150-200 MB que faltaram a 28 out.
+const _ssrRenderCache = new BoundedMap<string, {
+  appHtml: string;
+  dehydratedState: string;
+  at: number;
+  /** When this render may no longer be served (5 min; 60 s when `unpriced`). */
+  expiresAt: number;
+  /** The listing a property page was rendered WITHOUT a price for (lib/ssrFromPrices.ts unpricedPdpListing). */
+  unpriced?: string;
+}>(
+  400,
+  40 * 1024 * 1024,
+  (e) => (e.appHtml.length + e.dehydratedState.length) * 2,
+);
+  // A calendar the job stored, or read back from the DB, prices a home that a
+  // cached render says has no price: those renders go at once, so the next
+  // request carries the price (revisão do PR #190). Priced renders stay.
+  onListingPriceChanged((listingId) => {
+    for (const [key, e] of _ssrRenderCache) if (e.unpriced === listingId) _ssrRenderCache.delete(key);
+  });
   async function getSsrRender(): Promise<SsrRender | null> {
     if (_ssrRender) return _ssrRender;
     if (_ssrUnavailable) return null;
@@ -1685,10 +1681,32 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
    *  prefetched — the full 66-property list dehydrates to ~1.3 MB, far too
    *  heavy to embed; the homepage LCP is the static hero (already SSR'd), so
    *  the property carousel / listing grid fill in client-side instead. */
-  async function buildPrefetch(strippedPath: string): Promise<Record<string, unknown> | undefined> {
+  async function buildPrefetch(strippedPath: string, lang: string): Promise<{ prefetch?: Record<string, unknown>; unpriced?: string }> {
     const m = strippedPath.match(/^\/homes\/([^/]+)$/);
     if (m) {
-      return { propertyBySlug: { slug: m[1], data: await getPropertyBySlugCached(m[1]) } };
+      const prop = await getPropertyBySlugCached(m[1]);
+      const out = buildPropertyPrefetch(m[1], prop, lang);
+      if (prop?.guestyId) {
+        const { getPropertyGroupUnits } = await import('../services/property-group-units');
+        const units = await getPropertyGroupUnits(prop.guestyId);
+        if (units.length) out.groupUnits = { input: { parentGuestyId: prop.guestyId }, data: units };
+      }
+      // The booking card's "From €X" (lib/ssrFromPrices.ts): our homes from
+      // lowest-nightly's memory, partner homes from the calendar the job
+      // stored (never a Tripwix call) — the same budget for both. A page
+      // rendered WITHOUT its price (seed missing or null) says so, and
+      // injectBody keeps that render only briefly.
+      const fromPrices = await readPdpFromPriceForSsr(prop);
+      return { prefetch: fromPrices ? { ...out, fromPrices } : out, unpriced: unpricedPdpListing(prop, fromPrices) };
+    }
+    return { prefetch: await buildListPrefetch(strippedPath, lang) };
+  }
+
+  /** The prefetch of the blog, destination and catalogue routes (see buildPrefetch). */
+  async function buildListPrefetch(strippedPath: string, lang: string): Promise<Record<string, unknown> | undefined> {
+    const locale = journalLocale(lang);
+    if (strippedPath === '/blog') {
+      return { journalIndex: { input: { locale }, data: await getJournalIndex(locale) } };
     }
     // Blog articles: seed the handful of homes shown under the article, so
     // those links are in the served HTML. This is the whole point of the
@@ -1696,17 +1714,20 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
     // authority to the property pages and helps no crawler.
     const blogMatch = strippedPath.match(/^\/blog\/([^/]+)$/);
     if (blogMatch) {
+      const input = { locale, slug: blogMatch[1] };
+      const data = await getJournalArticlePage(input.slug, input.locale);
+      const out: Record<string, unknown> = { journalArticle: { input, data } };
       try {
-        const post = await getBlogArticleBySlugCached(blogMatch[1], "en");
+        const post = data.article;
         if (post && post.commercialIntent !== 'corporate') {
-          const input = { destinationTag: post.destinationTag ?? null, limit: 4 };
+          const input = { destinationTag: post.destinationTag ?? null, limit: 4, articleSlug: post.slug };
           const { getRelatedHomes } = await import("../services/related-homes");
-          return { relatedHomes: { input, data: await getRelatedHomes(input.destinationTag, input.limit) } };
+          out.relatedHomes = { input, data: await getRelatedHomes(input.destinationTag, input.limit, input.articleSlug) };
         }
       } catch {
-        return undefined;
+        // A failed recommendation lookup must not remove the article's SSR data.
       }
-      return undefined;
+      return out;
     }
 
     // Destination pages: seed the homes the page lists (slim cards), so the
@@ -1716,7 +1737,9 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
       try {
         const { getPropertiesForDestination } = await import("../services/properties-store");
         const input = { slug: destMatch[1] };
-        return { destinationHomes: { input, data: await getPropertiesForDestination(input.slug) } };
+        const homes = await getPropertiesForDestination(input.slug);
+        const fromPrices = await readFromPricesForSsr(guestyIdsOf(homes));
+        return { destinationHomes: { input, data: homes }, ...(fromPrices ? { fromPrices } : {}) };
       } catch {
         return undefined;
       }
@@ -1731,7 +1754,17 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
         const { getSiteLocalities, getPropertiesForSite, catalogProperties } = await import("../services/properties-store");
         const { toCatalogCard, recentGuestFeedback } = await import("../services/property-catalog");
         const [localities, properties] = await Promise.all([getSiteLocalities(), getPropertiesForSite().then(catalogProperties)]);
-        return { localities, catalogForSite: properties.map(toCatalogCard), ...(strippedPath === "/" ? { guestFeedback: recentGuestFeedback(properties) } : {}) };
+        const catalogForSite = properties.map(toCatalogCard);
+        // "From €X" on the cards, in the server HTML (lib/ssrFromPrices.ts).
+        const fromPrices = await readFromPricesForSsr(guestyIdsOf(catalogForSite));
+        return {
+          localities,
+          catalogForSite,
+          // Homepage reviews in the page's language first; the input must match
+          // the client's useQuery({ locale }) so the seeded cache hydrates.
+          ...(strippedPath === "/" ? { guestFeedback: { input: { locale: lang }, data: recentGuestFeedback(properties, lang) } } : {}),
+          ...(fromPrices ? { fromPrices } : {}),
+        };
       } catch {
         return undefined;
       }
@@ -1739,41 +1772,58 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
     return undefined;
   }
 
+  /** Vite's build manifest, read once (null when absent: dev, old build). */
+  let _manifest: ViteManifest | null | undefined;
+  function getManifest(): ViteManifest | null {
+    if (_manifest === undefined) {
+      try {
+        _manifest = JSON.parse(fs.readFileSync(path.join(distPath, ".vite", "manifest.json"), "utf-8")) as ViteManifest;
+      } catch {
+        _manifest = null;
+      }
+    }
+    return _manifest;
+  }
+
+  /** What the page needs before it can render and hydrate (lib/routeAssets.ts):
+   *  in the <head>, the route's CSS and a preconnect to Guesty's image CDN
+   *  when the LCP photo is there; at the end of <body>, the script that
+   *  modulepreloads its language, content catalogues and page chunk once the
+   *  LCP photo has loaded. Not on private pages; error pages get the language
+   *  file only. */
+  function withRouteAssets(html: string, strippedPath: string, lang: string, status: number): string {
+    if (isPrivateHtmlPath(strippedPath)) return html;
+    const head: string[] = [];
+    const rootAt = html.indexOf('<div id="root">');
+    if (status === 200 && rootAt !== -1 && needsGuestyPreconnect(html.slice(rootAt, rootAt + 20_000))) {
+      head.push(`<link rel="preconnect" href="${GUESTY_IMAGE_ORIGIN}">`);
+    }
+    const manifest = getManifest();
+    let bodyEnd = "";
+    if (manifest) {
+      const assets = routeAssets(manifest, lang, status === 200 ? strippedPath : "/404");
+      const styles = routeStyleTags(assets);
+      if (styles) head.push(styles);
+      bodyEnd = routeModulePreloadScript(assets);
+    }
+    return injectBeforeBodyEnd(injectIntoHead(html, head.join("\n    ")), bodyEnd);
+  }
+
   /** Embed a string as a safe JS string literal inside a <script> tag. */
   function scriptString(s: string): string {
     return JSON.stringify(s).replace(/</g, "\\u003c");
   }
 
-  /** Routes whose HTML must never be shared between visitors or held at the
-   *  edge — anything behind auth or tied to a single booking/payment. */
-  const NEVER_CACHE_PREFIXES = ["/account", "/login", "/admin", "/owners-portal", "/checkout", "/booking"];
-
   /** Auth-gated routes that must say noindex in their own markup. A subset of
-   *  the list above: /checkout has its own block, and /booking carries real
-   *  confirmation pages that are handled separately. */
+   *  NEVER_CACHE_PREFIXES (lib/htmlCache.ts): /checkout has its own block, and
+   *  /booking carries real confirmation pages that are handled separately. */
   const AUTH_NOINDEX_PREFIXES = ["/login", "/account", "/owners-portal", "/admin"];
 
-  /**
-   * Cache-Control for the HTML document.
-   *
-   * The HTML is identical for every visitor of a given URL (no Set-Cookie, and
-   * per-user state is fetched client-side), so public pages can be held by the
-   * CDN — that's what turns a ~0.3-0.9 s origin round trip into an edge hit and
-   * takes the SSR render off the origin entirely.
-   *
-   * `max-age=0` keeps BROWSERS revalidating, so a visitor never runs stale HTML
-   * that points at asset hashes a deploy has already replaced; only the shared
-   * CDN copy is reused (`s-maxage`). That window is deliberately short for the
-   * same reason — after a deploy, stale HTML referencing deleted /assets/*
-   * hashes would break the page, so we trade a little cache depth for safety.
-   */
+  /** Cache headers for the HTML document — the policy and its reasons live in
+   *  lib/htmlCache.ts (browser Cache-Control unchanged; CDN-Cache-Control gives
+   *  Cloudflare the same 60 s plus stale-if-error). */
   function setHtmlCacheHeaders(res: any, strippedPath: string, status: number) {
-    const isPrivate = NEVER_CACHE_PREFIXES.some(pre => strippedPath.startsWith(pre));
-    if (isPrivate || status !== 200) {
-      res.setHeader("Cache-Control", "private, no-store");
-      return;
-    }
-    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=120");
+    for (const [name, value] of Object.entries(htmlCacheHeaders(strippedPath, status))) res.setHeader(name, value);
   }
 
   /** Fill <div id="root"> with real SSR markup when SSR is enabled; otherwise
@@ -1789,17 +1839,30 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
       const render = await getSsrRender();
       if (render) {
         try {
-          let entry = _ssrRenderCache.get(reqPath);
-          if (!entry || Date.now() - entry.at >= SSR_RENDER_TTL_MS) {
-            const prefetch = await buildPrefetch(strippedPath);
-            const out = await render(reqPath, prefetch ? { prefetch } : undefined);
-            entry = { appHtml: out.appHtml, dehydratedState: out.dehydratedState, at: Date.now() };
+          const renderUrl = ssrRenderUrl(reqPath);
+          let entry = _ssrRenderCache.get(renderUrl);
+          if (!entry || Date.now() >= entry.expiresAt) {
+            const { prefetch, unpriced } = await buildPrefetch(strippedPath, extractLang(renderUrl.split("?")[0]));
+            const out = await render(renderUrl, prefetch ? { prefetch } : undefined);
+            const at = Date.now();
+            // A property page rendered without its price is kept only as long
+            // as the edge keeps the HTML, and dropped the moment its price
+            // arrives (onListingPriceChanged above). Kept the full 5 min, the
+            // HTML said "Price on request" for a home whose calendar the job
+            // stored seconds after the render (revisão do PR #190).
+            entry = {
+              appHtml: out.appHtml,
+              dehydratedState: out.dehydratedState,
+              at,
+              expiresAt: at + (unpriced ? SSR_UNPRICED_RENDER_TTL_MS : SSR_RENDER_TTL_MS),
+              ...(unpriced ? { unpriced } : {}),
+            };
             // Simple FIFO cap — evict the oldest entry when full.
             if (_ssrRenderCache.size >= SSR_RENDER_CACHE_MAX) {
               const oldest = _ssrRenderCache.keys().next().value;
               if (oldest !== undefined) _ssrRenderCache.delete(oldest);
             }
-            _ssrRenderCache.set(reqPath, entry);
+            _ssrRenderCache.set(renderUrl, entry);
           }
           const rqScript = `<script>window.__RQ_STATE__=${scriptString(entry.dehydratedState)}</script>`;
           // Catalogue routes include real cards in SSR; no duplicate hidden link index.
@@ -1819,11 +1882,26 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
     const rawPath = req.originalUrl.split("?")[0];
     const p = stripLocale(rawPath);
     const lang = extractLang(rawPath);
-    const isStaticKnown = KNOWN_ROUTES.has(p);
-    const isDynamicPrefix = KNOWN_PREFIXES.some(pre => p.startsWith(pre));
-    // Initial status — will be refined for dynamic content below
-    let status = (isStaticKnown || isDynamicPrefix) ? 200 : 404;
+    // Initial status (lib/clientRoutes.ts) — refined for dynamic content below
+    let status: number = clientPageStatus(p);
     const indexPath = path.resolve(distPath, "index.html");
+
+    /** Every HTML answer leaves through here. A 404 always says noindex: the
+     *  cache-hit branch below used to return before that rewrite, so an
+     *  unknown URL said "index, follow" from its second request on (review
+     *  of PR #177). And it carries no hreflang alternates (stripHreflang).
+     *  Reads `status` when called, after the branches refine it. */
+    const sendHtml = (body: string) => {
+      if (status === 404) body = stripHreflang(forceNoindex(body));
+      // Editorial seasonal previews are not published or localized yet.
+      if (isSeasonalSlug(p.match(/^\/collections\/([^/]+)$/)?.[1])) {
+        res.setHeader("X-Robots-Tag", "noindex, nofollow");
+        body = stripHreflang(forceNoindex(body));
+      }
+      body = withRouteAssets(body, p, lang, status);
+      setHtmlCacheHeaders(res, p, status);
+      return res.status(status).set("Content-Type", "text/html").send(body);
+    };
 
     // Load the shell (cached after first read).
     let html: string;
@@ -1840,10 +1918,27 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
     // og:locale, and <html lang>. This is the critical SEO fix: every
     // /{lang}/{path} response tells Google it's a distinct indexable version.
     const blogSlug = p.match(/^\/blog\/([^/]+)$/)?.[1];
-    const blogPost = blogSlug ? await getBlogArticleBySlugCached(blogSlug, lang) : null;
+    let blogPost;
+    try {
+      blogPost = blogSlug ? await getBlogArticleBySlugCached(blogSlug, lang) : null;
+    } catch (error) {
+      // A temporary content/translation read failure is not a missing article.
+      // Leave before the metadata/render caches so recovery is visible at once.
+      console.error('[Journal] Content temporarily unavailable:', (error as Error).message);
+      return res.status(503)
+        .set('Cache-Control', 'no-store')
+        .set('CDN-Cache-Control', 'no-store')
+        .set('Retry-After', '60')
+        .set('Content-Type', 'text/html')
+        .send(injectLocaleTags(html, { lang, pagePath: p }));
+    }
     if (blogPost?.status === 'published') {
       const redirect = blogLanguageRedirect(blogPost, lang);
-      if (redirect) return res.redirect(302, redirect + (req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : ''));
+      if (redirect) {
+        const query = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+        noStoreIfTracked(res, query);
+        return res.redirect(302, redirect + query);
+      }
     }
     html = injectLocaleTags(html, { lang, pagePath: p, languages: blogPost ? blogLanguages(blogPost) : undefined });
 
@@ -1856,9 +1951,11 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
       html = html.replace(/<meta name="robots" content="[^"]*"/, '<meta name="robots" content="noindex, nofollow"');
     }
 
-    // Checkout pages are transactional capability URLs — never indexable.
+    // Checkout and booking pages are transactional capability URLs — never
+    // indexable (confirmation, thank-you, balance, payment returns).
     // Must happen HERE: several branches below return early (cache hits).
-    if (p.startsWith("/checkout/")) {
+    if (p.startsWith("/checkout/") || p.startsWith("/booking/")) {
+      res.setHeader("X-Robots-Tag", "noindex, nofollow");
       html = html.replace(/<meta name="robots" content="[^"]*"/, '<meta name="robots" content="noindex, nofollow"');
     }
 
@@ -1916,7 +2013,11 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
       });
       // Body: real SSR markup when enabled, else the lean crawlable
       // #seo-content block (H1 + description + sitewide nav).
-      html = await injectBody(html, req.originalUrl, p, buildStaticSeoBody(lang, localized.title, localized.description));
+      const homesCatalogue = p === '/homes' && !new URLSearchParams(req.originalUrl.split('?')[1] ?? '').has('collection');
+      const fallbackBody = homesCatalogue
+        ? buildHomesSeoBody(lang, localized.title, localized.description)
+        : buildStaticSeoBody(lang, localized.title, localized.description);
+      html = await injectBody(html, req.originalUrl, p, fallbackBody);
     }
 
     // ── Dynamic route meta: inject for ALL requests using in-memory cache.
@@ -1937,17 +2038,12 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
       } else if (DYNAMIC_CONTENT_PREFIXES.some(pre => p.startsWith(pre))) {
         // Cached null on a dynamic content route → content doesn't exist → 404
         status = 404;
-        html = html.replace(/<meta name="robots" content="[^"]*"/, '<meta name="robots" content="noindex, nofollow"');
       }
-      setHtmlCacheHeaders(res, p, status);
-      return res.status(status).set("Content-Type", "text/html").send(html);
+      return sendHtml(html);
     }
 
     // If static route was already handled, no dynamic lookup needed
-    if (localized) {
-      setHtmlCacheHeaders(res, p, status);
-      return res.status(status).set("Content-Type", "text/html").send(html);
-    }
+    if (localized) return sendHtml(html);
 
     // Dynamic route — look up content, cache result, inject meta
     try {
@@ -1957,40 +2053,8 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
       // Properties come from Guesty sync file or static JSON fallback.
       const homesMatch = p.match(/^\/homes\/([^/]+)$/);
       if (homesMatch) {
-        let prop = await getPropertyBySlugCached(homesMatch[1]);
-        // Descriptions come from Guesty in English; apply the per-locale
-        // overrides so bots get the localised meta + body too. Guesty homes are
-        // keyed by guestyId; partner (Tripwix) homes have none and are keyed by
-        // slug — the same fallback the client's mergePropertyOverrides uses.
-        if (prop && lang !== 'en') {
-          const ovs = loadI18nOverrides("properties", lang);
-          const ov = (prop.guestyId && ovs[prop.guestyId]) || ovs[prop.slug];
-          if (ov) prop = { ...prop, ...ov };
-        }
-        if (prop) {
-          // The curated display name goes into title, og and the body — never
-          // the raw Guesty seoTitle ("<OTA title> — Portugal Active"), which
-          // produced the double brand (auditoria set/2026, N9).
-          const displayName = getDisplayName(prop);
-          const titleFn = PROPERTY_TITLE[lang] ?? PROPERTY_TITLE.en;
-          const descFn = PROPERTY_DESCRIPTION[lang] ?? PROPERTY_DESCRIPTION.en;
-          const title = titleFn({ name: displayName, bedrooms: prop.bedrooms, destination: prop.destination });
-          // Use the same curated name and facts as the visible PDP. Imported
-          // Guesty SEO snippets can still contain retired names and inclusions.
-          const rawDesc = descFn({ tagline: prop.tagline, bedrooms: prop.bedrooms, maxGuests: prop.maxGuests, destination: prop.destination, name: displayName });
-          dynamicMeta = {
-            title,
-            description: truncateWords(rawDesc, 155),
-            image: Array.isArray(prop.images) && prop.images.length > 0 ? prop.images[0] : undefined,
-            url: `${BOT_BASE_URL}/${lang}/homes/${prop.slug}`,
-            type: 'place',
-            // Server-render VacationRental + BreadcrumbList JSON-LD. domId
-            // matches the client `<StructuredData id={`property-${slug}`}>`.
-            schemaDomId: `sd-property-${prop.slug}`,
-            schemaGraph: buildPropertyGraph(prop, lang),
-            bodyHtml: buildPropertySeoBody(prop, lang),
-          };
-        }
+        const prop = await getPropertyBySlugCached(homesMatch[1]);
+        if (prop) dynamicMeta = buildPropertyDynamicMeta(prop, lang);
       }
 
       // /blog/:slug — from blog.json + per-locale overrides (NOT the DB, where
@@ -2015,9 +2079,17 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
         }
       }
 
-      // /collections/:slug — static definitions in collections.json (en/pt).
+      // /collections/:slug — localized definitions in collections.json.
       const collMatch = p.match(/^\/collections\/([^/]+)$/);
-      if (collMatch) {
+      if (collMatch && isSeasonalSlug(collMatch[1])) {
+        const copy = SEASONAL_COLLECTIONS[collMatch[1]];
+        dynamicMeta = {
+          title: copy.title + ' | Portugal Active', description: copy.description,
+          image: BOT_BASE_URL + copy.hero,
+          url: `${BOT_BASE_URL}/${lang}/collections/${copy.slug}`,
+          bodyHtml: buildStaticSeoBody(lang, copy.headline, copy.lead),
+        };
+      } else if (collMatch) {
         try {
           const raw = fs.readFileSync(path.resolve(process.cwd(), "client", "src", "data", "collections.json"), "utf-8");
           const defs = JSON.parse(raw) as Array<any>;
@@ -2028,7 +2100,9 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
               title: `${copy.title} | Portugal Active`,
               description: copy.metaDescription,
               url: `${BOT_BASE_URL}/${lang}/collections/${def.slug}`,
-              bodyHtml: buildStaticSeoBody(lang, copy.title, `${copy.intro}`),
+              bodyHtml: (COLLECTION_EDITORIAL_SLUGS as readonly string[]).includes(def.slug)
+                ? buildStaticSeoBody(lang, copy.title, [copy.intro, copy.planningIntro].filter(Boolean).join(' ')).replace('</article>', `${(copy.faq ?? []).map((q: any) => `<h2>${escText(q.q)}</h2><p>${escText(q.a)}</p>`).join('')}${defs.filter(c => c.slug !== def.slug).map(c => `<p><a href="/${lang}/collections/${c.slug}">${escText((c[lang] ?? c.en).title)}</a></p>`).join('')}</article>`)
+                : buildStaticSeoBody(lang, copy.title, copy.intro),
             };
           }
         } catch { /* fall through to 404 handling */ }
@@ -2062,6 +2136,7 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
               ...(resolved && {
                 schemaDomId: `sd-destination-${slug}`,
                 schemaGraph: { '@context': 'https://schema.org', '@graph': buildDestinationGraph(resolved, homes, BOT_BASE_URL, lang) },
+                ...(resolved.status === 'active' && !resolved.comingSoon && { bodyHtml: buildDestinationSeoBody(lang, resolved) }),
               }),
               url: `${BOT_BASE_URL}/${lang}/destinations/${slug}`,
             };
@@ -2147,19 +2222,13 @@ const _ssrRenderCache = new Map<string, { appHtml: string; dehydratedState: stri
       } else if (DYNAMIC_CONTENT_PREFIXES.some(pre => p.startsWith(pre))) {
         // Dynamic content route with no matching record → proper 404 (not soft 404)
         status = 404;
-        html = html.replace(/<meta name="robots" content="[^"]*"/, '<meta name="robots" content="noindex, nofollow"');
       }
     } catch (err) {
       console.error("[Meta] Error injecting dynamic meta:", err);
     }
 
-    // For any 404, ensure noindex so Google doesn't index dead pages
-    if (status === 404) {
-      html = html.replace(/<meta name="robots" content="[^"]*"/, '<meta name="robots" content="noindex, nofollow"');
-    }
-
-    setHtmlCacheHeaders(res, p, status);
-    res.status(status).set("Content-Type", "text/html").send(html);
+    // Any 404 says noindex (sendHtml), so Google doesn't index dead pages.
+    sendHtml(html);
   });
 }
 
@@ -2175,6 +2244,9 @@ export const __testing = {
   getServiceBySlugCached,
   getPageMeta,
   buildStaticSeoBody,
+  buildHomesSeoBody,
+  buildDestinationSeoBody,
+  getDestinationBySlugCached,
   buildPropertySeoBody,
   buildExperienceSeoBody,
   buildBlogSeoBody,
@@ -2182,11 +2254,18 @@ export const __testing = {
   injectMeta,
   injectSchemaGraph,
   PROPERTY_DESCRIPTION,
+  PROPERTY_TITLE,
   DESTINATION_DESCRIPTION,
   truncateWords,
   asSentence,
   localizeExperienceForMeta,
   experienceTitle,
+  EXPERIENCE_DESCRIPTION,
   DESTINATION_TITLE,
-  destLabel,
+  buildPropertyDynamicMeta,
+  buildPropertyPrefetch,
+  localizePropertyForLang,
+  localeTranslator,
+  DYNAMIC_CONTENT_PREFIXES,
+  BOOKING_ROUTE,
 };

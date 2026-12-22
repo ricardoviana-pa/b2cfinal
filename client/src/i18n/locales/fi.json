@@ -1,8 +1,4 @@
 {
-  "securityDeposit": {
-    "title": "Vakuusmaksu",
-    "notice": "Majoituksesta voidaan vaatia vakuus. Tarvittaessa conciergemme kertoo kaikki yksityiskohdat ennen saapumistasi."
-  },
   "nav": {
     "properties": "Kodit",
     "destinations": "Kohteet",
@@ -34,6 +30,13 @@
     "menuLabel": "Sivuston navigointi",
     "conciergeExclusive": "Yksinomaan vieraillemme",
     "office": "Toimisto"
+  },
+  "promoBar": {
+    "defaultText": "Käytä koodia {code} kassalla",
+    "copied": "Koodi kopioitu",
+    "ariaLabel": "Voimassa oleva tarjous",
+    "copyAria": "kopioi koodi",
+    "dismiss": "Sulje"
   },
   "destinations": {
     "minho": "Pohjois-Portugali · Minho",
@@ -103,7 +106,7 @@
     "price600Plus": "€600+"
   },
   "homes": {
-    "title": "Kotimme.",
+    "title": "Luksushuvilat Portugalissa",
     "subtitle": "Yksityisiä koteja hotellitasoisella palvelulla. Jokainen valittu, valmisteltu ja hallinnoitu oman tiimimme toimesta.",
     "available_one": "{{count}} koti saatavilla",
     "available_other": "{{count}} kotia saatavilla",
@@ -179,7 +182,28 @@
     "showAll": "Näytä kaikki kodit",
     "moreHomesIndex": "Lisää taloja",
     "unavailableSection": "Ei saatavilla valituille päiville",
-    "unavailableHint": "Nämä kodit voivat olla saatavilla muina päivinä. Kysy conciergeltamme vaihtoehtoja."
+    "unavailableHint": "Nämä kodit voivat olla saatavilla muina päivinä. Kysy conciergeltamme vaihtoehtoja.",
+    "fromTotal": "Alkaen {{price}} koko majoitukselta",
+    "metaTitle": "Luksushuvilat Portugalissa",
+    "metaDescription": "Tutustu Portugalin luksushuviloihin ja tasokkaisiin lomakoteihin. Vertaile kohteita, varustelua ja saatavuutta. Varaa Portugal Activelta.",
+    "showMore": "Näytä lisää",
+    "seo": {
+      "intro": "Tutustu Portugalin luksushuviloihin ja yksityisiin lomakoteihin. Vertaile sijaintia, varustelua ja tiloja lomallesi.",
+      "regions": "Löydä huvila matkakohteen mukaan",
+      "faq": "Loman suunnittelu Portugalin luksushuvilassa",
+      "minho": "Minho",
+      "porto": "Porto",
+      "douro": "Douron laakso",
+      "lisbon": "Lissabon",
+      "alentejo": "Alentejo",
+      "algarve": "Algarve",
+      "whereQuestion": "Mistä voin vuokrata luksushuvilan Portugalissa?",
+      "whereAnswer": "Portugal Active tarjoaa valikoiman huviloita ja lomakoteja Minhossa, Portossa, Douron laaksossa, Lissabonissa, Alentejossa ja Algarvessa. Tutustu kohteisiin, vertaile majoituksia ja suunnittele lomasi.",
+      "chooseQuestion": "Miten valitsen sopivan yksityishuvilan?",
+      "chooseAnswer": "Valitse päivämäärät, matkakohde ja vieraiden määrä. Vertaile makuuhuoneita, majoituskapasiteettia ja varustelua. Kohdesivulta löydät varusteet, saatavuuden ja varausehdot; tarkista, ovatko uima-allas ja muut tilat yksityisiä vai yhteisiä.",
+      "servicesQuestion": "Voinko varata yksityiskokin tai muita palveluja?",
+      "servicesAnswer": "Concierge-tiimimme auttaa järjestämään yksityiskokin ja muita elämyksiä saatavuuden mukaan. Palvelut vaihtelevat kohteittain ja niistä voidaan veloittaa erikseen; ota yhteyttä hyvissä ajoin."
+    }
   },
   "property": {
     "bedrooms": "Makuuhuoneet",
@@ -226,6 +250,10 @@
     "unitsInPropertyTitle_other": "{{count}} yksikköä tässä kohteessa",
     "unitsHint": "Jokainen yksikkö voidaan varata erikseen",
     "wholeProperty": "Koko kohde",
+    "unitOnly": "Varaus koskee vain kohdetta {{name}} ({{facts}}), ei koko kiinteistöä.",
+    "viewWholeProperty": "Katso koko kohde",
+    "unitOnlyShort": "{{facts}}. Ei sisällä kiinteistön muita osia ({{group}}).",
+    "noticeThirdPartyEvents": "Kiinteistöä voidaan käyttää myös kolmansien osapuolten järjestämiin tapahtumiin. Vaikka tilat ovat erilliset, ajoittain saattaa kuulua jonkin verran ääntä.",
     "viewUnit": "Näytä yksikkö",
     "saveAria": "Tallenna kohde",
     "removeSaveAria": "Poista tallennetuista",
@@ -390,6 +418,10 @@
     "clearDates": "Tyhjennä",
     "availableLabel": "Vapaa",
     "unavailableLabel": "Varattu",
+    "onRequestLabel": "Pyynnöstä",
+    "onRequestNote": "Pyynnöstä merkittyjen päivien saatavuutta ja hintaa emme voi näyttää verkossa. Niitä voi silti pyytää: concierge vahvistaa saatavuuden ja hinnan.",
+    "onRequestAll": "Emme voi tällä hetkellä näyttää tämän talon saatavuutta ja hintoja verkossa. Mitä tahansa päiviä voi pyytää: concierge vahvistaa saatavuuden ja hinnan.",
+    "calendarLoadError": "Saatavuutta ei juuri nyt voitu ladata. Mitä tahansa päiviä voi silti pyytää: concierge vahvistaa saatavuuden ja hinnan.",
     "confirmDates": "Vahvista",
     "tariffInCheckout": "Kaksi hintaa saatavilla. Valitse omasi seuraavassa vaiheessa.",
     "reserve": "VARAA",
@@ -397,7 +429,17 @@
     "nextArrivals": "Seuraavat vapaat päivät",
     "tryAgain": "Yritä uudelleen",
     "requestOnlyTitle": "Näinä päivinä tämä koti varataan pyynnöstä.",
-    "requestOnlyBody": "Lähetä pyyntösi conciergellemme, niin vahvistamme saatavuuden ja hinnan henkilökohtaisesti."
+    "requestOnlyBody": "Lähetä pyyntösi conciergellemme, niin vahvistamme saatavuuden ja hinnan henkilökohtaisesti.",
+    "twoPartsHint": "Voit maksaa kahdessa osassa: puolet tänään ja puolet {{date}}. Tai kaiken nyt, Flex mukaan lukien.",
+    "twoPartsHintPlain": "Voit maksaa kahdessa osassa: puolet tänään ja puolet {{date}}.",
+    "phoneErrors": {
+      "digits": "Numerossa, joka alkaa {{dialCode}}, on maatunnuksen jälkeen {{digits}} numeroa. Tarkista numero ja maa.",
+      "digitsRange": "Numerossa, joka alkaa {{dialCode}}, on maatunnuksen jälkeen vähintään {{min}} ja enintään {{max}} numeroa. Tarkista numero ja maa.",
+      "leadingZero": "Jätä pois 0 maatunnuksen {{dialCode}} jälkeen.",
+      "tooShort": "Numero näyttää liian lyhyeltä. Tarkista se maatunnuksen kanssa.",
+      "tooLong": "Numero näyttää liian pitkältä. Tarkista se maatunnuksen kanssa.",
+      "countryCode": "Aloita numero merkillä + ja maatunnuksella."
+    }
   },
   "common": {
     "loading": "Ladataan…",
@@ -554,7 +596,13 @@
     "allDestHomes": "Kaikki kodit: {{destination}}",
     "ownershipTitle": "Enemmän kuin loma.",
     "ownershipBody": "Tämä talo kuuluu myös myytävien kiinteistöjemme valikoimaan. Tutustu ostomahdollisuuteen talon tuntevan tiimin kanssa.",
-    "ownershipAction": "Tutustu tähän myytävään taloon"
+    "ownershipAction": "Tutustu tähän myytävään taloon",
+    "showAllAmenitiesCount": "Näytä kaikki {{count}} mukavuutta",
+    "showAllPhotos": "Näytä kaikki {{count}} kuvaa",
+    "bedTotal_one": "{{count}} vuode",
+    "bedTotal_other": "{{count}} vuodetta",
+    "availabilityTitle": "Saatavuus",
+    "availabilityHint": "Valitse saapumis- ja lähtöpäivä: majoituksen hinta näkyy varauskortissa."
   },
   "priceBreakdown": {
     "title": "Hintayhteenveto",
@@ -576,21 +624,40 @@
   },
   "cookieBanner": {
     "title": "EVÄSTEASETUKSET",
-    "description": "Välttämättömät evästeet mahdollistavat sivuston käytön ja varaamisen. Luvallasi käytämme myös analytiikka- ja mainosevästeitä.",
+    "description": "Käytämme analytiikka- ja mainosevästeitä, mukaan lukien OpenAI Ads. Voit poistaa ne käytöstä kohdassa ”Mukauta”.",
     "essential": "Välttämättömät evästeet",
     "essentialDesc": "Vaaditaan sivuston perustoiminnalle ja turvallisuudelle. Niitä ei voi poistaa käytöstä.",
     "analytics": "Analytiikkaevästeet",
     "analyticsDesc": "Auttavat meitä ymmärtämään, miten käytät sivustoamme, jotta voimme parantaa kokemustasi.",
     "learnMore": "Lisätietoja",
     "policyLink": "evästekäytäntö",
-    "acceptAll": "HYVÄKSY KAIKKI",
-    "essentialOnly": "VAIN VÄLTTÄMÄTTÖMÄT",
+    "acceptAll": "Hyväksy kaikki",
+    "essentialOnly": "Vain välttämättömät",
+    "customize": "Mukauta",
+    "save": "Tallenna",
+    "categoryEssential": "Välttämättömät",
+    "categoryEssentialNote": "aina käytössä",
+    "categoryAnalytics": "Analytiikka",
+    "categoryAnalyticsNote": "Google Analytics, Clarity",
+    "categoryMarketing": "Mainonta",
+    "categoryMarketingNote": "Google Ads, Meta, OpenAI",
     "message": "Käytämme evästeitä kokemuksesi parantamiseen. Jatkamalla hyväksyt meidän",
     "accept": "Hyväksy",
     "managePreferences": "Evästeasetukset",
     "reloadNotice": "Jos valitset vain välttämättömät evästeet, sivu ladataan uudelleen valinnaisen seurannan lopettamiseksi. Tallenna keskeneräiset lomakkeet ennen muutosta."
   },
   "home": {
+    "blackFriday": {
+      "overline": "Black Friday · 24.-30.11.",
+      "title": "Seuraava majoituksesi 15 % alennuksella.",
+      "description": "Varaa viimeistään 30. marraskuuta ja syötä koodi varauksen viimeistelyssä.",
+      "codeLabel": "Alennuskoodi",
+      "copyCode": "Kopioi koodi",
+      "copied": "Koodi kopioitu",
+      "copyFailed": "Valitse ja kopioi koodi.",
+      "terms": "15 % alennusta majoituksesta ehdot täyttäville varauksille. Alennus edellyttää koodin hyväksymistä.",
+      "explore": "Tutustu taloihin"
+    },
     "loading": "Ladataan Portugal Activea",
     "loadingBody": "Haetaan koteja ja saatavuutta.",
     "errorTitle": "Etusivun tietoja ei voitu ladata",
@@ -598,13 +665,12 @@
     "heroOverline": "Luksushuvilat ja Lomakodit Portugalissa",
     "heroTitle": "Kodin yksityisyys. Hotellin palvelu.",
     "heroBody": "Käsin valitut kodit kautta Portugalin, jokainen hallinnoidaan kokonaisuudessaan oman tiimimme toimesta. Yksityinen kokkisi on valmiina. Concierge-palvelusi on paikallinen. Sinun tarvitsee vain saapua.",
-    "heroCta": "TUTUSTU KOTEIHIMME",
+    "heroCta": "Tutustu koteihimme",
     "heroCtaConcierge": "OTA YHTEYTTÄ CONCIERGE",
     "heroGuarantee": "Ei varausmaksuja. Paras hinta taattu. Concierge vastaa 2 tunnin kuluessa.",
     "proofHotels": "{{homes}} huvilaa ja lomakotia",
     "proofRating": "4.8★ vierasarvio",
-    "proofManaged": "Oman tiimimme hoidossa",
-    "heroAlt": "Yksityinen tenniskenttä ja Mirante 1 -huvila Albufeiran yläpuolella Algarvessa",
+    "heroAlt": "Carcavelos Manor Housen uima-allas, puutarha ja kartano Vila Verdessä Minhossa",
     "searchDestination": "Kohde",
     "searchMinhoCoast": "Minhon rannikko",
     "searchPortoDouro": "Porto ja Douro",
@@ -637,14 +703,14 @@
     "howItWorksOverline": "NÄIN SE TOIMII",
     "howItWorksTitle": "Kolme askelta huvilaasi.",
     "step1Title": "Valitse kotisi",
-    "step1Body": "Selaa kokoelmaamme. Suodata kohteen, koon ja tyylin mukaan. Jokainen koti täyttää saman toimintastandardin.",
+    "step1Body": "Vertaa sijaintia, tiloja ja varustelua. Löydä sopiva talo seuraavalle lomallesi.",
     "step2Title": "Kerro mitä tarvitset",
     "step2Body": "Yksityinen kokki? Lentokenttäkuljetus? Surffitunteja lapsille? Concierge-palvelumme suunnittelee kaiken ennen saapumistasi.",
     "step3Title": "Me hoidamme jokaisen yksityiskohdan",
     "step3Body": "Laskeutumishetkestä lähtöhetkeen paikallinen tiimimme on paikan päällä. Sinun tarvitsee vain nauttia.",
     "conceptOverline": "KONSEPTI",
     "conceptTitle": "Ei hotelli. Ei vuokra-asunto. Jotain parempaa.",
-    "conceptBody": "Jokaista kotia kokoelmassamme hallinnoidaan kuin yksityishotellia. Oma paikallinen tiimi hoitaa kaiken, tervetuliaispaketista saapuessa yksityiseen kokkiin, joka valmistaa ruokaa tämän aamun torilta hankituista raaka-aineista. Ei vastaanottotiskejä. Ei jaettuja auloja. Vain sinun kotisi, sinun tahtisi, sinun sääntösi.",
+    "conceptBody": "Concierge auttaa talon valinnassa ja majoituksen yksityiskohtien järjestämisessä. Kysy tämän talon palveluista ja saatavuudesta.",
     "conceptPoint1": "Kodin yksityisyys",
     "conceptPoint1Body": "Ei jaettuja tiloja, ei aikatauluja. Koko kohde on yksinomaan sinun.",
     "conceptPoint2": "Viiden tähden hotellin palvelu",
@@ -654,7 +720,7 @@
     "conceptCta": "Tutustu toimintatapaamme",
     "destOverline": "MAANTIETEEMME",
     "destTitle": "Portugal, rannikolta rannikolle.",
-    "destBody": "Minhon villeiltä Atlantin rannikoilta Algarven auringon kyllästämille kallioille — Douron laakso, Lissabon ja Alentejo siinä välissä. Jokainen koti täyttää saman laadun, palvelun ja huolenpidon standardin.",
+    "destBody": "Minhon villeiltä Atlantin rannikoilta Algarven auringon kyllästämille kallioille — Douron laakso, Lissabon ja Alentejo siinä välissä.",
     "destComingSoon": "Tulossa pian",
     "destNowOperating": "Nyt toiminnassa",
     "destHome_one": "{{count}} koti",
@@ -672,7 +738,7 @@
     "pressOverline": "MEDIASSA",
     "ownersOverline": "KIINTEISTÖNOMISTAJILLE",
     "ownersTitle": "Omistatko ainutlaatuisen kiinteistön Portugalissa?",
-    "ownersBody": "Toimimme yhteistyössä kiinteistönomistajien kanssa, jotka jakavat vieraanvaraisuusnäkemyksemme. Hallinnointimallimme tuottaa poikkeuksellista tuottoa ilman operatiivista osallistumistasi. Omat tiimit, hotellitasoiset standardit ja brändi, joka houkuttelee premium-vieraita ympäri vuoden.",
+    "ownersBody": "Omistatko ainutlaatuisen kiinteistön Portugalissa?",
     "ownersCta": "TUTUSTU MALLIIMME",
     "ownersNote": "Luottamuksellinen arvio. Vastaus 2 tunnin kuluessa.",
     "newsletterOverline": "PYSY INSPIROITUNEENA",
@@ -683,7 +749,9 @@
     "searchCheckin": "Saapuminen",
     "searchCheckout": "Lähtö",
     "decreaseGuests": "Vähemmän vieraita",
-    "increaseGuests": "Enemmän vieraita"
+    "increaseGuests": "Enemmän vieraita",
+    "metaTitle": "Luksushuvilat ja Lomakodit Portugalissa",
+    "metaDescription": "{{homes}} luksushuvilaa ja lomakotia Minhossa, Portossa, Lissabonissa, Alentejossa ja Algarvessa. Kodin yksityisyys, hotellin palvelu. Varaa suoraan."
   },
   "bookingDetails": {
     "overline": "Varaus",
@@ -773,7 +841,21 @@
       "alreadyPaidShort": "Tämä varaus on jo maksettu. Katso vahvistus sähköpostistasi.",
       "saveFailed": "Emme voineet tallentaa viimeisimpiä muutoksiasi. Tarkista yhteytesi ja yritä uudelleen.",
       "network": "Yhteysongelma. Tarkista internetyhteytesi ja yritä uudelleen.",
-      "genericRetry": "Maksua ei voitu suorittaa. Yritä uudelleen — tai ota yhteyttä, niin viimeistelemme varauksesi henkilökohtaisesti."
+      "genericRetry": "Maksua ei voitu suorittaa. Yritä uudelleen — tai ota yhteyttä, niin viimeistelemme varauksesi henkilökohtaisesti.",
+      "declinedLimit": "Maksu hylättiin, usein kortin tämän summan rajan vuoksi. Käytä toista korttia tai maksutapaa.",
+      "declinedGeneric": "Maksu hylättiin. Käytä toista korttia tai maksutapaa.",
+      "cardExpired": "Kortti on vanhentunut. Käytä toista korttia tai maksutapaa.",
+      "cardNotSupported": "Kortilla ei voi maksaa tätä maksua. Käytä toista korttia tai maksutapaa.",
+      "klarnaUnavailable": "Klarna ei ole käytettävissä maassasi tai tälle summalle. Valitse toinen maksutapa.",
+      "incorrectCvc": "Turvakoodi (CVC) ei ole oikein. Tarkista se ja yritä uudelleen.",
+      "incorrectNumber": "Kortin numero ei ole oikein. Tarkista se ja yritä uudelleen.",
+      "cardDetails": "Osa kortin tiedoista ei ole oikein. Tarkista numero, voimassaoloaika ja turvakoodi ja yritä uudelleen.",
+      "bankUnavailable": "Pankki ei voinut käsitellä maksua juuri nyt. Mitään ei veloitettu. Yritä hetken päästä uudelleen.",
+      "authenticationFailed": "Vahvistus pankkisi kanssa jäi kesken, joten mitään ei veloitettu. Yritä uudelleen ja vahvista pankkisi sovelluksessa.",
+      "twoPartsUnavailable": "Maksu kahdessa osassa ei ole enää käytettävissä tälle varaukselle. Mitään ei veloitettu: voit maksaa koko summan nyt.",
+      "prepareFailed": "Emme voineet valmistella maksua. Mitään ei veloitettu. Yritä uudelleen.",
+      "priceChanged": "Tämän varauksen hinta tai tiedot ovat muuttuneet sillä välin. Päivitä hinta jatkaaksesi.",
+      "duplicateTransaction": "Tällä kortilla maksettiin juuri sama summa. Tarkista sähköpostisi ja pankkisovelluksesi ennen uutta maksua."
     },
     "payButton": "Maksa {{amount}}",
     "cancelButton": "Peruuta",
@@ -784,7 +866,22 @@
     "preparingKlarna": "Valmistellaan Klarna-maksua…",
     "preparingPaypal": "Valmistellaan PayPal-maksua…",
     "redirecting": "Uudelleenohjataan…",
-    "unavailableFallback": "Verkkomaksu ei ole tilapäisesti käytettävissä. Yritä uudelleen muutaman minuutin kuluttua tai ota yhteyttä conciergeemme."
+    "unavailableFallback": "Verkkomaksu ei ole tilapäisesti käytettävissä. Yritä uudelleen muutaman minuutin kuluttua tai ota yhteyttä conciergeemme.",
+    "payNowButton": "Maksa {{amountNow}} nyt",
+    "payNowAfter": "Sitten {{amountLater}} {{date}}.",
+    "processingFirst": "Ensimmäistä osaa käsitellään…",
+    "mandateMissing": "Merkitse yllä oleva valtuutus jatkaaksesi.",
+    "termsHint": "Merkitse tämä ruutu maksaaksesi.",
+    "walletsAcceptPrefix": "Maksamalla hyväksytte",
+    "errorActions": {
+      "twoParts": "Maksa sen sijaan kahdessa osassa ({{amountNow}} tänään)",
+      "otherMethod": "Käytä toista korttia tai maksutapaa",
+      "otherCard": "Käytä toista korttia",
+      "concierge": "Keskustele conciergen kanssa",
+      "whatsappMessage": "Hei, tarvitsen apua varaukseni kanssa: {{property}}, saapuminen {{checkIn}}, lähtö {{checkOut}}, vieraita: {{guests}}. Maksu ei mennyt läpi."
+    },
+    "methodsAccepted": "Hyväksytyt maksutavat",
+    "notChargedYet": "Sinua ei veloiteta vielä."
   },
   "contact": {
     "heroAlt": "Ota yhteyttä Portugal Activeen",
@@ -846,16 +943,16 @@
   },
   "about": {
     "heroAlt": "Portugal Active -tiimi",
-    "heroTitle": "Emme vain vuokraa huviloita. Hoidamme jokaista kuin hotellia.",
+    "heroTitle": "Emme vain vuokraa huviloita. Hoidamme koteja kuin hotellia.",
     "storyOverline": "TARINAMME",
     "storyTitle": "Syntynyt yksinkertaisesta vakaumuksesta: Portugal ansaitsee parempaa vieraanvaraisuutta.",
     "storyP1": "Portugal Active aloitti vuonna 2017 seikkailumatkailuyrityksenä Viana do Castelossa, perustajana Ricardo Viana — urheilutieteilijä, joka jätti akateemisen maailman rakentaakseen jotain rannikolle, jolla hän kasvoi. Pyöräretkiä, ratsastusta, canyoningia, surffausta. Sitten yksi kiinteistö muutti kaiken. Otimme hoitaaksemme majatalon ja johdimme sitä kuin seikkailujamme: pakkomielteisellä valmistelulla, henkilökohtaisella huomiolla ja tiimillä, joka oli läsnä ensimmäisestä hetkestä viimeiseen. Vieraat huomasivat.",
-    "storyP2": "Tarkastelimme, miten loma-asuntoja vuokrattiin Portugalissa, ja näimme kaikkialla saman kaavan: kauniita kiinteistöjä, luovutettuina avainten ja puhelinnumeron kanssa. Ei tiimiä paikan päällä. Kukaan ei vastannut kokemuksesta sisäänkirjautumisen jälkeen. Joten suunnittelimme kaiken uudelleen — kokopäiväinen siivoustiimi, huoltomiehet, concierge joka asuu alueella, {{points}}-kohtainen tarkistuslista ennen jokaista saapumista. Ei vuokrausta lisäpalveluilla. Täysin uusi malli: yksityinen hotelli.",
-    "storyP3": "Yhdestä kiinteistöstä yli viiteenkymmeneen, jokainen hallittu alusta loppuun omien ihmistemme toimesta. Forbes, The Times ja The Guardian ovat kirjoittaneet siitä, mitä rakennamme. Olemme edelleen Viana do Castelossa. Itsenäisiä. Kasvamme yli 100% vuodessa. Ja meitä ajaa sama vakaumus: tapa, jolla ihmiset kokevat loma-asunnon, on rikki — ja me olemme niitä, jotka korjaavat sen.",
+    "storyP2": "Tarkastelimme, miten loma-asuntoja vuokrattiin Portugalissa, ja näimme kaikkialla saman kaavan: kauniita kiinteistöjä, luovutettuina avainten ja puhelinnumeron kanssa. Ei tiimiä paikan päällä. Kukaan ei vastannut kokemuksesta sisäänkirjautumisen jälkeen. Joten suunnittelimme kaiken uudelleen — kokopäiväinen siivoustiimi, huoltomiehet, concierge joka asuu alueella, {{points}}-kohtainen tarkistuslista ennen jokaista saapumista. Ei vuokrausta lisäpalveluilla. Täysin uusi malli: yksityinen koti, jota hoidetaan hotellin palvelutasolla.",
+    "storyP3": "Yhdestä kodista {{count}} kodin kokoelmaksi. Forbes, The Times ja The Guardian ovat kertoneet työstämme. Olemme yhä itsenäisiä ja toimimme Viana do Castelossa. Huolehdimme lomasi jokaisesta vaiheesta henkilökohtaisesti.",
     "modelOverline": "MALLIMME",
     "modelTitle": "Yksityistä vieraanvaraisuutta. Ei markkinapaikka.",
-    "modelP1": "Emme listaa koteja alustalle ja odota. Hallinnoimme jokaista kiinteistöä yksityishotellina, omalla henkilöstöllä, päivittäisillä tarkastuksilla, ammattimaisella siivouksella ja concierge-tiimillä, joka tuntee jokaisen vieraan nimeltä ennen saapumista.",
-    "modelP2": "Tämä tarkoittaa, että koti on aina valmis. Puutarha on aina hoidettu. Allas on aina puhdas. Liinavaatteet ovat aina hotellitasoa. Kun vieras saapuu, talo tuntuu siltä kuin se olisi odottanut häntä. Koska niin se onkin.",
+    "modelP1": "Lomasi alkaa huolella valitusta kodista ja auttavasta tiimistä. Concierge-palvelumme auttaa päivämäärien valinnasta matkan yksityiskohtiin.",
+    "modelP2": "Concierge auttaa talon valinnassa ja majoituksen yksityiskohtien järjestämisessä. Kysy tämän talon palveluista ja saatavuudesta.",
     "valuesOverline": "MIHIN USKOMME",
     "valuesTitle": "Neljä periaatetta. Ei poikkeuksia.",
     "value1Title": "Pakkomielteinen kuratointi",
@@ -872,7 +969,7 @@
     "ctaExplore": "TUTUSTU KOTEIHIMME",
     "ctaContact": "OTA YHTEYTTÄ",
     "heroOverline": "Luksushuvilat ja Lomakodit Portugalissa",
-    "heroSubtitle": "Yksi tiimi. Yksi standardi. Viisikymmentä kotia kautta Portugalin, jokainen hallinnoitu kokonaisuudessaan omien ihmistemme toimesta.",
+    "heroSubtitle": "{{count}} huvilaa ja lomakotia Portugalissa. Löydä seuraava lomasi.",
     "founderCaption": "Ricardo Viana, perustaja. Viana do Castelo.",
     "pressOverline": "Mediassa",
     "modelP3": "Tätä \"kodin yksityisyys, hotellin palvelu\" tarkoittaa käytännössä. Kodin yksityisyys ja tilat, hotellin luotettavuudella ja palvelun syvyydellä. Yksi brändi. Yksi toimintastandardi. Riippumatta siitä, minkä kiinteistön valitset.",
@@ -881,20 +978,19 @@
     "standard1Title": "Hotellitasoiset liinavaatteet",
     "standard1Body": "Yli 300 langan puuvillalakanat, premium-peitteet ja isot kylpypyyhkeet. Vaihdetaan aikataulun mukaisesti.",
     "standard2Title": "Ammattimainen siivous",
-    "standard2Body": "Koulutettu tiimimme valmistelee jokaisen kodin ennen saapumista. Ei eri siivoojaa joka viikko. Omat ihmiset.",
+    "standard2Body": "Huolella valmistellut tilat, raikkaat vuodevaatteet ja yksityiskohdat, jotka saavat sinut tuntemaan olosi kotoisaksi.",
     "standard3Title": "Yksityinen kokki pyynnöstä",
     "standard3Body": "Ammattikokkit, jotka tekevät ostokset aamutorilta ja laittavat ruokaa keittiössäsi. Aamiaisesta monien ruokalajien illallisiin.",
     "standard4Title": "Concierge ensimmäisestä päivästä",
     "standard4Body": "Concierge-palvelusi ottaa yhteyttä ennen saapumistasi. Ravintolat, kuljetukset, surffitunnit, viinimaistelut. Yksi viesti.",
     "standard5Title": "{{points}} kohdan valmistelu",
-    "standard5Body": "Jokainen koti tarkistetaan valmistelutarkistuslistamme mukaisesti ennen jokaista saapumista. Jokainen laite, jokainen huone, jokainen yksityiskohta.",
+    "standard5Body": "Valmistelulistamme jäsentää yksityiskohdat laitteista vuodevaatteisiin.",
     "standard6Title": "Tervetuliaispaketti",
     "standard6Body": "Paikallista viiniä, vettä, kausihedelmia ja alueellisia tuotteita. Asetetaan jokaiseen kotiin saapumispäivänä.",
     "discoverExperiences": "TUTUSTU ELÄMYKSIIMME",
-    "socialProofQuote": "Lentokenttäkuljetuksesta viimeiseen aamuun kaikki oli saumatonta. Concierge järjesti elämyksiä, joita emme olisi koskaan löytäneet itse. Aidosti paikallista tietämystä.",
     "socialProofAttribution": "Vahvistettu vierasarvostelu",
     "ownersTitle": "Omistatko kiinteistön Portugalissa?",
-    "ownersBody": "Teemme yhteistyötä kiinteistönomistajien kanssa, jotka haluavat kiinteistönsä hallinnoitavan korkeimman standardin mukaisesti. Täysi toiminta, nolla osallistumista ja tuotot, jotka heijastavat kotisi laatua. Jos olet utelias siitä, mitä teemme omistajille, keskustelemme mielellämme.",
+    "ownersBody": "Omistatko ainutlaatuisen kiinteistön Portugalissa?",
     "ownersCta": "TUTUSTU KIINTEISTÖNHALLINTAAN",
     "behindScenesWatch": "Katso video",
     "statFounded": "Perustettu",
@@ -903,8 +999,9 @@
     "statConcierge": "Concierge",
     "behindScenesOverline": "KULISSIEN TAKANA",
     "behindScenesTitle": "{{points}} kohdan tarkistuslista",
-    "behindScenesP1": "Ennen jokaista saapumista oma tiimimme käy läpi {{points}} kohdan tarkistuslistan. Liinavaatteet silitetty, tarvikkeet täydennetty, jokainen pinta tarkastettu. Tältä hotellipalvelu näyttää yksityiskodissa.",
-    "behindScenesP2": "Ei ulkopuolisia siivoustiimejä. Ei oikoteitä. Tiimimme huolehtii jokaisesta kodista henkilökohtaisesti, joten taso ei koskaan laske."
+    "behindScenesP1": "Tutustu tiimimme {{points}} kohdan valmistelulistaan: silitetyt vuodevaatteet, täydennetyt tarvikkeet ja huolella tarkastetut tilat.",
+    "behindScenesP2": "Huolellinen valmistelu kuuluu vieraanvaraisuuteemme. Tiimimme työskentelee huolella ja johdonmukaisesti lomasi taustalla.",
+    "storyCta": "Tarinamme"
   },
   "services": {
     "heroAlt": "Portugal Active -elämykset",
@@ -979,7 +1076,7 @@
     "venueBullet1": "Yli 15 tarkastettua kiinteistöä Minhossa, Portossa, Lissabonissa, Alentejossa ja Algarvessa",
     "venueBullet2": "Oma yksityinen kokki, siivous ja omistettu tapahtumakoordinaattori",
     "venueBullet3": "Täysi tuotanto: valaistus, ääni, kukat, valokuvaus, kuljetus",
-    "venueBullet4": "Vierasmajoitus paikan päällä tai läheisillä kumppanikiinteistöillä",
+    "venueBullet4": "Majoitus vieraille paikan päällä tai lähistöllä",
     "venueLabel": "yksityistilaa",
     "venueRegions": "5 alueella Portugalissa",
     "processOverline": "NÄIN TOIMIMME",
@@ -1143,7 +1240,7 @@
     "title": "Käyttöehdot",
     "lastUpdated": "Päivitetty viimeksi: maaliskuu 2026",
     "s1Title": "1. Tietoa Portugal Activesta",
-    "s1Body": "Portugal Active toimii kiinteistönhallinta- ja vieraanvaraisuusyrityksenä. Hallinnoimme yksityiskoteja kiinteistönomistajien puolesta ja tarjoamme varaus-, concierge- ja elämyspalveluita vieraille.",
+    "s1Body": "Portugal Active tarjoaa majoitusvaraus-, concierge- ja elämyspalveluja. Osapuolet, hintaan sisältyvät palvelut ja erityisehdot ilmoitetaan varausvahvistuksessa.",
     "s2Title": "2. Varaukset",
     "s2Body": "Kaikki varaukset ovat saatavuuden ja vahvistuksen alaisia. Verkkosivuillamme näytettävät hinnat ovat ohjeellisia ja voivat vaihdella kauden, keston ja pyydettyjen palveluiden mukaan. Lopullinen hinnoittelu vahvistetaan varauksen yhteydessä.",
     "s3Title": "3. Peruutuskäytäntö",
@@ -1157,13 +1254,15 @@
   "privacy": {
     "overline": "OIKEUDELLINEN",
     "title": "Tietosuojakäytäntö",
-    "lastUpdated": "Päivitetty viimeksi: syyskuu 2026",
+    "lastUpdated": "Päivitetty viimeksi: joulukuu 2026",
     "s1Title": "1. Keräämämme tiedot",
     "s1Body": "Keräämme tietoja, jotka annat meille suoraan, kuten tehdessäsi varaustiedustelun, tilatessasi uutiskirjeemme tai ottaessasi meihin yhteyttä. Tähän voi sisältyä nimesi, sähköpostiosoitteesi, puhelinnumerosi ja matkatoiveesi.",
     "s2Title": "2. Miten käytämme tietojasi",
     "s2Body": "Käytämme keräämiämme tietoja varaustesi käsittelyyn, sinulle oleskelustasi viestimiseen, markkinointiviestien lähettämiseen (suostumuksellasi) ja palveluidemme parantamiseen.",
+    "s2OriginBody": "Ellet valitse evästeilmoituksessa Vain välttämättömät, tallennamme varauspyyntösi yhteyteen myös sen, mistä käyntisi sivustollemme tuli: kampanjan, mainoksen tai sivuston, jolta saavuit. Käytämme näitä tietoja vain sisäisesti selvittääksemme, mitkä markkinointitoimet toimivat, emmekä jaa niitä kolmansille osapuolille. Jos valitset Vain välttämättömät, emme tallenna, mistä käyntisi tuli.",
     "s3Title": "3. Tietojen jakaminen",
     "s3Body": "Emme myy henkilökohtaisia tietojasi. Saatamme jakaa tietojasi kiinteistönomistajien ja palveluntarjoajien kanssa varauksesi toteuttamiseksi ja pyytämiesi palvelujen toimittamiseksi. Jos olet majoittunut luonamme tai antanut meille sähköpostiosoitteesi, voimme myös välittää sen aina tiivistettynä (hash) ja siten lukukelvottomana mainosalustoille, kuten Metalle (Facebook ja Instagram) ja Googlelle, jotta voimme näyttää sinulle tarjouksiamme niissä. Voit milloin tahansa pyytää, että poistamme sinut näiltä listoilta, kirjoittamalla osoitteeseen info@portugalactive.com.",
+    "s3AdsBody": "Ellet valitse evästeilmoituksessa Vain välttämättömät, lähetämme palvelimeltamme Metalle (Facebook ja Instagram) myös varauksen arvon ja koodin, valitsemasi kohteen, sähköpostiosoitteesi ja puhelinnumerosi tiivistettynä (hash), Metan evästeiden tunnisteet, IP-osoitteesi ja selaimesi tyypin, kun aloitat tai viimeistelet varauksen sivustollamme. Näin näemme, mitkä mainokset tuovat varauksia. Säilytämme nämä tunnisteet 31 päivää. Jos valitset Vain välttämättömät, emme lähetä mitään näistä varaustiedoista Metalle. Ellet kieltäydy, käytämme myös OpenAI Adsia ChatGPT-mainonnan tuottamien käyntien, vuorovaikutusten ja varausten mittaamiseen. Selainpikseli voi tunnistaa ja tiivistää yhteystiedot automaattisesti täsmäytystä varten; kun palvelinintegraatio on käytössä, lähetämme varauksen arvon, tunnisteen, kohteen sekä OpenAI:n napsautus- tai selainviitteet, emme selväkielisiä yhteystietoja emmekä Metan evästeitä. Säilytämme nämä palvelinpuolen viitteet enintään 31 päivää. Voit kieltäytyä milloin tahansa kohdassa Evästeasetukset.",
     "s4Title": "4. Oikeutesi",
     "s4Body": "GDPR:n nojalla sinulla on oikeus päästä käsiksi henkilötietoihisi, oikaista, poistaa tai siirtää ne. Voit myös peruuttaa suostumuksesi markkinointiviestintään, myös henkilökohtaisiin mainoksiin, milloin tahansa. Ota yhteyttä osoitteeseen info@portugalactive.com käyttääksesi näitä oikeuksia.",
     "s5Title": "5. Yhteystiedot",
@@ -1171,7 +1270,7 @@
   },
   "cookiesPage": {
     "title": "Evästekäytäntö",
-    "lastUpdated": "Päivitetty viimeksi: maaliskuu 2026",
+    "lastUpdated": "Päivitetty viimeksi: joulukuu 2026",
     "whatTitle": "Mitä evästeet ovat?",
     "whatBody": "Evästeet ovat pieniä tekstitiedostoja, jotka sijoitetaan laitteellesi vieraillessasi verkkosivustollamme. Ne auttavat meitä tarjoamaan sinulle paremman kokemuksen muistamalla asetuksesi, ymmärtämällä miten käytät sivustoamme ja parantamalla palveluitamme.",
     "howTitle": "Miten käytämme evästeitä",
@@ -1179,19 +1278,25 @@
     "essentialTitle": "Välttämättömät evästeet",
     "essentialBody": "Nämä evästeet ovat välttämättömiä verkkosivuston asianmukaiselle toiminnalle. Ne mahdollistavat perustoiminnot kuten sivunavigoinnin, pääsyn suojatuille alueille ja ohjelmatoiminnallisuuden. Verkkosivusto ei voi toimia kunnolla ilman näitä evästeitä.",
     "analyticsTitle": "Analytiikkaevästeet",
-    "analyticsBody": "Luvallasi Google Analytics ja Microsoft Clarity auttavat meitä ymmärtämään sivuston käyttöä. Nämä työkalut voivat käsitellä verkkotunnisteita ja vuorovaikutuksia; tiedot eivät välttämättä ole anonyymejä.",
+    "analyticsBody": "Google Analytics ja Microsoft Clarity auttavat meitä ymmärtämään, miten sivustoa käytetään. Ne ovat käytössä, ellet valitse evästeilmoituksessa Vain välttämättömät. Nämä työkalut voivat käsitellä verkkotunnisteita ja vuorovaikutusta; tiedot eivät välttämättä ole anonyymejä.",
+    "originBody": "pa-origin. Pieni merkintä selaimessasi, joka kertoo käynnin alkuperän: kampanjan, mainoksen tai sivuston, jolta saavuit, sivun, jolle tulit, sekä ensimmäisen ja viimeisimmän käynnin päivämäärän ja kellonajan. Sitä ei ole tarkoitettu nimesi, sähköpostiosoitteesi tai puhelinnumerosi tallentamiseen. Sen avulla tiedämme, mitkä markkinointitoimet toimivat; jos teet varauksen, tallennamme alkuperän varauspyyntösi yhteyteen vain sisäiseen käyttöön. Se luodaan, ellet valitse Vain välttämättömät, ja se poistetaan heti, kun valitset Vain välttämättömät evästeilmoituksessa tai kohdassa Evästeasetukset. Jokainen tallennettu käynti huomioidaan 30 päivän ajan, ja se poistetaan, kun palaat sivustolle ensimmäisen kerran tämän ajan jälkeen. Voit myös poistaa sen milloin tahansa tyhjentämällä tämän sivuston tiedot selaimestasi.",
     "functionalTitle": "Toiminnalliset evästeet",
     "functionalBody": "Nämä evästeet mahdollistavat verkkosivuston muistamaan tekemäsi valinnat (kuten kieliasetuksesi tai alueesi) ja tarjoamaan parannettuja, henkilökohtaisia ominaisuuksia. Niitä voidaan myös käyttää muistamaan tekemäsi muutokset tekstikokoon, fontteihin ja muihin muokattaviin elementteihin.",
     "marketingTitle": "Markkinointievästeet",
-    "marketingBody": "Saatamme käyttää markkinointievästeitä toimittaaksemme sinulle merkityksellisiä mainoksia. Nämä evästeet seuraavat selailutottumuksiasi ja auttavat meitä näyttämään sinulle sisältöä ja tarjouksia, jotka vastaavat kiinnostuksenkohteitasi. Käytämme näitä vain nimenomaisella suostumuksellasi.",
+    "marketingBody": "Käytämme markkinointievästeitä mainontamme mittaamiseen ja sinua kiinnostavien mainosten näyttämiseen. Nämä evästeet seuraavat selaustottumuksiasi ja auttavat meitä näyttämään kiinnostuksen kohteitasi vastaavaa sisältöä ja tarjouksia. Ne ovat käytössä, ellet valitse Vain välttämättömät. OpenAI Ads käyttää evästettä __oppref (30 päivää) liittääkseen mainoksen napsautuksen myöhempiin toimiin ja evästettä __obref (365 päivää) tunnistaakseen selaimen mittausta varten. Nämä valinnaiset evästeet poistetaan, kun valitset Vain välttämättömät.",
     "managingTitle": "Evästeiden hallinta",
-    "managingBody": "Voit muuttaa valintaasi milloin tahansa sivun alareunan Evästeasetuksista. Valinnainen mittaus alkaa vasta, kun hyväksyt kaikki evästeet. Suostumuksen peruuttaminen lataa nykyisen sivun uudelleen.",
+    "managingBody": "Analytiikka- ja mainosevästeet ovat käytössä ensimmäisestä käynnistäsi alkaen. Voit kieltäytyä niistä milloin tahansa valitsemalla Vain välttämättömät evästeilmoituksessa tai alatunnisteen kohdassa Evästeasetukset; valintasi tallennetaan tälle laitteelle ja sitä noudatetaan siitä lähtien. Kieltäytyminen lataa nykyisen sivun uudelleen ja poistaa valinnaiset evästeet.",
     "thirdPartyTitle": "Kolmansien osapuolten evästeet",
     "thirdPartyBody": "Joitakin evästeitä verkkosivustollamme asettavat sivuillamme näkyvät kolmansien osapuolten palvelut. Näihin kuuluvat analytiikkapalveluntarjoajat ja sosiaalisen median alustat. Emme hallitse näitä evästeitä ja suosittelemme tutustumaan kyseisten kolmansien osapuolten tietosuojakäytäntöihin.",
     "updatesTitle": "Tämän käytännön päivitykset",
     "updatesBody": "Saatamme päivittää tätä evästekäytäntöä ajoittain heijastamaan muutoksia teknologiassa, lainsäädännössä tai tietokäytännöissämme. Kehotamme sinua tarkistamaan tämän sivun säännöllisesti.",
     "contactTitle": "Ota yhteyttä",
     "contactBody": "Jos sinulla on kysyttävää evästeiden käytöstämme, ota yhteyttä osoitteeseen info@portugalactive.com."
+  },
+  "legalFooter": {
+    "complaintsBook": "Valituskirja",
+    "complaintsBookAria": "Livro de Reclamações, Portugalin virallinen sähköinen valituskirja (avautuu uuteen välilehteen)",
+    "operatedBy": "Portugal Activea ylläpitää {{company}} · NIPC {{nipc}}"
   },
   "blog": {
     "overline": "JOURNAL",
@@ -1223,7 +1328,7 @@
     "ctaConcierge": "Keskustele concierge-palvelumme kanssa",
     "relatedStories": "Aiheeseen liittyvät tarinat",
     "relatedHomes": "Majoitu lähistöllä",
-    "relatedHomesSub": "Kotimme tällä alueella.",
+    "relatedHomesSub": "Lomakoteja tältä alueelta.",
     "bedroomCount_one": "{{count}} makuuhuone",
     "bedroomCount_other": "{{count}} makuuhuonetta"
   },
@@ -1244,8 +1349,6 @@
     "watchVideo": "Katso video",
     "share": "Jaa",
     "save": "Tallenna",
-    "bookingsLastMonth": "{{count}} varausta viime kuussa",
-    "bookedInAdvance": "Yleensä varattu {{days}} päivää etukäteen",
     "difficulty": "Vaikeusaste",
     "highlights": "Kohokohdat",
     "whatToExpect": "Mitä odottaa",
@@ -1322,7 +1425,9 @@
     "verifiedGuest": "Vahvistettu vieras",
     "verifiedNote": "Kaikki arvostelut ovat toteutuneista oleskeluista, kerätty varauskanaviemme kautta.",
     "previous": "Edelliset arvostelut",
-    "next": "Seuraavat arvostelut"
+    "next": "Seuraavat arvostelut",
+    "readAll_one": "Lue arvostelu",
+    "readAll_other": "Lue kaikki {{count}} arvostelua"
   },
   "amenity": {
     "outdoorPool": "Ulkotilat ja uima-allas",
@@ -1337,7 +1442,9 @@
     "bathroom": "Kylpyhuone",
     "familyFriendly": "Lapsiystävällinen",
     "safety": "Turvallisuus",
-    "other": "Muut"
+    "other": "Muut",
+    "accessibility": "Esteettömyys",
+    "nearby": "Aktiviteetit lähistöllä"
   },
   "experience": {
     "from": "Alkaen",
@@ -1462,7 +1569,16 @@
     "mailBody": "Hei,\n\nminulla on kysymys varauksestani {{code}} ({{property}}, {{checkIn}} – {{checkOut}}).\n\n",
     "trustFees": "Ei varausmaksuja",
     "paidCard": "Maksettu kokonaan kortilla",
-    "cardSub": "Turvallinen korttimaksu"
+    "cardSub": "Turvallinen korttimaksu",
+    "paidCardFirst": "Ensimmäinen osa maksettu kortilla",
+    "plan": {
+      "title": "Maksusuunnitelmasi",
+      "paidToday": "Maksettu tänään",
+      "scheduled": "{{date}}",
+      "scheduledSubNoCard": "Veloitetaan automaattisesti samalta kortilta. Sinun ei tarvitse tehdä mitään.",
+      "reminder": "Muistutamme sähköpostilla viikkoa ennen ja edellisenä päivänä.",
+      "manageInEmail": "Maksaaksesi aiemmin, vaihtaaksesi korttia tai peruuttaaksesi käytä vahvistussähköpostin painiketta \"Hallinnoi maksua\"."
+    }
   },
   "bedType": {
     "KingBed": "King-sänky",
@@ -1513,7 +1629,8 @@
     "bestRateTeeth": "Paras hinta verkossa — jos löydätte nämä päivät halvemmalla Airbnb:stä tai Booking.comista, vastaamme hintaan",
     "noServiceFees": "Valitsemiesi päivien tarjous näyttää kokonaishinnan ja eritellyt pakolliset maksut ennen maksamista.",
     "conciergeWhatsapp": "WhatsApp-concierge ennen oleskelua, sen aikana ja sen jälkeen",
-    "guaranteeTerms": "Näin takuu toimii"
+    "guaranteeTerms": "Näin takuu toimii",
+    "compactLine": "Paras hinta taattu · ei varauskuluja · concierge WhatsAppissa."
   },
   "bookingStatus": {
     "confirmed": "Vahvistettu",
@@ -1545,11 +1662,12 @@
     "emailLabel": "Sähköpostisi",
     "emailPh": "nimi@email.com",
     "emailSupport": "Pidämme hintasi voimassa 24 tuntia ja lähetämme tarjouksen. Päivät varmistuvat vasta maksun jälkeen. Ei roskapostia.",
-    "newsletterOptIn": "Hyväksyn varaukseni lähettämisen ja myöhemmän yhteydenoton.",
+    "newsletterOptIn": "Haluan saada Portugal Activen uutisia ja tarjouksia (valinnainen).",
     "backToStay": "Takaisin majoitukseen",
     "payTitle": "Maksu",
     "paySubtitle": "Tietosi ja sitten turvallinen maksu.",
-    "nifPh": "Veronumero tai ALV-tunnus, valinnainen, laskuasi varten",
+    "nifPh": "Vero- tai ALV-tunnus (valinnainen)",
+    "nifNote": "Vain jos haluat sen laskulle.",
     "directTitle": "Varaa suoraan Portugal Activelta",
     "refreshBeforePay": "Päivitä yllä oleva hinta ennen maksamista.",
     "secureNote": "Salattu, turvallinen maksu",
@@ -1770,13 +1888,13 @@
       "afterLate": "Klo {{hour}} jälkeen",
       "self": {
         "name": "Self check-in",
-        "desc": "Itsenäinen sisäänpääsy koodilla, ohjeet lähetetään edellisenä päivänä, WhatsApp-tuki milloin tahansa."
+        "desc": "Itsenäinen sisäänpääsy koodilla, ohjeet lähetetään ennen saapumista, WhatsApp-tuki milloin tahansa."
       },
       "hosted": {
         "name": "Henkilökohtainen vastaanotto",
         "desc": "Isäntä ottaa sinut vastaan, esittelee talon ja laittaa kaiken valmiiksi."
       },
-      "lateNote": "Klo {{hour}} jälkeen: {{price}}."
+      "lateNote": "Klo {{hour}} jälkeen: {{price}}."
     },
     "seeAll": "Näytä kaikki palvelut",
     "seeAllExperiences": "Näytä kaikki elämykset",
@@ -1813,6 +1931,13 @@
     "perPersonDay": "per henkilö · päivä",
     "allDays": "Joka päivä",
     "airport": "Lentokenttä",
+    "sections": {
+      "noExtras": "Ei lisäpalveluita",
+      "extrasCount_one": "{{count}} lisäpalvelu",
+      "extrasCount_other": "{{count}} lisäpalvelua"
+    },
+    "airportPorto": "Porto",
+    "airportLisbon": "Lissabon",
     "confirm24hNote": "Jos emme voi taata sitä, rivi hyvitetään automaattisesti.",
     "noChargeNow": "ei veloitusta nyt",
     "perPersonHour": "per lapsi · tunti",
@@ -1836,14 +1961,65 @@
       "quote": "vahvistettu hinta (päivitä yllä)"
     },
     "emailNeededHint": "Kirjoita sähköpostisi yllä jatkaaksesi.",
-    "emailInvalidHint": "Sähköposti ei näytä oikealta. Tarkista se jatkaaksesi."
+    "emailInvalidHint": "Sähköposti ei näytä oikealta. Tarkista se jatkaaksesi.",
+    "payPlan": {
+      "title": "Milloin haluat maksaa?",
+      "full": {
+        "label": "Maksa kaikki nyt",
+        "sub": "{{total}} tänään · Flex sisältyy: vaihda päivät milloin haluat",
+        "subPlain": "{{total}} tänään",
+        "flexNote": "Maksamasi summa ei koskaan mene hukkaan. Sama peruutusehto."
+      },
+      "split": {
+        "label": "Maksa kahdessa osassa",
+        "sub": "{{amountNow}} tänään · {{amountLater}} {{date}}, samalta kortilta",
+        "noFees": "Näytettyyn hintaan, ilman lisäkuluja.",
+        "whatToday": "Tänään maksat puolet majoituksesta sekä valitsemasi lisäpalvelut ja Flexin.",
+        "walletNote": "Apple Pay ja Google Pay maksavat koko majoituksen tänään. Maksaaksesi kahdessa osassa käytä korttia."
+      }
+    },
+    "summary": {
+      "flexIncluded": "Flex · sisältyy",
+      "flexIncludedShort": "Sisältyy",
+      "total": "Yhteensä",
+      "today": "Tänään",
+      "later": "{{date}}",
+      "sameCard": "sama kortti"
+    },
+    "bar": {
+      "todayLabel": "Tänään {{amountNow}}",
+      "laterLabel": "+ {{amountLater}} {{date}}"
+    },
+    "rate": {
+      "twoPartsLine": "Voit myös maksaa kahdessa osassa: {{amountNow}} tänään ja {{amountLater}} {{date}}.",
+      "twoPartsLinePlain": "Voit myös maksaa kahdessa osassa: {{amountNow}} tänään ja {{amountLater}} {{date}}."
+    },
+    "legal": {
+      "operator": "Portugal Activea ylläpitää {{company}} · NIPC {{nipc}}",
+      "total": "Yhteensä {{total}}",
+      "payFull": "{{amount}} tänään",
+      "paySplit": "{{amountNow}} tänään · {{amountLater}} {{date}}",
+      "noWithdrawal": "Majoitus kiinteillä päivämäärillä: 14 päivän peruuttamisoikeus ei koske varausta; hintavaihtoehtonne peruutusehdot ovat voimassa."
+    },
+    "rateCard": {
+      "noRefund": "Ei hyvitystä peruutuksen yhteydessä"
+    },
+    "emailLineLabel": "Vahvistus osoitteeseen",
+    "emailChange": "muuta",
+    "fieldErrors": {
+      "firstName": "Anna etunimesi.",
+      "lastName": "Anna sukunimesi."
+    },
+    "nifInvalid": "Tämä portugalilainen NIF ei näytä oikealta: tarkista 9 numeroa. Jos kyseessä on toisen maan ALV-tunnus, aloita maatunnuksella (esimerkiksi ES).",
+    "emailHoldNote": "Pidämme tämän hinnan voimassa {{date}} klo {{time}} asti. Jos et viimeistele nyt, voimme lähettää sinulle muistutuksen tai kaksi sähköpostilla. Ei roskapostia.",
+    "emailReminderNote": "Jos et viimeistele nyt, voimme lähettää sinulle muistutuksen tai kaksi sähköpostilla. Ei roskapostia.",
+    "conciergeMessage": "Hei, minulla on kysymys varauksestani: {{property}}, saapuminen {{checkIn}}, lähtö {{checkOut}}, vieraita: {{guests}}.",
+    "quoteRefreshFailed": "Hintaa ei voitu päivittää juuri nyt. Yritä uudelleen — tietosi säilyvät.",
+    "refreshingPrice": "Päivitetään hintaa…"
   },
   "host": {
-    "hostedBy": "Isäntinänne Ricardo & Portugal Active -tiimi",
-    "basedIn": "Paikallinen tiimi Viana do Castelossa",
-    "meetUs": "Tutustu meihin",
-    "hostedByName": "Isäntinä {{name}} & Portugal Active -tiimi",
-    "basedInCity": "Paikallinen tiimi: {{city}}"
+    "hostedBy": "Isäntänä Portugal Active",
+    "meetUs": "Tutustu meihin"
   },
   "location": {
     "title": "Sijainti",
@@ -1863,7 +2039,19 @@
     "qPets": "Voinko tuoda lemmikkini?",
     "aPets": "Kyllä — {{name}} toivottaa lemmikit tervetulleiksi. Kerro siitä varatessasi; pieni lisämaksu voi olla mahdollinen."
   },
+  "seoMeta": {
+    "photoAlt": "{{name}} – {{kind}}, Portugali – kuva {{n}}",
+    "photoAltHero": "{{name}} – {{kind}}, Portugali",
+    "photoAltOf": "{{name}} – {{place}} – kuva {{n}}/{{total}}",
+    "guestCount_one": "{{num}} vieras",
+    "guestCount_other": "{{num}} vierasta",
+    "bedroomCount_one": "{{num}} makuuhuone",
+    "bedroomCount_other": "{{num}} makuuhuonetta",
+    "bathroomCount_one": "{{num}} kylpyhuone",
+    "bathroomCount_other": "{{num}} kylpyhuonetta"
+  },
   "collections": {
+    "checkAvailability": "Tarkista saatavuus",
     "eyebrow": "Kuratoitu kokoelma",
     "count": "{{count}} taloa tässä kokoelmassa",
     "more": "Lisää kokoelmia"
@@ -1900,15 +2088,16 @@
   "partnerBooking": {
     "sentTitle": "Pyyntö vastaanotettu",
     "requestDetails": "Pyynnön tiedot",
-    "sentBody": "Pyyntösi on tallennettu. Tiimimme tarkistaa saatavuuden ja lopullisen hinnan majoituspaikalta. Varausta ei ole vielä vahvistettu eikä maksua ole veloitettu.",
+    "sentBody": "Pyyntösi on tallennettu. Tiimimme tarkistaa saatavuuden ja lopullisen hinnan. Varausta ei ole vielä vahvistettu eikä maksua ole veloitettu.",
     "soFarLabel": "toistaiseksi",
     "perNight": "per yö",
     "pickDates": "Valitse päivät nähdäksesi tarkan kokonaissumman",
+    "onRequestHint": "Concierge vahvistaa saatavuuden ja hinnan valitsemillesi päiville",
     "minNights": "Tämä talo edellyttää vähintään {{min}} yötä.",
     "quoteError": "Emme saaneet hintaa näille päiville juuri nyt. Lähetä pyyntö, niin concierge vahvistaa summan.",
+    "onRequestDates": "Emme voi näyttää näille päiville hintaa verkossa. Lähetä pyyntö, niin concierge vahvistaa saatavuuden ja kokonaissumman.",
     "total": "Yhteensä",
     "totalSoFar": "Yhteensä toistaiseksi",
-    "vatIncluded": "Sisältää ALV:n.",
     "accommodationLabel": "Majoitus",
     "feesPendingShort": "Muut maksut vahvistetaan erikseen.",
     "depositNote": "Talo pidättää palautettavan {{amount}} vakuuden.",
@@ -1922,7 +2111,21 @@
     "submitError": "Pyyntöäsi ei voitu lähettää. Yritä uudelleen tai kirjoita conciergelle.",
     "sending": "Lähetetään…",
     "submit": "Pyydä näitä päiviä",
-    "noCharge": "Ei maksua nyt — concierge vahvistaa ensin saatavuuden ja lopullisen summan."
+    "noCharge": "Ei maksua nyt — concierge vahvistaa ensin saatavuuden ja lopullisen summan.",
+    "pickDatesFirst": "Valitse päivämäärät yllä ja lähetä tietosi concierge-palvelullemme.",
+    "payCta": "Varaa nyt · {{amount}}",
+    "paying": "Avataan turvallista maksua…",
+    "payNote": "Summaa ei veloiteta nyt. Se varataan kortiltasi Stripen suojatulla sivulla ja veloitetaan vasta, kun vahvistamme talon, 48 tunnin kuluessa. Jos emme voi vahvistaa sitä, katevaraus vapautetaan eikä mitään veloiteta.",
+    "payFeesPending": "Tämä summa kattaa oleskelusi. Jos talossa on siivousmaksu tai palautettava vakuus, kerromme summan vahvistaessamme talon, ennen saapumistasi.",
+    "paidTitle": "Maksu veloitettu",
+    "paidBody": "Olemme veloittaneet kortiltasi {{amount}} oleskelustasi. Tiimimme lähettää sinulle vahvistuksen ja tiedot.",
+    "payChecking": "Tarkistetaan maksuasi…",
+    "payNotConfirmed": "Emme voineet vahvistaa maksuasi tällä sivulla. Jos suoritit maksun, saat pian sähköpostin: älä maksa uudelleen. Jos sähköpostia ei tule, kirjoita conciergelle.",
+    "payPriceChanged": "Näiden päivien hinta päivittyi juuri. Tarkista uusi summa yllä ja jatka.",
+    "payUnavailable": "Verkkomaksu ei ole juuri nyt käytettävissä näille päiville. Voit lähettää pyynnön, ja vastaamme sähköpostitse.",
+    "payError": "Maksusivua ei voitu avata. Mitään ei veloitettu. Yritä uudelleen tai kirjoita conciergelle.",
+    "heldTitle": "Summa varattu kortiltasi",
+    "heldBody": "Olemme tehneet kortillesi {{amount}} katevarauksen. Mitään ei ole vielä veloitettu. Vahvistamme oleskelusi talon kanssa ja vastaamme 48 tunnin kuluessa. Jos vahvistamme, summa veloitetaan; muuten katevaraus vapautetaan eikä mitään veloiteta."
   },
   "login": {
     "benefitTrips": "Hallitse matkojasi",
@@ -2042,6 +2245,50 @@
     "results": "{{count}} kohdetta",
     "sort": "Lajittele kohteet"
   },
+  "destinationSearch": {
+    "regions": "Alueet",
+    "regionWithCount": "{{region}} ({{count}})",
+    "regionNames": {
+      "douro": "Douron laakso",
+      "silver-coast": "Hopearannikko"
+    }
+  },
+  "listingRail": {
+    "homes_one": "{{count}} kohde",
+    "homes_other": "{{count}} kohdetta",
+    "available_one": "{{count}} vapaana",
+    "available_other": "{{count}} vapaana",
+    "toConfirm_one": "joista {{count}} vahvistettavana",
+    "toConfirm_other": "joista {{count}} vahvistettavana",
+    "unavailable_one": "{{count}} ei saatavilla",
+    "unavailable_other": "{{count}} ei saatavilla",
+    "showHomes_one": "Näytä {{count}} kohde",
+    "showHomes_other": "Näytä {{count}} kohdetta"
+  },
+  "listingWhatsApp": {
+    "intro": "Hei! Katselen kohteita Portugal Activen verkkosivuilla ja haluaisin apua valintaan.",
+    "introNoMatch": "Hei! En löytänyt Portugal Activen verkkosivuilta kohdetta, joka vastaisi toiveitani. Voitteko auttaa?",
+    "introNoAvailability": "Hei! En löytänyt Portugal Activen verkkosivuilta vapaata kohdetta päivilleni. Voitteko auttaa?",
+    "destination": "Matkakohde: {{place}}",
+    "collection": "Kokoelma: {{name}}",
+    "dates": "Päivät: {{from}} → {{to}}",
+    "guests": "Vieraat: {{count}}",
+    "aria": "Kirjoita conciergellemme WhatsAppissa"
+  },
+  "listingReassurance": {
+    "cancellation": "Maksuton peruutus verkossa maksetuissa palautettavissa hintavaihtoehdoissa siihen päivään asti, joka näytetään ennen maksamista",
+    "whatsapp": "Kysyttävää? Kirjoita conciergellemme WhatsAppissa"
+  },
+  "destinationStrip": {
+    "kicker_one": "{{name}} · {{count}} kohde",
+    "kicker_other": "{{name}} · {{count}} kohdetta",
+    "title": "Valitse lomakotisi",
+    "viewAll_one": "Katso {{count}} kohde",
+    "viewAll_other": "Katso kaikki {{count}} kohdetta"
+  },
+  "reviewLanguage": {
+    "writtenIn": "Kieli: {{language}}"
+  },
   "pdpUx": {
     "navigation": "Tutustu kohteeseen",
     "bedrooms": "Makuuhuoneet"
@@ -2129,7 +2376,7 @@
     "prefill": "Yritystapahtumakysely\nPäivämäärät tai toivottu kuukausi:\nOsallistujat ja yöpyjät:\nBudjetti:\nPäätavoite:"
   },
   "editorial": {
-    "addDates": "Lisää päivämäärät",
+    "addDates": "Valitse päivä",
     "searchExperiences": "Hae elämyksiä",
     "noExperiences": "Näillä suodattimilla ei löytynyt elämyksiä. Tyhjennä suodattimet nähdäksesi kaikki aktiviteetit.",
     "step1Title": "Valitse kotisi",
@@ -2151,5 +2398,160 @@
     "towns": "Minhon rannikkokaupungit",
     "updated": "Päivitetty",
     "inThisGuide": "Tässä oppaassa"
+  },
+  "payPlanPage": {
+    "title": "Majoituksesi toinen osa",
+    "secure": "Salattu yhteys",
+    "loading": "Majoitustasi ladataan…",
+    "houseFallback": "Majoituksesi",
+    "stay": "{{house}}, {{checkIn}}–{{checkOut}}.",
+    "intro": "{{house}}, {{checkIn}}–{{checkOut}}. Maksamatta on {{amountLater}}, veloitus {{date}} kortilta ••••{{last4}}.",
+    "introNoCard": "{{house}}, {{checkIn}}–{{checkOut}}. Maksamatta on {{amountLater}}, veloitus {{date}}.",
+    "introDue": "{{house}}, {{checkIn}}–{{checkOut}}. Maksamatta on {{amountLater}}.",
+    "deadline": "{{date}} klo {{time}} (Lissabonin aikaa)",
+    "deadlineAt1": "{{date}} klo {{time}} (Lissabonin aikaa)",
+    "labels": {
+      "amountLater": "Toinen osa",
+      "chargeDate": "Veloituspäivä",
+      "payBy": "Maksettava viimeistään",
+      "card": "Kortti",
+      "freeCancel": "Maksuton peruutus päättyy",
+      "amountPaid": "Ensimmäinen osa, maksettu"
+    },
+    "payNow": "Maksa {{amountLater}} nyt",
+    "changeCard": "Käytä toista korttia",
+    "confirmSameCard": "Vahvista kortilla ••••{{last4}}",
+    "confirmSameCardNoLast4": "Vahvista samalla kortilla",
+    "payNowNote": "Käytämme jo tallennettua korttia ••••{{last4}}, joten sinun ei tarvitse kirjoittaa mitään. Jos pankkisi pyytää vahvistusta, se näkyy tällä sivulla.",
+    "working": "Hetki…",
+    "preparing": "Maksua valmistellaan…",
+    "failedBanner": "Pankkisi ei hyväksynyt veloitusta {{date}}. Maksa viimeistään {{deadline}}, jotta varauksesi säilyy.",
+    "authBanner": "Pankkisi pyytää vahvistusta tälle veloitukselle. Vahvista vain samalla kortilla. Se vie minuutin.",
+    "actionBanner": "Jotta varauksesi säilyy, maksun on oltava tehty viimeistään {{deadline}}.",
+    "hardHint": "Käytä toista korttia, jotta maksu menee läpi.",
+    "processing": "Toista osaa käsitellään…",
+    "processingSlow": "Pankkisi hyväksyi maksun. Kirjaamme sitä parhaillaan, ja saat vahvistuksen sähköpostitse muutamassa minuutissa. Älä maksa uudelleen.",
+    "charging": "Toista osaa veloitetaan juuri nyt. Odota hetki…",
+    "chargingSlow": "Odotamme vielä pankkisi vastausta. Avaa tämä sivu uudelleen muutaman minuutin kuluttua. Sinun ei tarvitse maksaa uudelleen.",
+    "refresh": "Päivitä",
+    "cancelling": "Viemme peruutuksen loppuun. Saat vahvistuksen sähköpostitse.",
+    "paid": "Kaikki on maksettu. Nähdään {{checkIn}}.",
+    "paidNote": "Siihen asti conciergesi on vain viestin päässä.",
+    "cancelled": "Tämä varaus peruttiin {{date}}. {{refund}} on palautettu kortille ••••{{last4}}. Sinun ei tarvitse maksaa enempää.",
+    "cancelledTwoCards": "Tämä varaus peruttiin {{date}}. {{refund}} on palautettu korteille ••••{{last4}} ja ••••{{last4b}}, kukin maksu sille kortille, jolla se maksettiin. Sinun ei tarvitse maksaa enempää.",
+    "cancelledNoCard": "Tämä varaus peruttiin {{date}}. {{refund}} on palautettu käyttämällesi kortille. Sinun ei tarvitse maksaa enempää.",
+    "cancelledNoRefund": "Tämä varaus peruttiin {{date}}. Sinun ei tarvitse maksaa enempää.",
+    "cancelledNoDate": "Tämä varaus on peruttu. Sinun ei tarvitse maksaa enempää.",
+    "refundTiming": "Hyvitys näkyy kortillasi 5–10 pankkipäivän kuluessa pankistasi riippuen.",
+    "refundTimingTwoCards": "Hyvitys näkyy korteillasi 5–10 pankkipäivän kuluessa pankistasi riippuen.",
+    "cancel": "Peru varaus",
+    "cancelFree": "Olet yhä maksuttoman peruutuksen ajassa. Jos perut nyt, palautamme {{refund}} kortille ••••{{last4}} 5–10 pankkipäivän kuluessa.",
+    "cancelFreeTwoCards": "Olet yhä maksuttoman peruutuksen ajassa. Jos perut nyt, palautamme {{refund}} korteille ••••{{last4}} ja ••••{{last4b}} 5–10 pankkipäivän kuluessa, kukin maksu sille kortille, jolla se maksettiin.",
+    "cancelFreeNoAmount": "Olet yhä maksuttoman peruutuksen ajassa. Jos perut nyt, palautamme maksamasi summan kortille ••••{{last4}} 5–10 pankkipäivän kuluessa.",
+    "cancelFreeNoAmountTwoCards": "Olet yhä maksuttoman peruutuksen ajassa. Jos perut nyt, palautamme maksamasi summan korteille ••••{{last4}} ja ••••{{last4b}} 5–10 pankkipäivän kuluessa, kukin maksu sille kortille, jolla se maksettiin.",
+    "cancelFreeNoCard": "Olet yhä maksuttoman peruutuksen ajassa. Jos perut nyt, palautamme {{refund}} käyttämällesi kortille 5–10 pankkipäivän kuluessa.",
+    "cancelFreeMinimal": "Olet yhä maksuttoman peruutuksen ajassa. Jos perut nyt, palautamme maksamasi summan 5–10 pankkipäivän kuluessa.",
+    "cancelConfirmTitle": "Haluatko varmasti perua?",
+    "cancelConfirmBody": "Varauksesi kohteessa {{house}} perutaan heti, eikä tätä voi kumota. Lähetämme vahvistuksen sähköpostitse.",
+    "cancelConfirmYes": "Kyllä, peru",
+    "cancelConfirmNo": "Pidä varaus",
+    "cancelLate": "Maksuton peruutus päättyi {{deadline}}. Tällä hinnalla määräajan jälkeen tehty peruutus ei oikeuta hyvitykseen. Jos haluat keskustella kanssamme, jätä viestisi tähän.",
+    "help": "Tarvitsen apua",
+    "helpIntro": "Kerro, mitä on tapahtunut. Kun lähetät viestin, keskeytämme automaattiset veloitukset siksi aikaa, kun concierge on yhteydessä sinuun.",
+    "helpNote": "Keskeytämme automaattiset veloitukset {{pauseUntil}} asti, ja concierge on sinuun yhteydessä.",
+    "helpNoteNoPause": "Saimme viestisi. Concierge on sinuun yhteydessä.",
+    "review": "Concierge hoitaa tätä varausta ja on sinuun yhteydessä. Sinun ei tarvitse tehdä mitään juuri nyt.",
+    "reviewPaused": "Automaattiset veloitukset on keskeytetty {{pauseUntil}} asti.",
+    "messageLabel": "Viestisi",
+    "messagePlaceholder": "Kirjoita tähän, mitä tarvitset.",
+    "messageSafety": "Älä turvallisuutesi vuoksi koskaan kirjoita tähän korttitietoja.",
+    "sendMessage": "Lähetä viesti",
+    "sending": "Lähetetään…",
+    "back": "Takaisin",
+    "changeCardIntro": "Uudesta kortista tulee toisen osan kortti, {{amountLater}}. Aiempaa korttia ei enää käytetä.",
+    "changeCardSubmit": "Tallenna tämä kortti",
+    "saving": "Korttia tallennetaan…",
+    "consentHint": "Jatka valitsemalla yllä oleva ruutu.",
+    "cardUpdated": "Kortti päivitetty. Toinen osa veloitetaan kortilta ••••{{last4}} {{date}}.",
+    "cardUpdatedNow": "Kortti päivitetty. Voit nyt maksaa toisen osan kortilla ••••{{last4}}.",
+    "cardUpdatedShort": "Kortti päivitetty.",
+    "expiredAsk": "Tämä linkki on vanhentunut. Pyydä turvallisuutesi vuoksi uusi: lähetämme sen varauksen sähköpostiosoitteeseen.",
+    "expired": "Tämä linkki on vanhentunut. Lähetimme uuden osoitteeseen {{email}}.",
+    "expiredNoEmail": "Tämä linkki on vanhentunut. Lähetimme uuden varauksen sähköpostiosoitteeseen.",
+    "resend": "Lähetä uusi linkki",
+    "resendHint": "Eikö viesti ole tullut muutamassa minuutissa? Tarkista roskapostikansio tai keskustele conciergesi kanssa.",
+    "notFoundTitle": "Emme löytäneet tätä maksua",
+    "notFoundBody": "Linkki voi olla vajaa. Avaa se uudelleen sähköpostista tai keskustele conciergesi kanssa, niin hän hoitaa asian kanssasi.",
+    "loadErrorTitle": "Emme voineet avata tätä sivua",
+    "loadErrorBody": "Tämä näyttää yhteysongelmalta, ei ongelmalta varauksessasi. Tarkista internetyhteytesi ja yritä uudelleen.",
+    "tryAgain": "Yritä uudelleen",
+    "concierge": "Keskustele conciergesi kanssa",
+    "whatsapp": "WhatsApp {{number}}",
+    "neverCardDetails": "Älä turvallisuutesi vuoksi koskaan lähetä korttitietoja sähköpostilla tai viestillä.",
+    "errors": {
+      "declined": "Pankkisi ei hyväksynyt tätä maksua.",
+      "declinedHint": "Voit yrittää uudelleen tai käyttää toista korttia.",
+      "authFailed": "Pankin vahvistus jäi kesken. Voit yrittää uudelleen.",
+      "processing": "Aiempi maksu on vielä käsittelyssä. Odota hetki äläkä maksa uudelleen.",
+      "notPayable": "Maksaminen ei ole enää mahdollista täällä. Päivitimme sivulle varauksen tilan.",
+      "notChangeable": "Kortin vaihtaminen ei ole enää mahdollista täällä. Päivitimme sivulle varauksen tilan.",
+      "notCancellable": "Tätä varausta ei voi enää perua täällä. Keskustele conciergesi kanssa.",
+      "guesty": "Emme pysty viemään maksua loppuun täällä juuri nyt. Käytä ”Tarvitsen apua” -painiketta tai keskustele conciergesi kanssa.",
+      "stripeUnavailable": "Verkkomaksu ei ole juuri nyt käytettävissä. Yritä uudelleen muutaman minuutin kuluttua tai keskustele conciergesi kanssa.",
+      "cardChangeFailed": "Emme voineet tallentaa uutta korttia. Yritä uudelleen; mitään ei veloitettu.",
+      "cancelFailed": "Emme voineet viedä peruutusta loppuun täällä. Jos sivu ei näytä sitä muutamassa minuutissa, keskustele conciergesi kanssa.",
+      "helpFailed": "Emme voineet lähettää viestiäsi. Yritä uudelleen tai keskustele conciergesi kanssa.",
+      "network": "Yhteysongelma. Tarkista internetyhteytesi ja yritä uudelleen.",
+      "generic": "Toimintoa ei voitu suorittaa. Yritä uudelleen tai keskustele conciergesi kanssa."
+    }
+  },
+  "amenityHighlight": {
+    "privatePool": "Yksityinen uima-allas",
+    "swimmingPool": "Uima-allas",
+    "heatedPool": "Lämmitetty uima-allas",
+    "seaView": "Merinäköala",
+    "nearOcean": "Lähellä merta",
+    "mountainView": "Vuoristonäköala",
+    "riverView": "Joki- tai järvinäköala",
+    "jacuzzi": "Poreallas",
+    "sauna": "Sauna",
+    "fireplace": "Takka",
+    "bbq": "Grilli",
+    "garden": "Puutarha",
+    "terrace": "Terassi",
+    "airConditioning": "Ilmastointi",
+    "heating": "Lämmitys",
+    "wifi": "Wifi",
+    "workspace": "Työtila",
+    "kitchen": "Keittiö",
+    "dishwasher": "Astianpesukone",
+    "washer": "Pyykinpesukone",
+    "tv": "TV",
+    "crib": "Pinnasänky",
+    "gym": "Kuntosali",
+    "evCharging": "Sähköauton latauspiste",
+    "parking": "Ilmainen pysäköinti"
+  },
+  "beds": {
+    "king_one": "{{count}} king-sänky",
+    "king_other": "{{count}} king-sänkyä",
+    "queen_one": "{{count}} queen-sänky",
+    "queen_other": "{{count}} queen-sänkyä",
+    "double_one": "{{count}} parisänky",
+    "double_other": "{{count}} parisänkyä",
+    "single_one": "{{count}} yhden hengen sänky",
+    "single_other": "{{count}} yhden hengen sänkyä",
+    "sofa_one": "{{count}} vuodesohva",
+    "sofa_other": "{{count}} vuodesohvaa",
+    "bunk_one": "{{count}} kerrossänky",
+    "bunk_other": "{{count}} kerrossänkyä",
+    "air_one": "{{count}} ilmapatja",
+    "air_other": "{{count}} ilmapatjaa",
+    "floor_one": "{{count}} lattiapatja",
+    "floor_other": "{{count}} lattiapatjaa",
+    "crib_one": "{{count}} pinnasänky",
+    "crib_other": "{{count}} pinnasänkyä",
+    "toddler_one": "{{count}} lastensänky",
+    "toddler_other": "{{count}} lastensänkyä"
   }
 }

@@ -1,5 +1,12 @@
 # Decisions Log
 
+## 2026-12-10
+
+### Cookie consent: opt-out
+- **Decision:** Measurement (Google, Meta, Clarity, OpenAI) is on for every visitor until they choose "Essential only"; the refusal is stored and respected from then on. Decided by Ricardo, accepting the legal risk under GDPR/ePrivacy.
+- **Why:** Most visitors never answer the banner, so with the opt-in default campaigns ran almost without measurement.
+- **Impact:** `client/src/lib/measurementConsent.ts` (`measurementGranted()`), `visitOrigin.ts`, banner and cookie/privacy policy texts in 9 languages, tests. Details in `docs/measurement-consent.md`.
+
 ## 2026-03-23
 
 ### 1) Route Layer Choice

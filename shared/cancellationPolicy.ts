@@ -283,18 +283,18 @@ const COPY: Record<PolicyLang, PolicyCopy> = {
   fr: {
     label: "Annulation",
     names: { non_refundable: "Non remboursable", moderate: "Modérée", firm: "Ferme", strict: "Stricte", strict_60: "Stricte 60" },
-    nonRefundable: "Tarif non remboursable : en cas d'annulation, rien n'est remboursé et le prix total du séjour est facturé.",
-    freeUntilDays: (n) => `Annulation gratuite jusqu'à ${n} jours avant l'arrivée ; ensuite, le prix total du séjour est facturé.`,
-    freeUntilDate: (n, d) => `Annulation gratuite jusqu'à ${n} jours avant l'arrivée (${d}) ; ensuite, le prix total du séjour est facturé.`,
-    windowPassed: "Le délai d'annulation gratuite pour ces dates est dépassé : en cas d'annulation, le prix total du séjour est facturé.",
+    nonRefundable: "Tarif non remboursable : en cas d'annulation, rien n'est remboursé et le prix total du séjour est facturé.",
+    freeUntilDays: (n) => `Annulation gratuite jusqu'à ${n} jours avant l'arrivée ; ensuite, le prix total du séjour est facturé.`,
+    freeUntilDate: (n, d) => `Annulation gratuite jusqu'à ${n} jours avant l'arrivée (${d}) ; ensuite, le prix total du séjour est facturé.`,
+    windowPassed: "Le délai d'annulation gratuite pour ces dates est dépassé : en cas d'annulation, le prix total du séjour est facturé.",
     unknown: "Les conditions d'annulation de votre tarif s'appliquent.",
     termsLink: "Voir les conditions d'annulation",
     pageIntro: "Chaque tarif de notre site relève de l'une des politiques d'annulation ci-dessous. La politique de votre tarif s'affiche avant le paiement et figure à nouveau sur votre confirmation de réservation.",
     otherPlatformsTitle: "Réservations faites sur d'autres plateformes",
     otherPlatformsBody: "Si vous avez réservé sur Airbnb, Booking.com ou une autre plateforme, c'est la politique d'annulation de cette plateforme qui s'applique, telle qu'elle vous a été présentée lors de la réservation.",
-    question: "Quelle est la politique d'annulation ?",
-    summary: (list) => `Cela dépend du tarif choisi. Le tarif non remboursable n'est pas remboursé en cas d'annulation. Les tarifs remboursables permettent d'annuler gratuitement jusqu'à ${list} jours avant l'arrivée, selon le tarif ; ensuite, le prix total du séjour est facturé. La politique de votre tarif s'affiche avant le paiement et sur votre confirmation de réservation. Les réservations faites sur d'autres plateformes suivent la politique de cette plateforme.`,
-    metaDescription: (list) => `Tarifs Portugal Active : non remboursables, ou annulation gratuite jusqu'à ${list} jours avant l'arrivée ; ensuite, tout le séjour est dû.`,
+    question: "Quelle est la politique d'annulation ?",
+    summary: (list) => `Cela dépend du tarif choisi. Le tarif non remboursable n'est pas remboursé en cas d'annulation. Les tarifs remboursables permettent d'annuler gratuitement jusqu'à ${list} jours avant l'arrivée, selon le tarif ; ensuite, le prix total du séjour est facturé. La politique de votre tarif s'affiche avant le paiement et sur votre confirmation de réservation. Les réservations faites sur d'autres plateformes suivent la politique de cette plateforme.`,
+    metaDescription: (list) => `Tarifs Portugal Active : non remboursables, ou annulation gratuite jusqu'à ${list} jours avant l'arrivée ; ensuite, tout le séjour est dû.`,
     or: "ou",
   },
   de: {
@@ -405,6 +405,31 @@ export function cancellationPolicySummary(lang?: string | null): string {
 export function cancellationPolicyMetaDescription(lang?: string | null): string {
   const l = policyLang(lang);
   return COPY[l].metaDescription(daysList(l));
+}
+
+/** The page's H1 (cancellationPolicy.pageTitle in the locale files). */
+const PAGE_TITLES: Record<PolicyLang, string> = {
+  en: "Cancellation Policies",
+  pt: "Políticas de Cancelamento",
+  es: "Políticas de Cancelación",
+  fr: "Politiques d'Annulation",
+  de: "Stornierungsbedingungen",
+  it: "Politiche di Cancellazione",
+  nl: "Annuleringsbeleid",
+  sv: "Avbokningspolicyer",
+  fi: "Peruutuskäytännöt",
+};
+
+/**
+ * Title (the H1, without " | Portugal Active") and description of
+ * /legal/cancellation-policy, read by the server's head (PAGE_META) and by
+ * the page's usePageMeta. They live here and not in shared/legalPageMeta.ts
+ * so that the privacy and cookie pages never download this module's copy in
+ * 9 languages (revisão do PR #182, F2).
+ */
+export function cancellationPolicyPageMeta(lang?: string | null): { title: string; description: string } {
+  const l = policyLang(lang);
+  return { title: PAGE_TITLES[l], description: cancellationPolicyMetaDescription(l) };
 }
 
 /** The rule of a known code, without dates — the legal page's sentence. */

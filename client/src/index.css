@@ -53,10 +53,14 @@
   --color-pa-cream: #FAFAF7;
   --color-pa-warm: #F5F1EB;
   --color-pa-sand: #E8E4DC;
-  --color-pa-stone: #726D63;
-  --color-pa-stone-aa: #78756F; /* WCAG AA compliant on #FAFAF7 (4.5:1) */
+  /* Greys, one step darker since the design audit of 14 nov 2026 (E01):
+     body text #5E5B54 (6.5:1 on cream, 6.0:1 on warm); secondary text
+     #6B6860 (5.3:1 on cream, 4.95:1 on warm). The two "stone" names are now
+     the same tone: #726D63 gave 4.06:1 on sand and #78756F 4.39:1 on cream. */
+  --color-pa-stone: #6B6860;
+  --color-pa-stone-aa: #6B6860;
   --color-pa-gold-aa: #806A48; /* gold for text on light backgrounds (AA) */
-  --color-pa-earth: #6B6860;
+  --color-pa-earth: #5E5B54;
   --color-pa-dark: #1A1A18;
   --color-pa-gold: #8B7355;
   --color-pa-gold-light: #C4A87C;
@@ -83,7 +87,7 @@
   --secondary: #F5F1EB;
   --secondary-foreground: #1A1A18;
   --muted: #F5F1EB;
-  --muted-foreground: #6B6860; /* 5.3:1 on #FAFAF7 — AA compliant */
+  --muted-foreground: #5E5B54; /* 6.5:1 on #FAFAF7 */
   --accent: #F5F1EB;
   --accent-foreground: #1A1A18;
   --destructive: #DC2626;
@@ -156,6 +160,11 @@
        para browsers antigos que ignoram clip. */
     overflow-x: hidden;
     overflow-x: clip;
+    /* No single word alone on the last line of a text. With the larger type
+       several one-line intros and labels began to break and left "estadia."
+       or "stay" by itself (auditoria de formatação, 20 nov 2026). Inherited
+       by every element; a browser that does not know the value ignores it. */
+    text-wrap: pretty;
   }
 
   #root {
@@ -200,8 +209,8 @@
     font-family: var(--font-body);
     font-size: 1rem;
     line-height: 1.7;
-    color: #6B6860;
-    font-weight: 300;
+    color: #5E5B54;
+    font-weight: 400;
   }
 
   /* Links */
@@ -311,51 +320,59 @@
     font-size: clamp(1.375rem, 2.5vw, 2rem);
   }
 
+  /* 20 px at the least (18 px before the formatting audit, 21 nov 2026):
+     with dense text at 15 px and running text at 16 px, an 18 px section
+     title on a phone or a tablet read barely larger than the text under it.
+     Unchanged from 1000 px up (2vw). */
   .headline-sm {
     font-family: var(--font-display);
     font-weight: 400;
     line-height: 1.25;
-    font-size: clamp(1.125rem, 2vw, 1.5rem);
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+    text-wrap: balance;
   }
 
   /* Body text â Inter, clean and readable */
+  /* Type scale since the design audit (E01, 20 nov 2026): running text 16 px
+     (15 px in dense zones), nothing below 12 px, normal weight. Thin (300)
+     stays for display type only. */
   .body-lg {
     font-family: var(--font-body);
-    font-size: clamp(1rem, 1.2vw, 1.125rem);
-    font-weight: 300;
+    font-size: clamp(1.0625rem, 1.25vw, 1.1875rem);
+    font-weight: 400;
     line-height: 1.7;
-    color: #6B6860;
+    color: #5E5B54;
   }
 
   .body-md {
     font-family: var(--font-body);
-    font-size: 0.9375rem;
-    font-weight: 300;
+    font-size: 1rem;
+    font-weight: 400;
     line-height: 1.7;
-    color: #6B6860;
+    color: #5E5B54;
   }
 
   .body-sm {
     font-family: var(--font-body);
-    font-size: 0.8125rem;
-    font-weight: 300;
+    font-size: 0.9375rem;
+    font-weight: 400;
     line-height: 1.6;
-    color: #6B6860;
+    color: #5E5B54;
   }
 
-  /* Caption — metadata, helper text (12px) */
+  /* Caption — metadata, helper text (13px) */
   .caption {
     font-family: var(--font-body);
-    font-size: 0.75rem;
-    font-weight: 300;
+    font-size: 0.8125rem;
+    font-weight: 400;
     line-height: 1.5;
-    color: #78756F;
+    color: #6B6860;
   }
 
   /* Button text â UPPERCASE label style */
   .btn-text {
     font-family: var(--font-body);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.12em;
     text-transform: uppercase;
@@ -365,11 +382,13 @@
   /* Overline â uppercase label */
   .eyebrow {
     font-family: var(--font-body);
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.12em;
     text-transform: uppercase;
-    color: #8B7355;
+    /* gold for text on light surfaces (4.9:1 on cream); on a dark surface the
+       element sets text-pa-gold-light itself */
+    color: #806A48;
     line-height: 1;
   }
 
@@ -566,10 +585,46 @@
     position: relative;
   }
   @media (min-width: 1024px) {
+    /* Auditoria 29 out 2026: depois do preço o painel chegava a ~1 550 px e o
+       RESERVE ficava abaixo do ecrã em portáteis de 768-900 px de altura.
+       O painel tem a altura do ecrã e duas partes (PropertyDetail.tsx):
+       - .pa-booking-scroll rola por dentro (preço, datas, tarifas, o resto);
+       - em baixo, o rodapé do RESERVE com as marcas e "ainda não é cobrado"
+         (ou o "Pedir estas datas" das casas parceiras): .pa-booking-footer
+         (ReserveCtaSlot, regras em @layer utilities) fica preso ao fundo do
+         cartão, no espaço que o cartão lhe guarda (--pa-booking-footer-h, a
+         altura dele). Nunca rola e fica sempre à vista e clicável, role-se a
+         página ou o cartão; nada passa por baixo dele, por isso não tapa a
+         tarifa nem os avisos.
+       No HTML o rodapé continua logo a seguir às tarifas (ou aos campos do
+       pedido): é essa a ordem do Tab e do leitor de ecrã (revisão do PR #179,
+       PDP-STICKY-KBD-1; num portal no fim do cartão o Tab passava antes por
+       "Alterar datas", o concierge, a garantia e o anfitrião).
+       Antes o botão era sticky dentro do painel que rolava: com ~640 px de
+       conteúdo depois dele, saía pelo topo do cartão em ecrãs até ~850 px
+       de altura (W1) e, preso ao fundo, tapava a tarifa escolhida (W3).
+       O banner dos cookies (z-60, a altura em --cookie-banner-h) encolhe o
+       painel enquanto está aberto, para não tapar o rodapé (W4).
+       A lista dos indicativos do telefone abre para cima dentro do cartão:
+       por baixo do campo o rodapé deixa pouco espaço e a lista era cortada
+       ou fazia saltar o formulário (revisão do PR #179, R1). */
     .property-sticky-card {
       position: sticky;
       top: 100px;
       align-self: start;
+      display: flex;
+      flex-direction: column;
+      max-height: calc(100vh - 116px - var(--cookie-banner-h, 0px));
+      /* react-international-phone: top da lista (200 px de altura + 4 px de ar) */
+      --react-international-phone-dropdown-top: -204px;
+    }
+    .property-sticky-card > .pa-booking-scroll {
+      flex: 0 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      scrollbar-width: thin;
+      /* o fim do painel não encosta ao rodapé */
+      padding-bottom: 1rem;
     }
   }
 
@@ -611,12 +666,25 @@
    ========================================================================== */
 
 @layer utilities {
+  /* Página da casa, computador (.property-sticky-card, em components). Aqui
+     para ganhar aos utilitários do Tailwind (overflow-hidden do widget, as
+     margens do space-y à volta do rodapé). */
+  @media (min-width: 1024px) {
+    /* clip, não hidden: recorta os cantos da mesma forma sem fazer do widget
+       um contentor que o foco faz rolar. Com hidden, abrir a lista dos
+       indicativos rolava o widget por dentro e o formulário ficava ~50 px
+       acima (revisão do PR #179, R1). */
+    .property-sticky-card .booking-widget {
+      overflow: clip;
+    }
+  }
+
   .font-display {
     font-family: var(--font-display);
   }
 
   .text-pa-dark { color: #1A1A18; }
-  .text-pa-earth { color: #6B6860; }
+  .text-pa-earth { color: #5E5B54; }
   .text-pa-gold { color: #8B7355; }
 
   .bg-pa-cream { background-color: #FAFAF7; }
@@ -661,11 +729,6 @@
   @media (orientation: landscape) and (max-height: 500px) {
   }
 
-  /* Hide hero proof strip on short viewports to avoid booking-bar overlap */
-  @media (max-height: 759px) {
-    .hero-proof-strip { display: none !important; }
-  }
-
   @keyframes marquee {
     from { transform: translateX(0); }
     to { transform: translateX(-50%); }
@@ -705,34 +768,162 @@
     to { opacity: 1; }
   }
 
-  /* Line clamp */
-  .line-clamp-2 {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-  .line-clamp-3 {
-    display: -webkit-box;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
+  /* Line clamp: Tailwind's own line-clamp-N utilities. Hand-written copies
+     here came after Tailwind's breakpoint variants in the built CSS, so
+     "line-clamp-3 md:line-clamp-2" stayed at three lines on every screen
+     (Journal titles, the checkout section summaries). */
 
   /* Safe area padding for mobile */
   .pb-safe {
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
 
-  /* WhatsApp float — above safe area on mobile, normal on desktop */
+  /* WhatsApp float — above safe area on mobile, normal on desktop. While the
+     cookie banner is open it moves above it (it used to sit on "Accept all"
+     on desktop), with a transform, so it is no layout shift
+     (lib/fixedBottom.ts):
+     - on a phone it rises with the bars and the language card, which sits on
+       the banner right under it (RISE_ABOVE_COOKIE_BANNER);
+     - from 640 px only as far as it must to stay 0.5rem above the banner
+       (WHATSAPP_RISE_SM / _LG): on a tablet it already clears a 77 px banner
+       and stays put, and on a computer it no longer lands on the page's
+       buttons (revisão do PR #178, R1). */
   .whatsapp-float {
     bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px));
     min-height: auto;
     min-width: auto;
+    transform: translateY(calc(-1 * max(0px, var(--cookie-banner-h, 0px) - env(safe-area-inset-bottom, 0px) - 1px)));
+  }
+  @media (min-width: 640px) {
+    .whatsapp-float {
+      transform: translateY(calc(-1 * max(0px, var(--cookie-banner-h, 0px) + 0.5rem - (5.5rem + env(safe-area-inset-bottom, 0px)))));
+    }
   }
   @media (min-width: 1024px) {
     .whatsapp-float {
       bottom: 1.75rem;
+      transform: translateY(calc(-1 * max(0px, var(--cookie-banner-h, 0px) + 0.5rem - (1.75rem))));
+    }
+  }
+
+  /* The homepage's WhatsApp button on a computer, while the hero is on screen
+     (Home.tsx): with the banner open, at 1024 px, even 0.5rem above it the
+     button lands on the hero's "Search homes". It waits for the choice or
+     for the hero to scroll by, as it already does on a phone. */
+  html[data-cookie-banner-open] .home-float-at-hero {
+    display: none;
+  }
+
+  /* "Back to top" (App.tsx) sits right on top of the WhatsApp button: on a
+     phone that is 5.5rem + 48px = 5rem + 56px from the bottom. From 640 px
+     the WhatsApp button is 56 px tall (sm:h-14), and at the same 136 px the
+     arrow sat 8 px into it (verificação final de 29 out, P6): there it sits
+     on top of the taller button, at 144 px. From lg the WhatsApp button is
+     1.75rem from the bottom and the two are 52 px apart. */
+  .back-to-top {
+    bottom: calc(5rem + 56px + env(safe-area-inset-bottom, 0px));
+  }
+  @media (min-width: 640px) and (max-width: 1023.98px) {
+    .back-to-top {
+      bottom: calc(5.5rem + 56px + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  /* No "back to top" on a phone or a tablet (decisão E06 do Ricardo, 20 nov
+     2026): two round buttons sat over the text on every screen. Below lg only
+     the WhatsApp button floats, and on the pages with a booking bar it is
+     inside the bar already. The rules around this one keep the button's
+     place for the day it comes back; `html` gives it the weight to beat the
+     button's own `flex` utility. */
+  @media (max-width: 1023.98px) {
+    html .back-to-top {
+      display: none;
+    }
+  }
+
+  /* "Back to top" (App.tsx) on a phone, while the language card sits above a
+     home's or an experience's booking bar (LanguageSuggestion.tsx): the card
+     is full width there and covers its place, so the button sat on the
+     card's × (with or without the banner). It steps aside until the card
+     goes. Elsewhere the card sits under the floats, and from 640 px on the
+     left, away from them. */
+  @media (max-width: 639.98px) {
+    html[data-language-card="above-bar"] .back-to-top {
+      display: none;
+    }
+  }
+
+  /* "Back to top" on a computer, while a home's booking card is on screen and
+     reaches under its column (PropertyDetail.tsx, watchBookingCardUnderFloats
+     in lib/fixedBottom.ts): the card is as tall as the screen, so the button
+     cannot rise out of its way (the #179 translate only clears a RESERVE
+     footer while the card is stuck). At 1024–1100 and 1280–1350 px wide it
+     sat on the corner of CHECK AVAILABILITY, and on RESERVE while the card
+     left at the end of its column (verificação final de 29 out, P2 and
+     PP-1). It steps aside and is back at the related homes and the footer.
+     Here, in the utilities layer: in a components rule `display: none` would
+     lose to the button's own `flex` utility whatever its specificity. */
+  @media (min-width: 1024px) {
+    html[data-booking-card-under-floats] .back-to-top {
+      display: none;
+    }
+  }
+
+  /* Below lg the WhatsApp button sits over the footer's right edge at the end
+     of the page (5.5rem + 48px = 136px from the bottom on a phone, 5.5rem +
+     56px = 144px from 640 px). The footer keeps this much free under its last
+     row (plus its own 1.75rem padding and 4px of air): FOOTER_BOTTOM_INSET in
+     lib/fixedBottom.ts. It was 9.5rem / 10rem while "back to top" sat above
+     the WhatsApp button; that button no longer shows below 1024 px (E06), and
+     its 40 px were left as an empty dark band at the end of every page
+     (auditoria de formatação, 20 nov 2026). From lg the last row keeps clear
+     of the floats sideways (Footer.tsx, lg:pr-16). */
+  :root {
+    --floats-clearance: calc(7rem + env(safe-area-inset-bottom, 0px));
+  }
+  @media (min-width: 640px) and (max-width: 1023.98px) {
+    :root {
+      --floats-clearance: calc(7.5rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
+  @media (min-width: 1024px) {
+    :root {
+      --floats-clearance: 0px;
+    }
+  }
+
+  /* While a dialog, drawer or sheet holds the page (Radix marks <body> with
+     data-scroll-locked; the page under it takes no taps), or the phone menu
+     is open (its panel loses `inert`), the cookie banner goes under that
+     layer (z-50 and up) instead of covering its buttons: the booking sheet
+     opened from a home's bar, the menu's phone, email and social links. It is
+     back on top, with its buttons, as soon as the layer closes; consent stays
+     denied meanwhile.
+     Two rules, never one selector list: a browser without :has() (Safari
+     before 15.4, Firefox before 121) drops a whole rule over one selector it
+     cannot read, and would keep the banner over the booking sheet too
+     (revisão do PR #178, R2). There only the menu stays under the banner. */
+  body[data-scroll-locked] [data-cookie-banner] {
+    z-index: 49;
+  }
+  /* "Back to top" (App.tsx) is page UI. While a dialog, drawer or sheet holds
+     the page it was painted over the sheet (z-[89] over z-50) — on a phone,
+     on the right end of the booking sheet's CHECK AVAILABILITY / RESERVE —
+     and took no taps, since <body> takes none. It steps aside until the layer
+     closes (verificação final de 29 out, PP-2). Utilities layer, like the
+     language-card rule above: in the components layer `display: none` would
+     lose to the button's own `flex` utility. */
+  body[data-scroll-locked] .back-to-top {
+    display: none;
+  }
+  @supports selector(:has(*)) {
+    body:has(#mobile-menu-panel:not([inert])) [data-cookie-banner] {
+      z-index: 49;
+    }
+    /* With the tablet / phone menu open the WhatsApp button stayed bright
+       and tappable over the dimmed page, beside the menu (z-90 over 55). */
+    body:has(#mobile-menu-panel:not([inert])) .whatsapp-float {
+      display: none;
     }
   }
 
@@ -797,6 +988,9 @@
   transition: background-color .18s, color .18s, border-color .18s, box-shadow .18s;
 }
 .pa-action { min-height: 44px; }
+/* The arrow after a label never gives up its width: in wide button pairs
+   (About, Events) it was squeezed to a 0-7 px sliver. */
+:is(.btn, .btn-primary, .btn-ghost, .btn-white, .btn-ghost-light) > svg { flex-shrink: 0; }
 :is(.btn-primary, .btn-ghost, .btn-white, .btn-ghost-light, .pa-action):focus-visible {
   outline: 2px solid #8B7355;
   outline-offset: 4px;
@@ -807,7 +1001,7 @@
 }
 .page-hero { position: relative; min-height: 440px; padding-top: 112px; display: flex; align-items: flex-end; overflow: hidden; }
 .page-intro { padding: 8rem 0 2.5rem; background: #FAFAF7; border-bottom: 1px solid #E8E4DC; }
-.page-intro h1 { max-width: 18ch; }
+.page-intro h1 { max-width: 18ch; text-wrap: balance; }
 .page-intro p { max-width: 60ch; }
 .site-faq { border-bottom: 1px solid #E8E4DC; }
 .site-faq > summary { display:flex; align-items:center; justify-content:space-between; gap:1.5rem; padding:1.25rem 0; cursor:pointer; list-style:none; font-size:1rem; font-weight:400; color:#1A1A18; }
@@ -836,13 +1030,35 @@
 /* Responsive homepage search */
 .home-hero { padding: 148px 0 48px; min-height: min(850px, 96svh); display: flex; align-items: center; }
 .home-hero-content { display: flex; flex-direction: column; gap: 40px; }
-.hero-text-link { display: inline-flex; align-items: center; justify-content: center; gap: .65rem; min-height: 44px; color: white; font-size: .875rem; border-bottom: 1px solid #ffffff70; }
+/* Match the search column so the title and campaign begin at its left edge. */
+.home-hero-copy { width: 100%; max-width: 1100px; margin-inline: auto; }
+.home-hero-text { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 2px 26px rgba(0, 0, 0, 0.42); }
+/* Temporary homepage campaign. The normal hero returns after 30 Nov, Lisbon. */
+.bf-hero-overline { display: inline-flex; padding: 8px 13px; margin-bottom: 20px; border: 1px solid #e6d5b385; border-radius: 4px; background: #1a1a18a6; color: #F1DFC0; font-size: 13px; line-height: 1.5; font-weight: 500; letter-spacing: .06em; text-transform: uppercase; text-shadow: none; }
+.bf-hero-title { margin-bottom: 20px; font-size: clamp(2.65rem, 5.5vw, 4.75rem); line-height: 1.08; letter-spacing: -.02em; text-wrap: balance; }
+.bf-hero-description { max-width: 540px; color: #fffffff2; font-size: 18px; line-height: 1.6; }
+.bf-hero-coupon { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; max-width: 100%; margin-top: 22px; padding: 12px 14px; border: 1px solid #ffffff60; border-radius: 8px; background: #1a1a18c7; text-shadow: none; }
+.bf-hero-code { display: flex; flex-direction: column; gap: 3px; color: white; }
+.bf-hero-code > span { font-size: 12px; line-height: 1.4; color: #ffffffd9; }
+.bf-hero-code > code { font-size: 17px; font-weight: 600; letter-spacing: .04em; user-select: all; }
+.bf-hero-copy.btn-white { min-height: 44px; padding: 10px 14px; gap: 8px; border-radius: 4px; font-size: 13px; letter-spacing: 0; text-transform: none; }
+.bf-hero-copy:focus-visible { outline: 2px solid #F1DFC0; outline-offset: 4px; }
+.bf-hero-terms { max-width: 540px; margin-top: 12px; color: #ffffffe6; font-size: 12px; line-height: 1.5; }
+.bf-hero-copy-error { margin-top: 8px; color: white; font-size: 13px; line-height: 1.5; }
+@media (max-width: 479px) {
+  .bf-hero-overline { padding: 7px 10px; font-size: 12px; letter-spacing: .04em; }
+  .bf-hero-description { font-size: 16px; }
+  .bf-hero-coupon { column-gap: 12px; padding: 10px; }
+  .bf-hero-code > code { font-size: 15px; }
+  .bf-hero-copy.btn-white { padding-inline: 10px; font-size: 12px; }
+}
+.hero-text-link { display: inline-flex; align-items: center; justify-content: center; gap: .65rem; min-height: 44px; color: white; font-size: .875rem; font-weight: 400; letter-spacing: normal; text-transform: none; border-bottom: 1px solid #ffffff70; }
 .hero-text-link:hover { border-color: white; }
 .hero-text-link:focus-visible { outline: 2px solid white; outline-offset: 5px; }
 .hero-search { display: grid; grid-template-columns: minmax(170px, 1.3fr) repeat(2, minmax(150px, 1fr)) minmax(85px,.6fr) auto; gap: 8px; padding: 10px; width: 100%; max-width: 1100px; margin-inline: auto; background: #fff; border-radius: 14px; box-shadow: 0 12px 36px #0002; color: #1A1A18; }
 .hero-search-field { position: relative; min-width: 0; display: flex; flex-direction: column; justify-content: center; min-height: 64px; padding: 8px 14px; border: 1px solid #E8E4DC; border-radius: 8px; text-align: left; }
-.hero-search-field > span:first-child { display: block; font-size: 11px; font-weight: 500; color: #6B6860; line-height: 1.4; margin-bottom: 5px; }
-.hero-search-field select { border: 0; background: transparent; width: 100%; min-width: 0; min-height: 0; padding: 0 18px 0 0; appearance: none; font-size: 15px; line-height: 1.5; cursor: pointer; }
+.hero-search-field > span:first-child { display: block; font-size: 12px; font-weight: 500; color: #5E5B54; line-height: 1.4; margin-bottom: 5px; }
+.hero-search-field select { border: 0; background: transparent; width: 100%; min-width: 0; min-height: 0; padding: 0 18px 0 0; appearance: none; font-size: 16px; line-height: 1.5; cursor: pointer; }
 .hero-search-field:focus-within { outline: 2px solid #8B7355; outline-offset: 2px; }
 .hero-search-field select:focus { outline: none; }
 .hero-search-icon { position: absolute; pointer-events: none; right: 12px; bottom: 14px; width: 15px; height: 15px; color: #726D63; }
@@ -851,16 +1067,77 @@
    indicator glyph at the right edge. Stretching that indicator over the whole
    field makes the entire box open the picker — including before hydration,
    which a JS-only fix can't do. See client/src/lib/datePicker.ts. */
+/* One extra in the checkout (CustomizeStep › OptionRow).
+   Phone: photo | name over price | add button, then the description under
+   them at the full width of the row. From 512 px: one line, as it always was
+   on a computer (between 480 and 511 px the one line left French names a
+   110 px column; the phone layout made the list 39 % taller than the live
+   one between 512 and 639 px). */
+@layer components {
+  .pa-option {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name toggle" "price toggle" "desc desc";
+    column-gap: 0.75rem;
+    align-items: start;
+  }
+  .pa-option[data-photo="true"] {
+    grid-template-columns: 3rem minmax(0, 1fr) auto;
+    grid-template-areas: "photo name toggle" "photo price toggle" "desc desc desc";
+  }
+  .pa-option-text, .pa-option-side { display: contents; }
+  .pa-option-photo { grid-area: photo; }
+  .pa-option-name { grid-area: name; }
+  .pa-option-price { grid-area: price; margin-top: 0.125rem; }
+  .pa-option-desc { grid-area: desc; margin-top: 0.5rem; }
+  .pa-option-toggle { grid-area: toggle; align-self: center; }
+  @media (min-width: 512px) {
+    .pa-option { display: flex; align-items: center; gap: 0.75rem; }
+    .pa-option-text { display: block; min-width: 0; flex: 1 1 0%; }
+    .pa-option-side { display: flex; flex: none; align-items: center; gap: 0.75rem; }
+    .pa-option-price { margin-top: 0; text-align: right; }
+    .pa-option-desc { margin-top: 0.125rem; }
+  }
+}
+
+/* A wrapping run of facts separated by middots ("13 guests · 5 bedrooms ·
+   200 m²") in which no line ever begins with the dot. Every item carries a
+   leading dot in a 1rem box; the row is pulled 1rem to the left and that strip
+   is clipped, so the first dot of each line is cut away. Use on the row:
+   <ul class="pa-dots">, items as direct children. */
+.pa-dots { display: flex; flex-wrap: wrap; align-items: center; margin-left: -0.75rem; clip-path: inset(-8px -8px -8px calc(0.75rem - 3px)); }
+/* A link's keyboard ring inside a dot list sits close to it: the clip keeps
+   3 px left of each line's first item (the dot's box is hidden), and with the
+   usual 2 px offset the ring lost its top, bottom and left edges. */
+.pa-dots a:focus-visible, .pa-dots button:focus-visible { outline-offset: 0; }
+.pa-dots > * { display: inline-flex; align-items: center; min-width: 0; }
+/* 12 px for the dot and the room around it, about what " · " took in running
+   text (16 px made the facts line one item too long for a 390 px phone). */
+.pa-dots > *::before { content: "·"; flex: none; width: 0.75rem; text-align: center; color: var(--pa-dot-color, #D8D2C6); }
+
 .pa-date-hit { position: relative; }
+/* A search-bar date cell (SearchDateCell): the native input lies invisible over the cell's own text. */
+.pa-date-cell input[type="date"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .pa-date-hit::-webkit-calendar-picker-indicator { position: absolute; inset: 0; width: auto; height: auto; margin: 0; padding: 0; background: transparent; color: transparent; opacity: 0; cursor: pointer; }
-.hero-search-date-value { font-size: 15px; padding-right: 20px; white-space: nowrap; line-height: 1.5; }
+.hero-search-date-value { font-size: 16px; padding-right: 16px; white-space: nowrap; line-height: 1.5; }
+/* The empty-state placeholder never runs under the calendar icon (the icon
+   starts 28px from the field's right edge; the text ends 31px from it), in any
+   language or width: copy that still does not fit ends in an ellipsis
+   (auditoria 29 out, Regression:P4). editorial.addDates is kept short enough
+   for 360px. A chosen date (dd/mm/yyyy) is never clipped. */
+.hero-search-date-value.is-placeholder { overflow: hidden; text-overflow: ellipsis; }
+/* On a phone under 380 px the placeholder keeps the 15 px it had: at 16 px
+   "Datum wählen" and "Añadir fechas" were cut with an ellipsis. */
+@media (max-width: 380px) { .hero-search-date-value.is-placeholder { font-size: 15px; } }
 .hero-search-submit { height: 100%; min-height: 64px; padding: 16px 24px; white-space: nowrap; letter-spacing: .04em; }
 
 /* Editorial pages: a shared scale, action hierarchy and catalogue treatment. */
 .editorial-hero { position: relative; isolation: isolate; min-height: 540px; display: flex; align-items: flex-end; padding: 148px 0 60px; color: white; background: #282923; }
 .editorial-hero h1 { color: white; font-family: var(--font-display); font-size: clamp(2.65rem, 5vw, 4.5rem); font-weight: 300; letter-spacing: -.025em; line-height: 1.06; max-width: 18ch; margin-bottom: 24px; }
-.editorial-eyebrow { font-size: 11px; letter-spacing: .16em; text-transform: uppercase; font-weight: 500; display: block; margin-bottom: 16px; }
-.editorial-hero-description { max-width: 560px; font-size: 18px; line-height: 1.65; color: #ffffffe6; }
+.editorial-eyebrow { font-size: 12px; letter-spacing: .16em; text-transform: uppercase; font-weight: 500; display: block; margin-bottom: 16px; }
+/* 600 px: at the regular weight the About sentence is 565 px wide and the old
+   560 px cap left its last word alone on a second line. */
+.editorial-hero-description { max-width: 600px; font-size: 18px; line-height: 1.65; color: #ffffffe6; }
 .editorial-actions { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: center; margin-top: 28px; }
 .editorial-proof { background: #F5F1EB; border-bottom: 1px solid #E8E4DC; }
 .editorial-proof-item { padding: 32px 28px; }
@@ -875,10 +1152,11 @@
 .catalog-card:focus-visible { outline: 2px solid #8B7355; outline-offset: 4px; }
 .catalog-card-content { padding: 24px; display: flex; flex-direction: column; flex: 1; }
 .catalog-card-footer { border-top: 1px solid #E8E4DC; margin-top: 20px; padding-top: 16px; display: flex; align-items: flex-start; flex-direction: column; gap: 8px; }
-.catalog-card-link { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; font-size: 13px; min-height: 32px; }
-@media (max-width: 1023px) {
+.catalog-card-link { display: flex; align-items: center; justify-content: space-between; gap: 16px; width: 100%; font-size: 15px; min-height: 32px; }
+@media (width < 1024px) {
   .home-hero { padding: 120px 0 32px; min-height: auto; }
   .home-hero-content { gap: 28px; }
+  .home-hero-copy { max-width: 620px; }
   .hero-search { grid-template-columns: 1fr 1fr; max-width: 620px; }
   .hero-search-destination { grid-column: 1/-1; }
   .hero-search-submit { padding-inline: 16px; white-space: normal; }
@@ -886,6 +1164,9 @@
 @media (max-width: 767px) {
   .editorial-hero { min-height: 510px; padding: 116px 0 40px; }
   .editorial-hero-description { font-size: 16px; }
+  /* At 12 px and .16em the About label is 350.1 px in a 350 px column and
+     left "PORTUGAL" alone on a second line. */
+  .editorial-eyebrow { letter-spacing: .08em; }
   .editorial-proof-item, .editorial-proof-item:first-child { padding: 24px 0; }
   .editorial-proof-item + .editorial-proof-item { border-left: 0; border-top: 1px solid #E8E4DC; }
   .catalog-heading { align-items: stretch; flex-direction: column; }

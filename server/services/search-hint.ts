@@ -14,6 +14,7 @@
  *     windows when no house can take the whole stay.
  */
 import { guestyBEClient } from "../lib/guesty";
+import { BoundedMap, approxJsonBytes } from "../lib/boundedMap";
 import { getPropertiesForSite, catalogProperties } from "./properties-store";
 
 /** Beyond this we don't try to validate a continuous stay against calendars
@@ -26,7 +27,8 @@ const ARRIVAL_SCAN_DAYS = 21;
 const MAX_CANDIDATE_LISTINGS = 5;
 
 const CACHE_TTL_MS = 60 * 60 * 1000;
-const cache = new Map<string, { days: any[]; at: number }>();
+// Chave = casa + intervalo pesquisado: teto de entradas e de bytes.
+const cache = new BoundedMap<string, { days: any[]; at: number }>(500, 16 * 1024 * 1024, (e) => approxJsonBytes(e.days));
 
 export interface DateWindow {
   checkIn: string;
@@ -231,6 +233,13 @@ export async function datesAreBookable(
       const byDate = new Map<string, any>(days.map((d: any) => [d.date, d]));
       const start = byDate.get(checkIn);
       if (!start || start.status !== "available" || start.cta) continue;
+      // The home's own rules count too: a stay shorter than the minimum for
+      // that arrival, or one that ends on a day closed to departures, cannot
+      // be booked, so it is not "available" (auditoria de 14 nov 2026: the
+      // alert told guests their dates had opened when the minimum stay still
+      // ruled them out).
+      if (nights < Math.max(1, Number(start.minNights ?? 1))) continue;
+      if (byDate.get(checkOut)?.ctd) continue;
       let ok = true;
       for (let i = 0; i < nights; i++) {
         const day = byDate.get(addDays(checkIn, i));

@@ -4,10 +4,12 @@
    ========================================================================== */
 
 import { useState, useMemo, useEffect, useRef, lazy, Suspense } from 'react';
-import { getDisplayName } from '@/lib/format';
+import { formatBookingDate, getDisplayName, keepSeparators } from '@/lib/format';
+import { propertyTripHref } from '@shared/editorialTripContext';
 import { Link, useSearch, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '@/hooks/usePageMeta';
+import { HOME_COUNT_LABEL } from '@shared/brandFacts';
 import { useMeasurementConsent } from '@/hooks/useMeasurementConsent';
 import { IMAGES } from '@/lib/images';
 import { Search, ChevronDown, ArrowRight, Users, Minus, Plus, AlertTriangle, MessageCircle } from 'lucide-react';
@@ -18,21 +20,35 @@ import { matchesCollection } from '@/lib/collectionFilters';
 import heatedPoolData from '@/data/heatedPool.json';
 const HEATED_POOL_SLUGS = new Set<string>((heatedPoolData as any).slugs || []);
 import { trpc } from '@/lib/trpc';
-import type { Property, FilterDestination, SortOption } from '@/lib/types';
-import { filterProperties, getUniqueLocalities } from '@/lib/utils';
+import type { Property, SortOption } from '@/lib/types';
+import { filterProperties } from '@/lib/utils';
 import { isChildUnit } from '@/config/propertyGroups';
-import { hasConfirmedQuote, sortSearchResults } from '@/lib/homeSearch';
+import { groupSearchQuotes } from '@/lib/groupQuotes';
+import { hasConfirmedQuote, listingQuoteGuests, listingQuotesKey, searchGuestsParam, sortSearchResults } from '@/lib/homeSearch';
+import { localityLabel, matchesSearchRegion, parseSearchRegion } from '@/lib/destinationSearch';
+import DestinationOptions, { regionLabel, useDestinationOptions } from '@/components/marketing/DestinationOptions';
+import ListingWhatsApp, { trackAttributes, type TrackContext } from '@/components/homes/ListingWhatsApp';
+import ListingReassurance from '@/components/homes/ListingReassurance';
+import { canPromiseFreeCancellation } from '@/lib/listingReassurance';
+import { conciergeWhatsAppHref, listingWhatsAppMessage } from '@/lib/whatsappMessage';
 import { parseHomeFacets, matchesFacets, matchesBudget, nightlyRate, countFacetOptions, activeFacetCount, FACET_PARAM_KEYS, FEATURE_KEYS, type FeatureKey } from '@/lib/homeFacets';
 import HomesFilterRail, { type CatalogueView, type FilterToken } from '@/components/homes/HomesFilterRail';
-import { openDatePickerWithin } from '@/lib/datePicker';
+import { useDateRangePicker } from '@/components/booking/useDateRangePicker';
+import SearchDatesPicker, { SearchDateCell, useSearchDatesReady } from '@/components/booking/SearchDatesPicker';
 import { propertyCatalogId, pushDL, pushEcommerce } from '@/lib/datalayer';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import PropertyCard from '@/components/property/PropertyCard';
-import { StructuredData, buildBreadcrumbSchema } from '@/components/seo/StructuredData';
+import { cardPriority } from '@/lib/listingImagePriority';
+import { useFromPrices } from '@/hooks/useFromPrices';
+import { buildHomesGraph, homesGraphJson, homesSeoContent } from '@shared/homesSeo';
+import { withEditorialTrip } from '@shared/editorialTripContext';
 import { parseDestinationSelection } from '@/lib/homeSearch';
 import { usePartnerPrices } from '@/hooks/usePartnerPrices';
 import StayCollections from '@/components/property/StayCollections';
+import { isPartnerHome } from '@shared/partnerHome';
+import { useBlackFriday2026, BLACK_FRIDAY_HERO_CODE } from '@/hooks/useBlackFriday2026';
+import { isBlackFridayListingEligible } from '@/lib/blackFridayListing';
 
 interface LiveQuote {
   total: number;
@@ -45,10 +61,18 @@ interface LiveQuote {
   feesKnown?: boolean;
 }
 
+/** Cards added to the grid by each "show more". */
+const HOMES_PAGE_SIZE = 12;
+
 export default function Homes() {
   const measurementAllowed = useMeasurementConsent();
   const { t, i18n } = useTranslation();
-  usePageMeta({ title: 'Villa Rentals & Holiday Homes in Portugal', description: 'Browse luxury villas and holiday homes in Minho, Porto, Douro, Lisbon, Alentejo and Algarve. Filter by destination, guests and amenities. Book direct.', image: IMAGES.heroHomes, url: '/homes' });
+  const blackFridayActive = useBlackFriday2026();
+  const blackFridayBadge = {
+    label: 'Black Friday',
+    description: `${t('home.blackFriday.description')} ${t('home.blackFriday.codeLabel')}: ${BLACK_FRIDAY_HERO_CODE}. ${t('home.blackFriday.terms')}`,
+  };
+  usePageMeta({ title: t('homes.metaTitle'), description: t('homes.metaDescription', { homes: HOME_COUNT_LABEL }), image: IMAGES.heroHomes, url: '/homes' });
   const [, navigate] = useLocation();
   const searchString = useSearch();
   const searchParams = useMemo(() => new URLSearchParams(searchString), [searchString]);
@@ -67,69 +91,16 @@ export default function Homes() {
   // ── PLP facets (kind · space · price · features) + list/map view ──
   const [view, setView] = useState<CatalogueView>('list');
   const showMap = view === 'map';
-  // SSR-prefetched tiny query (see Home.tsx) so the destination picker is
-  // populated immediately; falls back to deriving from the full list.
-  const { data: localityOptions } = trpc.properties.localities.useQuery();
-  const derivedCities = (localityOptions?.length
-    ? localityOptions
-    : getUniqueLocalities(allProperties)) as Array<{ label: string; value: string; group?: string; groupSlug?: string }>;
-  const cities = derivedCities;
-
-  // Same region grouping as the homepage picker (see Home.tsx).
-  const cityOptions = useMemo(() => {
-    const groups: Array<[string, typeof cities]> = [];
-    for (const c of cities) {
-      const g = c.groupSlug || c.group || '';
-      const last = groups[groups.length - 1];
-      if (last && last[0] === g) last[1].push(c);
-      else groups.push([g, [c]]);
-    }
-    return groups.map(([g, items], gi) =>
-      g ? (
-        <optgroup key={`g-${g}-${gi}`} label={t(`destinations.${g}`, { defaultValue: items[0]?.group || g })}>
-          <option value={`region:${g}`}>{t(`destinations.${g}`, { defaultValue: items[0]?.group || g })}</option>
-          {items.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-        </optgroup>
-      ) : (
-        items.map(c => <option key={c.value} value={c.value}>{c.label}</option>)
-      ),
-    );
-  }, [cities, t]);
+  // The same destination choices as the homepage hero (regions first, with
+  // their number of homes; then municipalities under their region).
+  const { model: destinationModel, localities } = useDestinationOptions(propsData as Property[] | undefined);
   // "From €X" per card (lowest real bookable nightly), when no dates are picked.
   const fromListingIds = useMemo(
     () => allProperties.filter(p => p.guestyId).map(p => p.guestyId!),
     [allProperties],
   );
-  const { data: guestyFromPrices } = trpc.booking.lowestNightlyBatch.useQuery(
-    { listingIds: fromListingIds },
-    { enabled: fromListingIds.length > 0, staleTime: 5 * 60 * 1000 },
-  );
-
-  // ItemList + BreadcrumbList JSON-LD for the catalogue page
-  const homesGraph = useMemo(() => {
-    if (!allProperties.length) return null;
-    return [
-      {
-        '@context': 'https://schema.org',
-        '@type': 'ItemList',
-        name: t('nav.homes'),
-        description: t('conversion.homesIntro'),
-        url: `https://www.portugalactive.com/${i18n.language.split('-')[0]}/homes`,
-        numberOfItems: allProperties.length,
-        itemListElement: allProperties.slice(0, 30).map((p, i) => ({
-          '@type': 'ListItem',
-          position: i + 1,
-          name: getDisplayName(p),
-          url: `https://www.portugalactive.com/${i18n.language.split('-')[0]}/homes/${p.slug}`,
-          ...(p.images?.[0] && { image: p.images[0] }),
-        })),
-      },
-      buildBreadcrumbSchema([
-        { name: 'Home', item: '/' },
-        { name: 'Homes' },
-      ]),
-    ];
-  }, [allProperties, t, i18n.language]);
+  // Starts from the prices the server put into the page (useFromPrices).
+  const { data: guestyFromPrices } = useFromPrices(fromListingIds);
 
   const SORT_OPTIONS = useMemo(
     (): { label: string; value: SortOption }[] => [
@@ -155,20 +126,24 @@ export default function Homes() {
     return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
   }, [searchGuests]);
 
-  const toFilterDestination = (value: string): FilterDestination => {
-    if (value === 'minho' || value === 'porto' || value === 'lisbon' || value === 'alentejo' || value === 'algarve') return value;
-    return 'all';
-  };
-
-  const destination = toFilterDestination(searchDestinationFromUrl);
+  // Every region the pickers offer (douro and silver-coast included; they used
+  // to fall back to "all"). A region also covers its spokes, so "Porto and
+  // Douro" lists the Douro homes too — as the destination page does.
+  const destination = parseSearchRegion(searchDestinationFromUrl) ?? 'all';
   const location = searchLocationFromUrl || 'all';
   const sort = facets.sort;
   const setSort = (v: SortOption) => updateFilter('sort', v);
   const [bookingDestination, setBookingDestination] = useState(searchDestinationFromUrl);
   const [bookingLocation, setBookingLocation] = useState(searchLocationFromUrl);
+  // The picker's lines: the regions, plus the municipality of an older link when one is active.
+  const cityOptions = <DestinationOptions model={destinationModel} current={bookingLocation} localities={localities} />;
   const [bookingCheckin, setBookingCheckin] = useState(searchCheckin);
   const [bookingCheckout, setBookingCheckout] = useState(searchCheckout);
   const [bookingGuests, setBookingGuests] = useState(searchGuests ? Number(searchGuests) : 2);
+  // The picker shows 2 by default; only a party size the guest set (here or in
+  // the URL) is written back — a default "2" turned into a "2+ guests" filter.
+  const [guestsChosen, setGuestsChosen] = useState(!!searchGuests);
+  const changeGuests = (update: (g: number) => number) => { setBookingGuests(update); setGuestsChosen(true); };
   const [guestyQuotes, setQuotes] = useState<Record<string, LiveQuote | null>>({});
   const [quotesLoading, setQuotesLoading] = useState(false);
   // Which search (dates + party) the quotes in state answer. Until it matches
@@ -176,9 +151,17 @@ export default function Homes() {
   // render between a date change and the fetch starting — counts would read
   // "0 com disponibilidade confirmada" (auditoria set/2026).
   const [quotesFor, setQuotesFor] = useState('');
-  const [showAll, setShowAll] = useState(false);
+  // Twelve homes at a time, every one with its photo (decisão E11 do Ricardo,
+  // 20 nov 2026): the grid showed twelve cards and then the other 76 as a
+  // list of names. "Show more" adds twelve; the list of names of the homes
+  // not yet on screen moved to the end of the page, where it keeps every home
+  // one link away from the catalogue in the served HTML.
+  const [visibleCount, setVisibleCount] = useState(HOMES_PAGE_SIZE);
   const utils = trpc.useUtils();
-  const effectiveGuests = searchGuestsCount > 0 ? searchGuestsCount : bookingGuests;
+  // Quotes, partner prices and the search hint answer the submitted search
+  // (the URL), or 2 guests when it names none. The stepper above is picker
+  // state until Search: a tap must not re-run the Guesty search (R1).
+  const effectiveGuests = listingQuoteGuests(searchGuestsCount);
   // Why an empty dated search came back empty (season rules, party size, length)
   // — so we can answer with the rule and the nearest dates instead of a dead end.
   /** "2027-07-03" → "3 Jul" in the active language. Raw ISO in a call to
@@ -225,6 +208,27 @@ export default function Homes() {
   );
   const checkInRef = useRef<HTMLInputElement>(null);
   const checkOutRef = useRef<HTMLInputElement>(null);
+  /* The same calendar as on a home's page and on the homepage search
+     (SearchDatesPicker). The bar exists twice in the page (computer and
+     phone layouts), so each layout has its own open/close state. */
+  const calendarReady = useSearchDatesReady();
+  const desktopDates = useDateRangePicker(!!bookingCheckin);
+  const mobileDates = useDateRangePicker(!!bookingCheckin);
+  const desktopBarRef = useRef<HTMLDivElement>(null);
+  const mobileBarRef = useRef<HTMLDivElement>(null);
+  const setNativeCheckin = (value: string) => {
+    setBookingCheckin(value);
+    if (bookingCheckout && bookingCheckout <= value) setBookingCheckout('');
+  };
+  const setSearchDates = (next: { checkIn: string; checkOut: string }) => {
+    setBookingCheckin(next.checkIn);
+    setBookingCheckout(next.checkOut);
+  };
+  const shownDate = (iso: string) => (iso ? formatBookingDate(iso, i18n.language, true) : '');
+  // The computer's one-line bar shows day and month ("22 Sept"): with the
+  // year a date at 15 px did not fit its cell in any language and was cut to
+  // "22 Sept 2…". The year is in the calendar that opens and in the accessible name.
+  const shownDateShort = (iso: string) => (iso ? formatBookingDate(iso, i18n.language) : '');
 
   const today = useMemo(() => new Date().toISOString().split('T')[0], []);
   const minCheckOut = useMemo(() => {
@@ -240,10 +244,12 @@ export default function Homes() {
     setBookingCheckin(searchCheckin);
     setBookingCheckout(searchCheckout);
     setBookingGuests(searchGuests ? Math.max(1, Number(searchGuests) || 2) : 2);
+    setGuestsChosen(!!searchGuests);
   }, [searchDestinationFromUrl, searchLocationFromUrl, searchCheckin, searchCheckout, searchGuests]);
 
   const baseProperties = useMemo(() => {
-    const f = filterProperties(allProperties, 'all', destination, undefined, undefined, undefined, 'all', location);
+    const f = filterProperties(allProperties, 'all', 'all', undefined, undefined, undefined, 'all', location)
+      .filter((p) => location !== 'all' || destination === 'all' || matchesSearchRegion(p.destination, destination));
     // Hide listings that are child units of a multi-unit group — they show up
     // inside the parent's PDP, not as standalone PLP cards. The parent listing
     // stays in the list and renders with "X units" treatment.
@@ -255,9 +261,14 @@ export default function Homes() {
     [baseProperties, facets, searchGuestsCount, facetCtx],
   );
 
-  const partner = usePartnerPrices(candidateProperties, { checkIn: searchCheckin, checkOut: searchCheckout, guests: effectiveGuests || 2 });
+  const partner = usePartnerPrices(candidateProperties, { checkIn: searchCheckin, checkOut: searchCheckout, guests: effectiveGuests });
   const fromPrices = useMemo(() => ({ ...guestyFromPrices, ...partner.prices }), [guestyFromPrices, partner.prices]);
-  const quotes: Record<string, LiveQuote | null> = useMemo(() => ({ ...guestyQuotes, ...partner.quotes }), [guestyQuotes, partner.quotes]);
+  // A multi-unit card stands on its cheapest free unit when the whole
+  // property is taken for the dates (lib/groupQuotes.ts).
+  const { quotes, freeOptions: groupFreeOptions } = useMemo(
+    () => groupSearchQuotes<LiveQuote>({ ...guestyQuotes, ...partner.quotes }, allProperties, searchGuestsCount),
+    [guestyQuotes, partner.quotes, allProperties, searchGuestsCount],
+  );
   const priceCtx = useMemo(() => ({ quotes, fromPrices, nights: searchNights }), [quotes, fromPrices, searchNights]);
   const filtered = useMemo(() => {
     const facetted = candidateProperties.filter((p) => matchesBudget(nightlyRate(p, priceCtx), facets.budget));
@@ -334,7 +345,7 @@ export default function Homes() {
 
   // When dates are set, split into available (with live pricing) and unavailable properties
   const hasDates = searchNights > 0;
-  const quotesKey = `${searchCheckin}|${searchCheckout}|${effectiveGuests || 2}`;
+  const quotesKey = listingQuotesKey(searchCheckin, searchCheckout, effectiveGuests);
   const quotesPending = hasDates && (quotesLoading || quotesFor !== quotesKey);
   const { availableProperties, unavailableProperties } = useMemo(() => {
     if (!hasDates || Object.keys(quotes).length === 0) {
@@ -355,6 +366,14 @@ export default function Homes() {
     }
     return { availableProperties: available, unavailableProperties: unavailable };
   }, [filtered, quotes, hasDates, searchNights, sort]);
+
+  // The unfiltered catalogue and its search results use the same visible
+  // regional guides and FAQ. Collection queries keep their existing heading.
+  const seoCopy = homesSeoContent(key => t(key));
+  const homesGraph = useMemo(() => collection ? null : homesGraphJson(buildHomesGraph(
+    i18n.language, key => t(key),
+    availableProperties.map(p => ({ slug: p.slug, name: getDisplayName(p) })),
+  )), [collection, availableProperties, t, i18n.language]);
 
   const clearFilters = () => {
     const params = new URLSearchParams(searchString);
@@ -396,7 +415,7 @@ export default function Homes() {
       .filter(p => p.isActive && p.guestyId)
       .map(p => ({ listingId: p.guestyId!, slug: p.slug }));
 
-    const key = `${searchCheckin}|${searchCheckout}|${effectiveGuests || 2}`;
+    const key = listingQuotesKey(searchCheckin, searchCheckout, effectiveGuests);
     if (listings.length === 0) {
       setQuotes({});
       setQuotesLoading(false);
@@ -414,7 +433,7 @@ export default function Homes() {
 
     utils.booking.getBatchQuotes
       .fetch(
-        { listings, checkIn: searchCheckin, checkOut: searchCheckout, guests: effectiveGuests || 2 },
+        { listings, checkIn: searchCheckin, checkOut: searchCheckout, guests: effectiveGuests },
       )
       .then((data) => {
         if (controller.signal.aborted) return;
@@ -440,7 +459,7 @@ export default function Homes() {
         // Fallback: use catalogue base prices so cards aren't empty
         const computed: Record<string, LiveQuote | null> = {};
         for (const property of allProperties) {
-          if (property.source === 'tripwix') continue;
+          if (isPartnerHome(property)) continue;
           const nightlyRate = property.pricePerNight ?? property.priceFrom ?? 0;
           const cleaningFee = property.cleaningFee ?? 0;
           if (nightlyRate > 0) {
@@ -472,7 +491,9 @@ export default function Homes() {
     else params.delete('checkin');
     if (bookingCheckout) params.set('checkout', bookingCheckout);
     else params.delete('checkout');
-    if (bookingGuests > 1) params.set('guests', String(bookingGuests));
+    // A chosen party of 1 too: the quotes follow the URL (2 when it has none).
+    const party = searchGuestsParam(bookingGuests, guestsChosen);
+    if (party) params.set('guests', party);
     else params.delete('guests');
 
     // GA4: search
@@ -496,14 +517,27 @@ export default function Homes() {
 
   const catalogueIntro = (
       <section className="container pt-24 md:pt-28 pb-4 md:pb-5">
-        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between lg:gap-10">
-          <div className="min-w-0 lg:shrink-0">
-            <h1 className="headline-lg text-pa-dark break-words">{collection ? ((collection as any)[i18n.language]?.title ?? collection.en.title) : t('homes.title')}</h1>
-            <p className="body-sm text-pa-stone mt-1.5 max-w-lg">{t('conversion.homesIntro')}</p>
+        {/* Title and search bar side by side only from 1280 px: between 1024
+            and 1280 the bar did not fit beside the intro and its SEARCH button
+            ran off the screen (auditoria de formatação, 20 nov 2026). The bar
+            is 760 px wide at every computer width, as it was a fixed 648 px
+            before: as wide as its contents, it narrowed when a date replaced
+            "Check-in", slid to the right and took the open calendar with it,
+            under the pointer. The destination takes what the dates leave.
+            A collection's title is long ("Together, 12+ guests · Portugal"):
+            it keeps the bar under it at every width. */}
+        <div className={`flex flex-col gap-5 ${collection ? '' : 'xl:flex-row xl:items-end xl:justify-between xl:gap-10'}`}>
+          <div className="min-w-0 xl:flex-1">
+            {/* Beside the 760 px bar the title column has 400 px: from 1280 px
+                the title keeps the 44.8 px it has at 1280 (at 48 px "Os nossos
+                alojamentos." broke in two at 1440). */}
+            <h1 className={`headline-lg text-pa-dark break-words ${collection ? '' : 'xl:text-[2.8rem]'}`}>{keepSeparators(collection ? ((collection as any)[i18n.language]?.title ?? collection.en.title) : t('homes.title'))}</h1>
+            <p className="body-sm text-pa-stone mt-1.5 max-w-lg">{collection ? t('conversion.homesIntro') : seoCopy.intro}</p>
           </div>
           {/* Desktop — pill (same as homepage) */}
-          <div className="hidden lg:block w-full lg:max-w-[760px] lg:flex-1">
+          <div className="hidden lg:block w-full lg:max-w-[760px] xl:w-[760px] xl:shrink-0">
             <div
+              ref={desktopBarRef}
               className="flex items-center w-full max-w-[780px] rounded-xl bg-white shadow-[0_6px_32px_rgba(0,0,0,0.08)] overflow-hidden border border-pa-sand/60"
               style={{ height: '52px' }}
             >
@@ -516,7 +550,7 @@ export default function Homes() {
                     setBookingLocation(next.location);
                     setBookingDestination(next.destination);
                   }}
-                  className="w-full h-full pl-6 pr-8 bg-transparent text-pa-dark body-sm focus:outline-none cursor-pointer appearance-none truncate"
+                  className="w-full h-full pl-6 pr-8 bg-transparent text-pa-dark body-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pa-gold cursor-pointer appearance-none truncate"
 
                 >
                   <option value="">{t('home.searchDestination')}</option>
@@ -525,40 +559,38 @@ export default function Homes() {
                 <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-pa-stone pointer-events-none" />
               </div>
               <div className="w-px h-6 bg-pa-sand shrink-0" />
-              <div
-                className="flex-1 min-w-0 h-full cursor-pointer"
-                onClick={e => openDatePickerWithin(e.currentTarget)}
-              >
-                <input
-                  ref={checkInRef}
-                  type="date"
-                  min={today}
-                  aria-label={t('home.searchCheckin')}
+              <div ref={desktopDates.containerRef} className="contents">
+                {/* As wide as their text: the arrow sits at the same distance
+                    from "Check-in" and from "Check-out", and a chosen date is
+                    never cut. The destination takes the rest of the bar. */}
+                <SearchDateCell
+                  className="flex-none h-full"
+                  textClassName="px-3.5"
+                  label={t('home.searchCheckin')}
                   value={bookingCheckin}
-                  onInput={e => { setBookingCheckin(e.currentTarget.value); if (bookingCheckout && bookingCheckout <= e.currentTarget.value) setBookingCheckout(''); }}
-                  onChange={e => {
-                    setBookingCheckin(e.target.value);
-                    if (bookingCheckout && bookingCheckout <= e.target.value) setBookingCheckout('');
-                  }}
-                  className="pa-date-hit w-full h-full px-3 bg-transparent text-pa-dark body-sm focus:outline-none cursor-pointer"
-
+                  shown={shownDateShort(bookingCheckin)}
+                  spoken={shownDate(bookingCheckin)}
+                  min={today}
+                  ready={calendarReady}
+                  expanded={desktopDates.open && desktopDates.phase === 'check-in'}
+                  onOpen={() => desktopDates.openField('check-in')}
+                  onNativeChange={setNativeCheckin}
+                  inputRef={checkInRef}
                 />
-              </div>
-              <ArrowRight className="w-3.5 h-3.5 text-pa-stone flex-shrink-0" aria-hidden />
-              <div
-                className="flex-1 min-w-0 h-full cursor-pointer"
-                onClick={e => openDatePickerWithin(e.currentTarget)}
-              >
-                <input
-                  ref={checkOutRef}
-                  type="date"
-                  min={minCheckOut}
-                  aria-label={t('home.searchCheckout')}
+                <ArrowRight className="w-3.5 h-3.5 text-pa-stone flex-shrink-0" aria-hidden />
+                <SearchDateCell
+                  className="flex-none h-full"
+                  textClassName="px-3.5"
+                  label={t('home.searchCheckout')}
                   value={bookingCheckout}
-                  onInput={e => setBookingCheckout(e.currentTarget.value)}
-                  onChange={e => setBookingCheckout(e.target.value)}
-                  className="pa-date-hit w-full h-full px-3 bg-transparent text-pa-dark body-sm focus:outline-none cursor-pointer"
-
+                  shown={shownDateShort(bookingCheckout)}
+                  spoken={shownDate(bookingCheckout)}
+                  min={minCheckOut}
+                  ready={calendarReady}
+                  expanded={desktopDates.open && desktopDates.phase === 'check-out'}
+                  onOpen={() => desktopDates.openField('check-out')}
+                  onNativeChange={setBookingCheckout}
+                  inputRef={checkOutRef}
                 />
               </div>
               <div className="w-px h-6 bg-pa-sand shrink-0" />
@@ -566,24 +598,24 @@ export default function Homes() {
                 <Users className="w-3.5 h-3.5 text-pa-stone flex-shrink-0" aria-hidden />
                 <button
                   type="button"
-                  onClick={() => setBookingGuests(g => Math.max(1, g - 1))}
+                  onClick={() => changeGuests(g => Math.max(1, g - 1))}
                   disabled={bookingGuests <= 1}
-                  className="flex h-6 w-6 items-center justify-center rounded-full border border-pa-sand text-pa-stone transition-colors hover:border-pa-gold hover:text-pa-gold disabled:opacity-30"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-pa-sand text-pa-stone transition-colors hover:border-pa-gold hover:text-pa-gold-aa disabled:opacity-30"
                   aria-label={t('home.decreaseGuests', 'Decrease guests')}
                 >
-                  <Minus className="w-2.5 h-2.5" />
+                  <Minus className="w-3 h-3" />
                 </button>
                 <span className="body-sm text-pa-dark tabular-nums whitespace-nowrap font-body font-normal" >
                   {bookingGuests} <span className="text-pa-stone lowercase">{t('home.searchGuests')}</span>
                 </span>
                 <button
                   type="button"
-                  onClick={() => setBookingGuests(g => Math.min(30, g + 1))}
+                  onClick={() => changeGuests(g => Math.min(30, g + 1))}
                   disabled={bookingGuests >= 30}
-                  className="flex h-6 w-6 items-center justify-center rounded-full border border-pa-sand text-pa-stone transition-colors hover:border-pa-gold hover:text-pa-gold disabled:opacity-30"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-pa-sand text-pa-stone transition-colors hover:border-pa-gold hover:text-pa-gold-aa disabled:opacity-30"
                   aria-label={t('home.increaseGuests', 'Increase guests')}
                 >
-                  <Plus className="w-2.5 h-2.5" />
+                  <Plus className="w-3 h-3" />
                 </button>
               </div>
               <button
@@ -600,7 +632,7 @@ export default function Homes() {
         </div>
           {/* Mobile — card stack (homepage style), then filter row */}
           <div className="lg:hidden mt-5">
-            <div className="bg-white rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.06)] border border-pa-sand/80 p-4 space-y-3">
+            <div ref={mobileBarRef} className="bg-white rounded-2xl shadow-[0_4px_24px_rgba(0,0,0,0.06)] border border-pa-sand/80 p-4 space-y-3">
               <div className="relative">
                 <select
                   aria-label={t('home.searchDestination')}
@@ -618,60 +650,56 @@ export default function Homes() {
                 </select>
                 <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-pa-stone pointer-events-none" />
               </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div
-                  className="relative"
-                  onClick={e => openDatePickerWithin(e.currentTarget)}
-                >
-                  <input
-                    type="date"
-                    min={today}
-                    aria-label={t('home.searchCheckin')}
+              <div ref={mobileDates.containerRef} className="grid grid-cols-2 gap-2">
+                <SearchDateCell
+                  className="h-[48px] rounded-lg border border-pa-sand bg-white"
+                  textClassName="px-3 text-base"
+                  label={t('home.searchCheckin')}
                   value={bookingCheckin}
-                  onInput={e => { setBookingCheckin(e.currentTarget.value); if (bookingCheckout && bookingCheckout <= e.currentTarget.value) setBookingCheckout(''); }}
-                    onChange={e => {
-                      setBookingCheckin(e.target.value);
-                      if (bookingCheckout && bookingCheckout <= e.target.value) setBookingCheckout('');
-                      }}
-                    className="pa-date-hit w-full h-[48px] rounded-lg border border-pa-sand bg-white px-3 body-sm text-pa-dark focus:ring-2 focus:ring-pa-gold focus:outline-none cursor-pointer"
-
-                  />
-                </div>
-                <div
-                  className="relative"
-                  onClick={e => openDatePickerWithin(e.currentTarget)}
-                >
-                  <input
-                    ref={checkOutRef}
-                    type="date"
-                    min={minCheckOut}
-                    aria-label={t('home.searchCheckout')}
+                  shown={shownDate(bookingCheckin)}
+                  min={today}
+                  ready={calendarReady}
+                  expanded={mobileDates.open && mobileDates.phase === 'check-in'}
+                  onOpen={() => mobileDates.openField('check-in')}
+                  onNativeChange={setNativeCheckin}
+                />
+                <SearchDateCell
+                  className="h-[48px] rounded-lg border border-pa-sand bg-white"
+                  textClassName="px-3 text-base"
+                  label={t('home.searchCheckout')}
                   value={bookingCheckout}
-                  onInput={e => setBookingCheckout(e.currentTarget.value)}
-                    onChange={e => setBookingCheckout(e.target.value)}
-                    className="pa-date-hit w-full h-[48px] rounded-lg border border-pa-sand bg-white px-3 body-sm text-pa-dark focus:ring-2 focus:ring-pa-gold focus:outline-none cursor-pointer"
-
-                  />
-                </div>
+                  shown={shownDate(bookingCheckout)}
+                  min={minCheckOut}
+                  ready={calendarReady}
+                  expanded={mobileDates.open && mobileDates.phase === 'check-out'}
+                  onOpen={() => mobileDates.openField('check-out')}
+                  onNativeChange={setBookingCheckout}
+                />
               </div>
               <div className="flex items-center gap-3">
-                <div className="flex items-center gap-2 flex-1 h-[48px] rounded-lg border border-pa-sand bg-white px-3">
+                <div className="flex items-center gap-2 flex-1 min-w-0 h-[48px] rounded-lg border border-pa-sand bg-white px-3">
                   <Users className="w-4 h-4 text-pa-stone shrink-0" aria-hidden />
                   <button
                     type="button"
-                    onClick={() => setBookingGuests(g => Math.max(1, g - 1))}
+                    onClick={() => changeGuests(g => Math.max(1, g - 1))}
                     disabled={bookingGuests <= 1}
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-pa-sand text-pa-stone disabled:opacity-30"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-pa-sand text-pa-stone disabled:opacity-30"
                     aria-label={t('home.decreaseGuests', 'Decrease guests')}
                   >
                     <Minus className="w-3 h-3" />
                   </button>
-                  <span className="body-sm text-pa-dark tabular-nums flex-1 text-center">{bookingGuests} {t('home.searchGuests')}</span>
+                  {/* The word shows only where it fits between the two round
+                      buttons, in whatever language (the people icon says what
+                      the number counts): the label is one line tall and the
+                      word, when it has no room beside the number, wraps to a
+                      second line that is not shown. A fixed breakpoint was
+                      right for English and 8 px short for "Voyageurs". */}
+                  <span className="body-sm text-base leading-6 text-pa-dark tabular-nums flex h-6 min-w-0 flex-1 flex-wrap justify-center gap-x-1 overflow-hidden px-1"><span>{bookingGuests}</span><span>{t('home.searchGuests')}</span></span>
                   <button
                     type="button"
-                    onClick={() => setBookingGuests(g => Math.min(30, g + 1))}
+                    onClick={() => changeGuests(g => Math.min(30, g + 1))}
                     disabled={bookingGuests >= 30}
-                    className="flex h-8 w-8 items-center justify-center rounded-full border border-pa-sand text-pa-stone disabled:opacity-30"
+                    className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-pa-sand text-pa-stone disabled:opacity-30"
                     aria-label={t('home.increaseGuests', 'Increase guests')}
                   >
                     <Plus className="w-3 h-3" />
@@ -688,16 +716,27 @@ export default function Homes() {
               </div>
             </div>
           </div>
+          <SearchDatesPicker picker={desktopDates} anchorRef={desktopBarRef} checkIn={bookingCheckin} checkOut={bookingCheckout} onChange={setSearchDates} />
+          <SearchDatesPicker picker={mobileDates} anchorRef={mobileBarRef} checkIn={bookingCheckin} checkOut={bookingCheckout} onChange={setSearchDates} />
 
       </section>
   );
 
-  // The count, the way the old status line said it, now on the rail.
-  const resultLabel = hasDates && !quotesPending
-    ? `${t('homes.filters.available', { count: availableProperties.length, defaultValue: '{{count}} available' })}${unconfirmedCount > 0 ? ` · ${t('searchUx.toConfirm', { count: unconfirmedCount })}` : ''}${unavailableProperties.length > 0 ? ` · ${unavailableProperties.length} ${t('homes.unavailableCount', 'unavailable')}` : ''}`
-    : t('searchUx.results', { count: filtered.length });
+  // The count on the rail: a short head ("63 available" / "85 homes") that
+  // fits a phone row, and the rest of a dated search as a detail ("including
+  // 27 to confirm · 12 unavailable") — the phone shows it on its own line, so
+  // the Filters badge and the Map switch keep their place (ux-home-plp-09).
+  // "To confirm" is part of "available", hence "including": 63 + 12 is the
+  // whole search, not 63 + 27 + 12.
+  const datedStatus = hasDates && !quotesPending;
+  const resultLabel = datedStatus
+    ? t('listingRail.available', { count: availableProperties.length })
+    : t('listingRail.homes', { count: filtered.length });
+  const toConfirmLabel = datedStatus && unconfirmedCount > 0 ? t('listingRail.toConfirm', { count: unconfirmedCount }) : '';
+  const unavailableLabel = datedStatus && unavailableProperties.length > 0 ? t('listingRail.unavailable', { count: unavailableProperties.length }) : '';
+  const resultDetail = [toConfirmLabel, unavailableLabel].filter(Boolean).join(' · ');
+  const resultFull = `${resultLabel}${toConfirmLabel ? `, ${toConfirmLabel}` : ''}${unavailableLabel ? ` · ${unavailableLabel}` : ''}`;
 
-  const titleCase = (v: string) => v.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
   const featureLabel: Record<FeatureKey, string> = {
     pool: t('homes.filters.pool', 'Pool'),
     heatedPool: t('homes.filters.heatedPool', 'Heated pool'),
@@ -707,14 +746,34 @@ export default function Homes() {
   };
   const filterTokens: FilterToken[] = [
     collection && { key: 'collection', label: (collection as any)[i18n.language]?.title ?? collection.en.title, onRemove: () => updateFilter('collection', '') },
-    location !== 'all' && { key: 'location', label: titleCase(location), onRemove: () => { setBookingLocation(''); updateFilter('location', ''); } },
-    location === 'all' && destination !== 'all' && { key: 'destination', label: titleCase(destination), onRemove: () => { setBookingDestination(''); updateFilter('destination', ''); } },
+    location !== 'all' && { key: 'location', label: localityLabel(localities, location), onRemove: () => { setBookingLocation(''); updateFilter('location', ''); } },
+    location === 'all' && destination !== 'all' && { key: 'destination', label: regionLabel(t, destination), onRemove: () => { setBookingDestination(''); updateFilter('destination', ''); } },
     facets.kind !== 'all' && { key: 'kind', label: facets.kind === 'apartments' ? t('homes.filters.apartments', 'Apartments') : t('homes.filters.housesVillas', 'Houses & villas'), onRemove: () => updateFilter('type', '') },
     facets.bedrooms !== 'all' && { key: 'bedrooms', label: t('homes.filters.bedroomsCount', { range: facets.bedrooms.replace('-', '–'), defaultValue: '{{range}} bedrooms' }), onRemove: () => updateFilter('bedrooms', '') },
     searchGuestsCount > 0 && { key: 'sleeps', label: t('homes.filters.sleepsAtLeast', { count: searchGuestsCount, defaultValue: '{{count}}+ guests' }), onRemove: () => updateFilter('guests', '') },
     facets.budget !== 'all' && { key: 'budget', label: t(`homes.filters.${facets.budget}`), onRemove: () => updateFilter('budget', '') },
     ...FEATURE_KEYS.map((k) => facets.features[k] && { key: k, label: featureLabel[k], onRemove: () => updateFilter(k, '') }),
   ].filter((x): x is FilterToken => !!x);
+
+  // What the guest is looking at, for the concierge: place, collection, dates
+  // and party, in the page language (ux-home-plp-06). The same context goes to
+  // whatsapp_click as data-track-* attributes.
+  const collectionTitle = collection ? ((collection as any)[i18n.language]?.title ?? collection.en.title) as string : '';
+  const searchPlace = location !== 'all' ? localityLabel(localities, location) : destination !== 'all' ? regionLabel(t, destination) : '';
+  const conciergeContext = {
+    place: searchPlace || undefined,
+    collection: collectionTitle || undefined,
+    checkin: searchCheckin,
+    checkout: searchCheckout,
+    guests: searchGuestsCount || undefined,
+  };
+  const listingWhatsAppHref = conciergeWhatsAppHref(listingWhatsAppMessage(t, i18n.language, conciergeContext));
+  const trackContext: TrackContext = {
+    'item-list-id': collection ? `collection_${collection.slug}` : 'search_results',
+    'search-location': location !== 'all' ? location : destination !== 'all' ? destination : undefined,
+    'search-checkin': searchCheckin || undefined,
+    'search-checkout': searchCheckout || undefined,
+  };
 
   if (isLoading) {
     return (
@@ -754,7 +813,7 @@ export default function Homes() {
             <button onClick={() => refetch()} className="btn-primary">{t('homes.retry', 'RETRY')}</button>
           </div>
         </section>
-        <StayCollections />
+        <StayCollections extended />
       <Footer />
       </div>
     );
@@ -762,7 +821,7 @@ export default function Homes() {
 
   return (
     <div className="min-h-screen bg-pa-cream">
-      {homesGraph && <StructuredData id="homes-graph" data={homesGraph} />}
+      {homesGraph && <script id="sd-homes-graph" type="application/ld+json" dangerouslySetInnerHTML={{ __html: homesGraph }} />}
       <Header />
 
       {catalogueIntro}
@@ -775,6 +834,8 @@ export default function Homes() {
             guests={searchGuestsCount}
             counts={facetCounts}
             resultLabel={resultLabel}
+            resultDetail={resultDetail}
+            resultFull={resultFull}
             pending={quotesPending}
             activeCount={activeFilterCount}
             view={view}
@@ -810,7 +871,13 @@ export default function Homes() {
               </Suspense>
             </div>
           )}
-          <div className="min-w-0">
+          {/* data-listing-results: the WhatsApp float waits until its first card has scrolled away. */}
+          <div className="min-w-0" data-listing-results="">
+          <ListingReassurance
+            whatsappHref={listingWhatsAppHref}
+            context={trackContext}
+            showCancellation={canPromiseFreeCancellation({ homes: filtered, checkin: searchCheckin })}
+          />
           {/* All unavailable — nudge user */}
           {hasDates && !quotesPending && availableProperties.length === 0 && unavailableProperties.length > 0 && (
             <div className="text-center py-8 mb-8 bg-pa-warm rounded-lg">
@@ -900,7 +967,7 @@ export default function Homes() {
                   {t('homes.leadThanks', "Thank you — we'll come back to you with options for these dates.")}
                 </p>
               ) : (
-                <form onSubmit={submitLead} className="max-w-md mx-auto mb-4" noValidate>
+                <form id="lead-availability" onSubmit={submitLead} className="max-w-md mx-auto mb-4" noValidate>
                   <p className="caption text-pa-stone mb-2">
                     {t('homes.leadPrompt', 'Want us to check these exact dates for you?')}
                   </p>
@@ -936,9 +1003,10 @@ export default function Homes() {
               )}
 
               <a
-                href={`https://wa.me/351927161771?text=${encodeURIComponent(`Hi, I'm looking for a property from ${searchCheckin} to ${searchCheckout} for ${effectiveGuests} guests but nothing seems available. Can you help?`)}`}
+                href={conciergeWhatsAppHref(listingWhatsAppMessage(t, i18n.language, { ...conciergeContext, guests: effectiveGuests, reason: 'noAvailability' }))}
                 target="_blank"
                 rel="noopener noreferrer"
+                {...trackAttributes('listing_no_availability', trackContext)}
                 className="btn-ghost inline-flex items-center gap-2"
               >
                 <MessageCircle className="w-4 h-4" />
@@ -961,7 +1029,7 @@ export default function Homes() {
           {availableProperties.length > 0 && (
             <>
               <div className={`grid grid-cols-1 gap-6 md:grid-cols-2 ${showMap ? 'lg:grid-cols-2' : 'lg:grid-cols-3'} md:gap-x-6 md:gap-y-10`}>
-                {(showAll ? availableProperties : availableProperties.slice(0, 12)).map((property, index) => (
+                {availableProperties.slice(0, visibleCount).map((property, index) => (
                   <div
                     key={property.id}
                     className="w-full"
@@ -985,54 +1053,37 @@ export default function Homes() {
                   >
                     <PropertyCard
                       property={property}
+                      promotionBadge={blackFridayActive && isBlackFridayListingEligible(property) ? blackFridayBadge : undefined}
                       nights={searchNights}
                       checkin={searchCheckin}
                       checkout={searchCheckout}
                       guests={searchGuestsCount || undefined}
                       liveQuote={quotes[property.slug] || undefined}
-                      quoteLoading={property.source === 'tripwix' ? partner.isFetching : quotesPending}
+                      groupContextLabel={!quotesPending && groupFreeOptions[property.slug] ? t('property.unitsAvailable', { count: groupFreeOptions[property.slug] }) : undefined}
+                      quoteLoading={isPartnerHome(property) ? partner.isFetching : quotesPending}
                       batchFailed={batchFailed}
                       fromPrice={fromPrices?.[property.guestyId ?? property.supplierUid ?? '']}
                       listId="search_results"
                       listName="Search Results"
                       itemIndex={index + 1}
+                      {...cardPriority('homes', index)}
                     />
                   </div>
                 ))}
               </div>
-              {!showAll && availableProperties.length > 12 && (
-                <div className="flex justify-center mt-8">
+              {availableProperties.length > visibleCount && (
+                <div className="flex flex-col items-center gap-2 mt-10">
                   <button
-                    onClick={() => setShowAll(true)}
-                    className="pa-action px-6 py-3 border border-pa-sand rounded-full body-sm font-medium text-pa-dark hover:bg-pa-warm transition-colors"
+                    type="button"
+                    onClick={() => setVisibleCount((n) => n + HOMES_PAGE_SIZE)}
+                    className="btn-ghost"
                   >
-                    {t('homes.showAll', 'Show all properties')} ({availableProperties.length})
+                    {t('homes.showMore', 'Show more')}
                   </button>
+                  <p className="caption text-pa-stone tabular-nums" aria-live="polite">
+                    {Math.min(visibleCount, availableProperties.length)} / {availableProperties.length}
+                  </p>
                 </div>
-              )}
-              {/* The grid shows 12 cards until "show all"; the rest are named
-                  here as plain links, so every home has a crawlable path from
-                  the catalogue in the served HTML (only 12 of 93 did,
-                  auditoria set/2026). Gone once the full grid is open. */}
-              {!showAll && availableProperties.length > 12 && (
-                <nav aria-labelledby="more-homes-index" className="mt-10 border-t border-pa-sand pt-6">
-                  <h2 id="more-homes-index" className="caption uppercase tracking-wider text-pa-stone-aa mb-3">
-                    {t('homes.moreHomesIndex', 'More homes')}
-                  </h2>
-                  <ul className="columns-1 sm:columns-2 lg:columns-3 gap-x-8 body-sm">
-                    {availableProperties.slice(12).map((property) => (
-                      <li key={property.id} className="break-inside-avoid py-1">
-                        <Link
-                          href={`/homes/${property.slug}`}
-                          className="text-pa-dark underline-offset-4 hover:underline"
-                        >
-                          {getDisplayName(property)}
-                        </Link>
-                        {property.locality && <span className="text-pa-stone-aa"> · {property.locality}</span>}
-                      </li>
-                    ))}
-                  </ul>
-                </nav>
               )}
             </>
           )}
@@ -1077,11 +1128,15 @@ export default function Homes() {
                   >
                     <PropertyCard
                       property={property}
+                      promotionBadge={blackFridayActive && isBlackFridayListingEligible(property) ? blackFridayBadge : undefined}
                       nights={searchNights}
                       checkin={searchCheckin}
                       checkout={searchCheckout}
                       guests={searchGuestsCount || undefined}
                       liveQuote={quotes[property.slug] || undefined}
+                      // Nothing of the group is free for this search: the card
+                      // must not say "N units available" beside it.
+                      groupContextLabel={groupFreeOptions[property.slug] === 0 ? '' : undefined}
                       quoteLoading={false}
                     />
                   </div>
@@ -1101,9 +1156,10 @@ export default function Homes() {
               <div className="flex items-center justify-center gap-4 flex-wrap">
                 <button onClick={clearFilters} className="btn-primary">{t('filters.clearAll')}</button>
                 <a
-                  href="https://wa.me/351927161771?text=Hi%2C%20I%27m%20looking%20for%20a%20property%20but%20can%27t%20find%20the%20right%20match.%20Can%20you%20help%3F"
+                  href={conciergeWhatsAppHref(listingWhatsAppMessage(t, i18n.language, { ...conciergeContext, reason: 'noMatch' }))}
                   target="_blank"
                   rel="noopener noreferrer"
+                  {...trackAttributes('listing_no_match', trackContext)}
                   className="btn-ghost inline-flex items-center gap-2"
                 >
                   <MessageCircle className="w-4 h-4" />
@@ -1115,7 +1171,7 @@ export default function Homes() {
 
           </div>
           {showMap && (
-            <div className="hidden lg:block lg:sticky lg:top-[calc(5rem+52px+1.25rem)] lg:h-[calc(100dvh-5rem-52px-2.5rem)]">
+            <div className="hidden lg:block lg:sticky lg:top-[calc(5rem+96px+1.25rem)] lg:h-[calc(100dvh-5rem-96px-2.5rem)] xl:top-[calc(5rem+52px+1.25rem)] xl:h-[calc(100dvh-5rem-52px-2.5rem)]">
               <Suspense fallback={<div className="h-full rounded-xl bg-pa-warm animate-pulse" />}>
                 <HomesMap
                   properties={hasDates && !quotesPending ? availableProperties : filtered}
@@ -1141,8 +1197,67 @@ export default function Homes() {
         </div>
       </section>
 
-      <StayCollections />
+      <StayCollections extended />
+      {/* The homes not yet shown as cards, by name, at the end of the page:
+          every home keeps a crawlable path from the catalogue in the served
+          HTML (only 12 of 93 had one, auditoria set/2026). It shrinks as
+          "show more" brings them into the grid. */}
+      {availableProperties.length > visibleCount && (
+        <section className="bg-white border-t border-pa-sand py-10">
+          <nav aria-labelledby="more-homes-index" className="container">
+            <h2 id="more-homes-index" className="eyebrow text-pa-stone mb-4">
+              {t('homes.moreHomesIndex', 'More homes')}
+            </h2>
+            <ul className="columns-1 sm:columns-2 lg:columns-3 gap-x-8 body-sm text-sm">
+              {availableProperties.slice(visibleCount).map((property) => (
+                <li key={property.id} className="break-inside-avoid py-1 leading-snug text-balance">
+                  <Link
+                    href={propertyTripHref(property.slug, { checkin: searchCheckin, checkout: searchCheckout, guests: searchGuestsCount || undefined })}
+                    className="text-pa-dark underline-offset-4 hover:underline"
+                  >
+                    {getDisplayName(property)}
+                  </Link>
+                  {/* The place stays whole and stays with the last word of the
+                      name: a second line never starts with the dot and never
+                      splits "Viana do / Castelo". */}
+                  {property.locality && <>{'\u00A0'}<span className="text-pa-stone whitespace-nowrap">· {property.locality}</span></>}
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </section>
+      )}
+      {!collection && (
+        <section className="bg-white border-t border-pa-sand py-10 md:py-14">
+          <div className="container">
+            <nav aria-labelledby="homes-regions-title" className="mb-10">
+              <h2 id="homes-regions-title" className="headline-md text-pa-dark mb-5">{seoCopy.regionsTitle}</h2>
+              <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                {seoCopy.regions.map(region => (
+                  <li key={region.slug}>
+                    <Link href={withEditorialTrip(`/destinations/${region.slug}`, searchString)} className="group flex items-center justify-between gap-2 min-h-12 rounded-xl border border-pa-sand px-4 py-3 body-sm text-pa-dark hover:border-pa-gold focus-visible:outline focus-visible:outline-2 focus-visible:outline-pa-gold">
+                      <span>{region.name}</span><ArrowRight size={16} aria-hidden="true" className="shrink-0 text-pa-gold-aa" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </nav>
+            <div className="max-w-3xl" id="homes-faq">
+              <h2 className="headline-md text-pa-dark mb-4">{seoCopy.faqTitle}</h2>
+              {seoCopy.faqs.map(({ question, answer }) => (
+                <details key={question} className="group border-b border-pa-sand first-of-type:border-t">
+                  <summary className="flex items-center justify-between gap-4 py-4 cursor-pointer list-none [&::-webkit-details-marker]:hidden body-md font-medium text-pa-dark focus-visible:outline focus-visible:outline-2 focus-visible:outline-pa-gold">
+                    {question}<ChevronDown size={18} aria-hidden="true" className="shrink-0 group-open:rotate-180" />
+                  </summary>
+                  <p className="body-sm text-pa-earth pb-5 leading-relaxed">{answer}</p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
       <Footer />
+      <ListingWhatsApp href={listingWhatsAppHref} context={trackContext} />
     </div>
   );
 }

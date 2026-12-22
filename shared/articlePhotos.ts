@@ -26,5 +26,5 @@ export function articlePhotos(content: string | undefined | null): ArticlePhoto[
 
 /** Body text without photo lines, for plain-text renderings. */
 export function stripPhotoLines(content: string): string {
-  return content.split('\n').filter((line) => !PHOTO_LINE.test(line.trim())).join('\n');
+  return content.split('\n').filter((line) => !PHOTO_LINE.test(line.trim()) && line.trim() !== ':::faq').join('\n');
 }

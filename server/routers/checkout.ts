@@ -10,7 +10,9 @@
  * Security: the intent id is a capability (it goes into resume links and the
  * record carries guest PII), so it is a UUID — never enumerable.
  */
+import { createBEQuote } from "../services/guesty-booking";
 import { trustedStayQuote, assertQuotedTotal } from "../services/trusted-checkout-quote";
+import { recoveryDiscountCoupon, verifiesRecoveryQuoteProof } from "../services/recovery-funnel";
 import { CHECKOUT_EMAIL_ORIGIN } from "../lib/checkout-email";
 import { cardChargeIdempotencyKey, withCheckoutChargeLock } from "../lib/checkout-charge-attempt";
 import { randomUUID } from "crypto";
@@ -34,6 +36,7 @@ import {
   createLead,
   promoteCheckoutLeadToNewsletter,
   demoteCheckoutLeadFromNewsletter,
+  checkoutNewsletterConsent,
 } from "../db";
 import { getPropertiesForSite } from "../services/properties-store";
 import { resolveCleaningRates } from "../config/cleaning-rates";
@@ -44,14 +47,37 @@ import {
 } from "../services/transactional-email";
 import { appendReservationNote } from "../services/guesty-openapi-paypal";
 import { couponNoteLine } from "../services/coupon-note";
+import { invoiceNifNoteLine } from "../services/invoice-nif";
 import { mergeVisitOrigins, originNoteEnabled, originNoteLine, parseVisitOriginPayload } from "../services/visit-origin";
 import { getIntentOrigin, saveIntentOrigin } from "../services/visit-origin-store";
-import { deleteAdSignals, getAdSignals, saveAdSignals } from "../services/ad-signals-store";
+import { deleteAdSignals, getAdSignals, requestClientIp, saveAdSignals } from "../services/ad-signals-store";
+import { computePaymentPlan } from "../services/checkout-pricing";
+import { readTwoPartsConfig, splitTwoParts } from "../services/payment-plan";
+import {
+  effectiveFlexChoice,
+  fullPaymentGiftPatchFor,
+  grantFullPaymentGiftPatch,
+  intentPaymentPlan,
+  isFullPaymentGift,
+  offerForIntent,
+  publicIntent,
+  revokeFullPaymentGiftPatch,
+  withoutExpiredFlexGift,
+  expiredRecoveryGiftPatch,
+  guestDetailsVisible,
+  intentExpired,
+  paidIntentPointer,
+  withoutGuestDetails,
+} from "../services/checkout-plan";
+import { FLEX_IMMEDIATE_CONSENT_VERSION, renderTwoPartsMandate } from "../services/two-parts-mandate";
 
 /** Cookies _fbp/_fbc do pixel (client/src/lib/adSignals.ts). Formato validado na gravação. */
 const adSignalsSchema = z.object({
   fbp: z.string().max(255).optional(),
   fbc: z.string().max(512).optional(),
+  oppref: z.string().max(1024).optional(),
+  obref: z.string().max(1024).optional(),
+  openaiMeasurement: z.boolean().optional(),
 });
 
 const quoteSnapshotSchema = z.object({
@@ -163,14 +189,23 @@ async function resolveIntentPhoto(intent: {
   }
 }
 
-/** Purchase na CAPI da Meta, só para intents com sinais (consentimento). */
+/** Purchase nas CAPIs, só para intents com sinais (consentimento). */
 async function sendCapiPurchase(m: any, intentId: string, value: number): Promise<void> {
   const { isMetaCapiConfigured, sendMetaEvent } = await import("../services/meta-capi");
-  if (!isMetaCapiConfigured()) return;
+  const { isOpenAICapiConfigured, sendOpenAIEvent } = await import("../services/openai-capi");
+  if (!isMetaCapiConfigured() && !isOpenAICapiConfigured()) return;
   const { getAdSignals } = await import("../services/ad-signals-store");
   const signals = await getAdSignals(intentId);
   if (!signals) return;
-  await sendMetaEvent({
+  await Promise.all([sendOpenAIEvent({
+    eventName: "order_created",
+    eventId: String(m.confirmationCode),
+    value,
+    currency: String(m.quote?.currency ?? "EUR"),
+    contentId: m.listingId,
+    contentName: m.propertyName,
+    signals,
+  }), sendMetaEvent({
     eventName: "Purchase",
     eventId: String(m.confirmationCode),
     value,
@@ -183,7 +218,7 @@ async function sendCapiPurchase(m: any, intentId: string, value: number): Promis
     phone: m.guestPhone,
     sourceUrl: `https://www.portugalactive.com/${m.locale || "en"}/checkout/${intentId}`,
     signals,
-  });
+  })]);
 }
 
 /**
@@ -192,13 +227,15 @@ async function sendCapiPurchase(m: any, intentId: string, value: number): Promis
  * (cliente fecha a reserva) e o webhook chama-o quando é ele a fechar (o
  * cliente morreu depois do pagamento). Fire-and-forget, nunca lança.
  */
-export async function fireCheckoutPaidEmails(m: any, intentId: string): Promise<void> {
+export async function fireCheckoutPaidEmails(m: any, intentId: string, pricing?: { flexGift?: boolean; at?: number }): Promise<void> {
   try {
-    const { breakdownFromIntent } = await import("../services/checkout-card-charge");
-    const canonical = (() => {
-      try { const b = breakdownFromIntent(m); return { lines: b.lines, stayCents: b.stayCents, receptionCents: b.receptionCents, flexCents: b.flexCents, totalCents: b.totalCents }; }
-      catch { return null; }
-    })();
+    // Os valores dos emails e do manifesto são os que o cartão cobrou: limpeza
+    // pelos quartos da casa, sem extras de animais numa casa que não os aceita,
+    // e o Flex como foi cobrado (a oferta pode ter expirado desde o pagamento).
+    const { listingBreakdownFromIntent } = await import("../services/checkout-card-charge");
+    const canonical = await listingBreakdownFromIntent(m, pricing ?? {})
+      .then((b) => ({ lines: b.lines, stayCents: b.stayCents, receptionCents: b.receptionCents, flexCents: b.flexCents, totalCents: b.totalCents }))
+      .catch(() => null);
     // M13 (spec §13): CAPI server-side do Purchase — este é o ponto único por
     // onde TODAS as transições para paid passam (cartão, wallets, PayPal,
     // Klarna, webhook, sweep). event_id = confirmationCode deduplica com o
@@ -212,13 +249,50 @@ export async function fireCheckoutPaidEmails(m: any, intentId: string): Promise<
       void sendCapiPurchase(m, intentId, purchaseValue).catch(() => {/* marketing nunca parte o funil */});
     }
     const photoPromise = resolveIntentPhoto(m).catch(() => undefined);
+    // Pagamento em duas partes: os emails dizem o que foi pago hoje e o que
+    // fica para a data marcada, a partir da linha da 2.ª parte (congelada no
+    // settle). Sem linha, ou no plano integral, os emails ficam como sempre.
+    const planPromise: Promise<import("../services/transactional-email").CheckoutPlanSummary | null> =
+      m.paymentPlan === "two_parts"
+        ? (async () => {
+            const { getScheduledPaymentByIntent } = await import("../db");
+            const row: any = await getScheduledPaymentByIntent(intentId);
+            if (!row) return null;
+            let manageUrl: string | null = null;
+            try {
+              const { balanceLinkUrl, balanceLinkExpiresAt } = await import("../services/balance-link");
+              manageUrl = balanceLinkUrl(intentId, m.locale, balanceLinkExpiresAt(row));
+            } catch {
+              manageUrl = null; // sem segredo do link: sem botão, nunca um link falso
+            }
+            return {
+              amountTodayCents: Number(row.depositCents),
+              amountLaterCents: Number(row.balanceCents),
+              chargeAt: new Date(row.chargeAt),
+              freeCancelDeadlineAt: new Date(row.freeCancelDeadline),
+              cardLast4: row.cardLast4 ?? null,
+              manageUrl,
+            };
+          })().catch((err: any) => {
+            console.error(`[TwoParts] plano para os emails indisponivel (intent ${intentId}): ${err?.message}`);
+            return null;
+          })
+        : Promise.resolve(null);
     // Origem da visita (UTM, clique, referrer): nota da reserva e email
     // [Venda direta]. Nunca vai para a CAPI, a Stripe nem o dataLayer.
     const originPromise = getIntentOrigin(intentId).catch(() => null);
-    void Promise.all([photoPromise, originPromise]).then(([imageUrl, origin]) => sendCheckoutOpsManifest({
+    // NIF para a fatura (spec 5.13): 1.ª ação do email ao CS e topo da nota
+    // da reserva, para TODOS os métodos, porque todos passam por aqui. Antes
+    // só o settle do cartão o punha, no fim da nota (a parte que cai num
+    // corte); PayPal e Klarna perdiam-no. Nenhum outro campo do Guesty até
+    // se confirmar qual é o que a Hostkit lê.
+    const nifLine = invoiceNifNoteLine(m.nif);
+    void Promise.all([photoPromise, originPromise, planPromise]).then(([imageUrl, origin, plan]) => sendCheckoutOpsManifest({
+      plan,
       canonical,
       imageUrl,
       origin,
+      nif: m.nif ?? null,
       couponCode: (m.quote as any)?.couponCode ?? null,
       confirmationCode: m.confirmationCode, reservationId: m.reservationId,
       propertyName: m.propertyName, checkIn: m.checkIn, checkOut: m.checkOut,
@@ -260,9 +334,10 @@ export async function fireCheckoutPaidEmails(m: any, intentId: string): Promise<
                 )
                 .catch(() => ({ policy: null }))
             : Promise.resolve(null);
-      void Promise.all([photoPromise, cancellationPromise])
-        .then(([imageUrl, cancellation]) =>
+      void Promise.all([photoPromise, cancellationPromise, planPromise])
+        .then(([imageUrl, cancellation, plan]) =>
           sendCheckoutGuestConfirmation({
+            plan,
             canonical,
             email: m.email,
             guestFirstName: m.guestFirstName,
@@ -301,19 +376,71 @@ export async function fireCheckoutPaidEmails(m: any, intentId: string): Promise<
     // o pa-marketing a separar da procura dos códigos (originNoteEnabled).
     const couponLine = couponNoteLine(m.quote);
     const originLine = originNoteEnabled() ? originNoteLine(await originPromise) : "";
-    const headLines = [couponLine, originLine].filter(Boolean).join("\n");
-    if (m.reservationId && !hasPayload && headLines) {
-      void appendReservationNote(String(m.reservationId), headLines);
-    }
-    if (m.reservationId && hasPayload) {
+    const recoveryLine = m.quote?.recoveryDiscountApplied && m.quote.couponCode ? "Recuperacao de carrinho: desconto do contacto 3" : "";
+    const headLines = [couponLine, recoveryLine, originLine].filter(Boolean).join("\n");
+    let note = headLines;
+    if (hasPayload) {
       const lines = (Array.isArray(m.extras) ? m.extras : []).map((e: any) =>
         "- " + e.sku + (e.qty ? " x" + e.qty : "") + (e.days ? " " + e.days + " dias" : "") + (e.people ? " " + e.people + "p" : "") + " " + (e.amount != null ? e.amount + " EUR" : "(sob orcamento)") + (e.fulfillment === "needs_confirmation" ? " [CONFIRMAR 24H]" : ""));
-      const note = (headLines ? headLines + "\n" : "") + "SERVICOS DO CHECKOUT:\nRececao: " + (m.reception?.type === "hosted" ? "presencial" + (m.reception.late ? " apos 21h" : "") : "self check-in") + "\nFlex: " + (m.flex ? "SIM" : "nao") + "\n" + lines.join("\n");
-      void appendReservationNote(String(m.reservationId), note);
+      note = (headLines ? headLines + "\n" : "") + "SERVICOS DO CHECKOUT:\nRececao: " + (m.reception?.type === "hosted" ? "presencial" + (m.reception.late ? " apos 21h" : "") : "self check-in") + "\nFlex: " + (m.flex ? "SIM" : "nao") + "\n" + lines.join("\n");
+    }
+    // Uma só escrita: o NIF no topo do campo e o resto no fim. Duas escritas
+    // em paralelo perdiam uma (ler, juntar, gravar).
+    if (m.reservationId && (note || nifLine)) {
+      void (nifLine
+        ? appendReservationNote(String(m.reservationId), note, { prepend: nifLine })
+        : appendReservationNote(String(m.reservationId), note));
     }
   } catch (err: any) {
     console.error(`[Card2b] fireCheckoutPaidEmails falhou (intent ${intentId}):`, err?.message);
   }
+}
+
+/**
+ * Oferta de duas partes para o ecrã do checkout, com os valores que o
+ * createCardCharge vai cobrar: o depósito mede-se sem o Flex oferecido pelo
+ * pagamento integral (que se retira em duas partes) e o "tudo agora" com ele.
+ * Exportada para o email de recuperação dizer o que o checkout diria
+ * (checkout-recovery.ts): uma só fonte das regras.
+ */
+export async function clientPaymentPlanFor(intent: any) {
+  if (intent.status === "paid") return { available: false as const, reason: null };
+  const config = readTwoPartsConfig();
+  if (!config.enabled) return { available: false as const, reason: "disabled" as const };
+  const { breakdownFromIntent } = await import("../services/checkout-card-charge");
+  const facts = await listingFacts(intent.listingId);
+  const petSafe = (x: any) => facts.pets
+    ? x
+    : { ...x, extras: ((x as any).extras ?? []).filter((e: any) => !PETS_ONLY_SKUS.includes(e.sku)) };
+  const asTwoParts = { ...intent, ...(revokeFullPaymentGiftPatch(intent) ?? {}) };
+  const bTwo = breakdownFromIntent(petSafe(asTwoParts), facts.bedrooms);
+  const offer = offerForIntent(intent, bTwo, { config });
+  if (!offer.available) return { available: false as const, reason: offer.reason };
+  const asFull = { ...intent, ...(offer.incentive === "flex" ? grantFullPaymentGiftPatch(intent) ?? {} : {}) };
+  const bFull = breakdownFromIntent(petSafe(asFull), facts.bedrooms);
+  const full = computePaymentPlan({ breakdown: bFull, offer, requested: "full", wallet: false });
+  const split = splitTwoParts(bTwo);
+  const mandate = renderTwoPartsMandate(intent.locale, {
+    amountLaterCents: split.balanceCents,
+    chargeAt: offer.instants.chargeAt,
+    retryAt: offer.instants.retryAt,
+    freeCancelDeadlineAt: offer.instants.freeCancelDeadlineAt,
+  });
+  return {
+    available: true as const,
+    reason: null,
+    policyCode: offer.schedule.policyCode,
+    incentive: offer.incentive,
+    fullTodayCents: full.amountDueTodayCents,
+    depositCents: split.depositCents,
+    depositStayCents: split.depositStayCents,
+    balanceCents: split.balanceCents,
+    chargeAt: offer.instants.chargeAt.toISOString(),
+    retryAt: offer.instants.retryAt.map((d) => d.toISOString()),
+    freeCancelDeadlineAt: offer.instants.freeCancelDeadlineAt.toISOString(),
+    hardStopAt: offer.instants.hardStopAt.toISOString(),
+    mandate: { lang: mandate.lang, checkbox: mandate.checkbox, text: mandate.text, version: mandate.version },
+  };
 }
 
 export const checkoutRouter = router({
@@ -380,15 +507,35 @@ export const checkoutRouter = router({
         if (origin) await saveIntentOrigin(created, origin).catch(() => false);
         else console.warn(`[VisitOrigin] origem recusada (intent ${created}): formato inválido`);
       }
+      const diagOpenAI = process.env.OPENAI_CAPI_VALIDATE_ONLY === "true";
+      if (diagOpenAI) console.info("[OpenAI CAPI] checkout hook", {
+        created: !!created, signalsProvided: !!input.adSignals,
+        openaiMeasurement: input.adSignals?.openaiMeasurement === true,
+        eventIdProvided: !!input.initiateCheckoutEventId,
+      });
       if (created && input.adSignals) {
         const headers = ctx.req.headers as Record<string, unknown>;
         void saveAdSignals(created, input.adSignals, headers)
           .then(async (saved) => {
+            if (diagOpenAI) console.info("[OpenAI CAPI] checkout signals saved:", saved);
             if (!saved || !input.initiateCheckoutEventId) return;
             const { sendMetaEvent } = await import("../services/meta-capi");
             const signals = await getAdSignals(created);
+            if (diagOpenAI) console.info("[OpenAI CAPI] checkout signals loaded", {
+              found: !!signals, openaiMeasurement: signals?.openaiMeasurement === true,
+            });
             if (!signals) return;
-            await sendMetaEvent({
+            const { sendOpenAIEvent } = await import("../services/openai-capi");
+            if (diagOpenAI) console.info("[OpenAI CAPI] checkout invoking sender");
+            await Promise.all([sendOpenAIEvent({
+              eventName: "checkout_started",
+              eventId: input.initiateCheckoutEventId,
+              value: Number(trusted.quote.total ?? 0),
+              currency: String(trusted.quote.currency ?? "EUR"),
+              contentId: input.listingId,
+              contentName: input.propertyName,
+              signals,
+            }), sendMetaEvent({
               eventName: "InitiateCheckout",
               eventId: input.initiateCheckoutEventId,
               value: Number(trusted.quote.total ?? 0),
@@ -398,9 +545,12 @@ export const checkoutRouter = router({
               numItems: 1,
               sourceUrl: `https://www.portugalactive.com/${input.locale || "en"}/homes/${input.propertySlug || ""}`,
               signals,
-            });
+            })]);
           })
-          .catch(() => {/* marketing nunca parte o funil */});
+          .catch(() => {
+            if (diagOpenAI) console.warn("[OpenAI CAPI] checkout hook failed");
+            // marketing nunca parte o funil
+          });
       }
       // null → DB unavailable; the client falls back to the legacy flow
       return { intentId: created };
@@ -433,15 +583,59 @@ export const checkoutRouter = router({
       return { ok };
     }),
 
+  /** Projeção explícita (spec 5.1, Fase 1): o browser recebe só os campos que
+   *  o checkout lê, nunca o PI, o Customer da Stripe ou o estado interno dos
+   *  funis. `paymentPlan` diz se a opção de duas partes existe e com que valores,
+   *  calculados no servidor; com a flag desligada é só { available: false }.
+   *
+   *  O que sai depende do estado (checkout-plan.ts, "O que o link do checkout
+   *  mostra"): pago, só `paid` (código e ligação à reserva) e `intent: null`;
+   *  preço caducado ou checkout com mais de 9 dias, o intent sem os dados de
+   *  contacto do hóspede; em curso, tudo o que o checkout lê. */
   getIntent: publicProcedure
     .input(z.object({ intentId: z.string().uuid() }))
     .query(async ({ input }) => {
       const intent = await getBookingIntent(input.intentId);
-      if (!intent) return { intent: null, expired: false };
-      const expired =
-        intent.status === "expired" ||
-        (intent.expiresAt != null && intent.expiresAt.getTime() < Date.now());
-      return { intent, expired };
+      if (!intent) return { intent: null, expired: false, paymentPlan: null, newsletterOptIn: null, paid: null };
+      if (intent.status === "paid") {
+        return { intent: null, expired: false, paymentPlan: null, newsletterOptIn: null, paid: paidIntentPointer(intent) };
+      }
+      const expired = intentExpired(intent);
+      // Uma oferta de Flex que expirou (pagamento integral ou funil de
+      // recuperação) não se mostra: o ecrã tem de dizer o que a próxima
+      // cobrança vai cobrar, e o Flex volta à escolha do hóspede.
+      const view = withoutExpiredFlexGift(intent);
+      const paymentPlan = await clientPaymentPlanFor(view).catch((err: any) => {
+        console.warn(`[TwoParts] oferta nao calculada intent=${input.intentId}: ${err?.message}`);
+        return { available: false as const, reason: null };
+      });
+      // A caixa de marketing do passo 1 tal como o hóspede a deixou (auditoria
+      // do funil, n.º 2): sem isto vinha sempre desmarcada e um segundo
+      // Continuar retirava o consentimento. null = não se sabe; o checkout
+      // então não a repõe e o captureLead não mexe no que estava.
+      // Só com o checkout em curso: fora disso nem o email sai, nem o que se
+      // sabe sobre ele (se está na lista de marketing).
+      const showGuest = guestDetailsVisible(intent);
+      let newsletterOptIn: boolean | null = null;
+      if (showGuest && intent.email) {
+        try {
+          newsletterOptIn = await checkoutNewsletterConsent(intent.email);
+        } catch {
+          newsletterOptIn = null;
+        }
+      }
+      const projection = publicIntent(view);
+      if (projection.quote?.recoveryDiscountApplied) {
+        const { couponCode: _couponCode, recoveryDiscountApplied: _recoveryDiscountApplied, recoveryDiscountReference: _recoveryDiscountReference, ...visibleQuote } = projection.quote;
+        projection.quote = visibleQuote;
+      }
+      return {
+        intent: showGuest ? projection : withoutGuestDetails(projection),
+        expired,
+        paymentPlan,
+        newsletterOptIn,
+        paid: null,
+      };
     }),
 
   updateIntent: publicProcedure
@@ -459,6 +653,7 @@ export const checkoutRouter = router({
           checkOut: z.string().regex(DATE_RE).optional(),
           guests: z.number().int().min(1).max(30).optional(),
           guestyQuoteId: z.string().max(64).optional(),
+          recoveryProof: z.string().regex(/^[a-f0-9]{64}$/).optional(),
           quote: quoteSnapshotSchema.optional(),
           extras: z.array(extraSelectionSchema).max(40).optional(),
           reception: z
@@ -484,7 +679,7 @@ export const checkoutRouter = router({
       // A paid intent is immutable — a resumed capability link (or any UUID
       // holder) must never rewrite a completed booking's record.
       if (current.status === "paid") return { ok: false };
-      const patch = { ...input.patch };
+      const { recoveryProof, ...patch } = input.patch;
       if (patch.status === "paid" || patch.reservationId || patch.confirmationCode) {
         throw new TRPCError({ code: "FORBIDDEN", message: "Payment confirmation is managed by the server." });
       }
@@ -499,12 +694,97 @@ export const checkoutRouter = router({
       }
       // Requote com quote nova renova a validade do link de retoma (AUDIT)
       const dbPatch: Record<string, unknown> = { ...patch };
+      // Com um Flex oferecido por pagamento integral no intent, um clique do
+      // hóspede no Flex é a escolha DELE: é essa que se repõe se a oferta
+      // deixar de valer (duas partes, expirou, deixou de ser elegível).
+      // Só um clique conta: o checkout reenvia o Flex que o próprio intent já
+      // tinha (o flex=true da oferta) antes de cada pagamento, e esse eco não
+      // pode passar a "escolha do hóspede".
+      // Compara com o Flex que o hóspede VÊ (oferta expirada = a escolha dele),
+      // não com o flex=true que a oferta forçou na BD.
+      if (patch.flex !== undefined && isFullPaymentGift(current) && patch.flex !== effectiveFlexChoice(current)) {
+        dbPatch.flexGiftPrevFlex = patch.flex;
+      }
+      // Um Flex oferecido pelo funil de recuperação que já expirou sai do
+      // intent no primeiro contacto depois das 72 horas: os campos da oferta
+      // limpam-se e o Flex fica com o que o hóspede tem agora no ecrã (o que
+      // este pedido manda) ou, se o pedido não fala do Flex, com a escolha que
+      // ele tinha antes da oferta. A partir daqui o Flex é só a escolha dele.
+      const expiredRecovery = expiredRecoveryGiftPatch(current);
+      if (expiredRecovery) {
+        Object.assign(dbPatch, expiredRecovery, patch.flex !== undefined ? { flex: patch.flex } : {});
+      }
+      // Nova tarifa, datas ou hóspedes podem tirar a elegibilidade (tarifa NR,
+      // antecedência): o Flex oferecido sai e volta só se a próxima cobrança
+      // integral ainda o merecer. Senão um Klarna ou PayPal, que não passam
+      // pelo createCardCharge, levavam-no numa reserva já sem direito a ele.
+      // Só uma mudança verdadeira: o checkout reenvia a tarifa e as datas que
+      // já estavam no intent, e esse eco não pode tirar a oferta.
+      const c = current as any;
+      const stayChanged =
+        (patch.ratePlanId !== undefined && patch.ratePlanId !== c.ratePlanId) ||
+        (patch.checkIn !== undefined && patch.checkIn !== c.checkIn) ||
+        (patch.checkOut !== undefined && patch.checkOut !== c.checkOut) ||
+        (patch.guests !== undefined && patch.guests !== c.guests) ||
+        (patch.guestyQuoteId !== undefined && patch.guestyQuoteId !== c.guestyQuoteId) ||
+        (patch.quote !== undefined && Math.round(Number(patch.quote.total) * 100) !== Math.round(Number(c.quote?.total) * 100));
+      if (isFullPaymentGift(current) && stayChanged) {
+        const revoke = revokeFullPaymentGiftPatch({ ...current, ...(patch.flex !== undefined ? { flexGiftPrevFlex: patch.flex } : {}) });
+        if (revoke) Object.assign(dbPatch, revoke);
+      }
+      let replacementQuote: { guestyQuoteId: string; ratePlanId: string; quote: Awaited<ReturnType<typeof trustedStayQuote>>["quote"] } | undefined;
       if (patch.quote || patch.guestyQuoteId || patch.ratePlanId || patch.checkIn || patch.checkOut || patch.guests) {
-        const trusted = await trustedStayQuote({ ...current, ...patch } as any);
-        Object.assign(dbPatch, { quote: trusted.quote, ratePlanId: trusted.ratePlanId, expiresAt: trusted.expiresAt });
+        const stay = { ...current, ...patch };
+        let trusted = await trustedStayQuote(stay);
+        const supplierReference = trusted.couponReference?.trim().toUpperCase();
+        const sameStay = !((patch.checkIn !== undefined && patch.checkIn !== c.checkIn) ||
+          (patch.checkOut !== undefined && patch.checkOut !== c.checkOut) ||
+          (patch.guests !== undefined && patch.guests !== c.guests));
+        const giftUntil = current.discountGiftUntil;
+        const quoteId = patch.guestyQuoteId ?? current.guestyQuoteId;
+        const previousReference = (current.quote?.recoveryDiscountReference ?? current.quote?.couponCode)?.trim().toUpperCase();
+        const existingRecovery = quoteId === current.guestyQuoteId &&
+          current.quote?.recoveryDiscountApplied === true && supplierReference === previousReference;
+        const renewedRecovery = !!(supplierReference && giftUntil && quoteId &&
+          verifiesRecoveryQuoteProof(recoveryProof, current.id, quoteId, giftUntil, supplierReference));
+        let fromRecovery = !!supplierReference && (existingRecovery || renewedRecovery);
+        if (fromRecovery && (!giftUntil || giftUntil.getTime() <= Date.now() || !sameStay)) {
+          // A separate Guesty quote preserves the original quote for any
+          // payment already in flight and gives us the actual full price.
+          const fresh = await createBEQuote({
+            listingId: stay.listingId, checkIn: stay.checkIn, checkOut: stay.checkOut,
+            guests: stay.guests, fresh: true,
+          });
+          const ratePlanId = fresh.ratePlanOptions?.some(plan => plan.ratePlanId === stay.ratePlanId)
+            ? stay.ratePlanId : undefined;
+          trusted = await trustedStayQuote({ ...stay, guestyQuoteId: fresh.quoteId, ratePlanId });
+          if (trusted.couponReference) {
+            throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Unable to refresh the price without the expired offer." });
+          }
+          replacementQuote = { guestyQuoteId: fresh.quoteId, ratePlanId: trusted.ratePlanId, quote: trusted.quote };
+          Object.assign(dbPatch, { guestyQuoteId: fresh.quoteId, discountGiftUntil: null });
+          fromRecovery = false;
+        }
+        const expiresAt = fromRecovery && giftUntil
+          ? new Date(Math.min(trusted.expiresAt.getTime(), giftUntil.getTime()))
+          : trusted.expiresAt;
+        // The provider label identifies a recovery quote for the signed
+        // proof, while the code comes from the supplier or the checkout.
+        const configuredCoupon = recoveryDiscountCoupon();
+        const couponCode = trusted.quote.couponCode ?? (trusted.couponReference
+          ? patch.quote?.couponCode ?? (quoteId === current.guestyQuoteId ? current.quote?.couponCode : undefined)
+          : undefined);
+        const quote = fromRecovery ? {
+          ...trusted.quote,
+          couponCode: (existingRecovery ? current.quote?.couponCode : configuredCoupon) ?? couponCode,
+          recoveryDiscountApplied: true as const,
+          recoveryDiscountReference: supplierReference,
+        } : { ...trusted.quote, couponCode };
+        Object.assign(dbPatch, { quote, ratePlanId: trusted.ratePlanId, expiresAt });
+        if (!sameStay && giftUntil) dbPatch.discountGiftUntil = null;
       }
       const ok = await updateBookingIntent(input.intentId, dbPatch as any);
-      return { ok };
+      return { ok, ...(ok && replacementQuote ? { replacementQuote } : {}) };
     })),
 
   /**
@@ -516,19 +796,33 @@ export const checkoutRouter = router({
   /** 2b: cria o PI de plataforma com o total canonico (nunca valores do cliente).
    *  wallet=true (fila express): PI automatic_payment_methods — a sessao ECE e
    *  automatic. Sem wallet (card form): PI types:[card] — a sessao e types.
-   *  Formatos trocados sao recusados pelo Stripe no confirm (vistos 16 e 21 ago). */
+   *  Formatos trocados sao recusados pelo Stripe no confirm (vistos 16 e 21 ago).
+   *
+   *  Pagamento em duas partes (docs/pagamento_duas_partes.md, Fase 1): o browser
+   *  diz só o plano que o hóspede escolheu; o servidor decide se é possível e
+   *  quanto se cobra hoje. Sem a flag, `plan` omisso ou "full" faz exatamente o
+   *  que fazia antes; "two_parts" é recusado em vez de cair para 100% calado. */
   createCardCharge: publicProcedure
-    .input(z.object({ intentId: z.string().uuid(), wallet: z.boolean().optional() }))
-    .mutation(async ({ input }) => withCheckoutChargeLock(input.intentId, async () => {
-      const m = await getBookingIntent(input.intentId);
+    .input(z.object({
+      intentId: z.string().uuid(),
+      wallet: z.boolean().optional(),
+      plan: z.enum(["full", "two_parts"]).optional(),
+      /** Caixa do mandato marcada (spec 6.2). Obrigatória em duas partes. */
+      mandateAccepted: z.boolean().optional(),
+      /** Declaração de execução imediata do Flex (spec 6.4), quando o Flex vai na reserva. */
+      flexImmediateConsent: z.boolean().optional(),
+    }))
+    .mutation(async ({ input, ctx }) => withCheckoutChargeLock(input.intentId, async () => {
+      let m = await getBookingIntent(input.intentId);
       if (!m) throw new TRPCError({ code: "NOT_FOUND" });
       if ((m as any).status === "paid") throw new TRPCError({ code: "PRECONDITION_FAILED", message: "already paid" });
       const { breakdownFromIntent } = await import("../services/checkout-card-charge");
       const { createCardPaymentIntent } = await import("../services/stripe-klarna");
       const factsForCharge = await listingFacts((m as any).listingId);
-      const mSafe = factsForCharge.pets
-        ? m
-        : { ...m, extras: ((m as any).extras ?? []).filter((e: any) => !PETS_ONLY_SKUS.includes(e.sku)) };
+      const petSafe = (x: any) => factsForCharge.pets
+        ? x
+        : { ...x, extras: ((x as any).extras ?? []).filter((e: any) => !PETS_ONLY_SKUS.includes(e.sku)) };
+      let mSafe = petSafe(m);
       let b = breakdownFromIntent(mSafe, factsForCharge.bedrooms);
       if (!Number.isSafeInteger(b.totalCents) || b.totalCents < 100) {
         throw new TRPCError({ code: "PRECONDITION_FAILED", message: "invalid total" });
@@ -574,30 +868,100 @@ export const checkoutRouter = router({
         if (availErr instanceof TRPCError) throw availErr;
         console.warn(`[Card2b] recheck de disponibilidade falhou (fail-open): ${availErr?.message}`);
       }
-      if (priorPi) {
-        const { getPaymentIntent, cancelPaymentIntent } = await import("../services/stripe-klarna");
-        const prev = await getPaymentIntent(priorPi);
-        // Recheck after the validity checks in case a callback completed it.
-        if (prev.status === "succeeded") {
-          return { clientSecret: null, paymentIntentId: prev.id, totalCents: prev.amount, alreadyPaid: true };
+
+      // ── Plano (duas partes ou integral) ─────────────────────────────────
+      // A oferta depende só da estadia, da tarifa e das datas (nunca do Flex),
+      // por isso mede-se já; o Flex oferecido é consequência da escolha.
+      const measured = offerForIntent(m, b, { quote: trusted.quote });
+      // O incentivo é a contrapartida de uma ESCOLHA que o hóspede viu: sem
+      // `plan` no pedido (o checkout de hoje, sem seletor), nada de Flex
+      // oferecido, mesmo com a flag ligada. Só o ecrã com as duas opções o dá.
+      const offer = measured.available && input.plan === undefined ? { ...measured, incentive: "none" as const } : measured;
+      const first = computePaymentPlan({ breakdown: b, offer, requested: input.plan ?? "full", wallet: !!input.wallet });
+      if (first.requestedUnavailable) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "two-part payment is not available for this booking; refresh to see the options",
+        });
+      }
+      if (first.incentiveApplied === "discount") {
+        // Opção B sem o acerto do folio provado: nunca cobrar um valor que o
+        // settle não consegue reconciliar no Guesty (readTwoPartsConfig recusa-a).
+        throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "full-payment discount is not available" });
+      }
+      // Flex oferecido por pagamento integral: dá-se, renova-se ou retira-se
+      // conforme a escolha. Só em memória por agora: grava-se junto com o PI,
+      // depois de o PI anterior estar resolvido (um PI anterior que entretanto
+      // ficou pago não pode ver o Flex do intent mudar debaixo dele).
+      // Uma oferta do funil de recuperação já expirada desfaz-se aqui também
+      // (um pedido que chegue à cobrança sem ter passado pelo updateIntent):
+      // nunca se cobra, nem se confirma, um Flex que só existia pela oferta.
+      const giftPatch = expiredRecoveryGiftPatch(m) ?? fullPaymentGiftPatchFor(m, first);
+      if (giftPatch) {
+        m = { ...m, ...giftPatch } as any;
+        mSafe = petSafe(m);
+        b = breakdownFromIntent({ ...mSafe, quote: trusted.quote }, factsForCharge.bedrooms);
+      }
+      const decision = computePaymentPlan({ breakdown: b, offer, requested: first.plan, wallet: !!input.wallet });
+      const intentPatch: Record<string, unknown> = { ...(giftPatch ?? {}) };
+      if (input.flexImmediateConsent && (m as any).flex) {
+        intentPatch.flexImmediateConsentAt = new Date();
+        intentPatch.flexConsentVersion = FLEX_IMMEDIATE_CONSENT_VERSION;
+      }
+      const amountDue = decision.amountDueTodayCents;
+      if (!Number.isSafeInteger(amountDue) || amountDue < 100) {
+        throw new TRPCError({ code: "PRECONDITION_FAILED", message: "invalid total" });
+      }
+
+      // ── Duas partes: mandato e Customer da plataforma ───────────────────
+      let customer: string | undefined;
+      let mandate: ReturnType<typeof renderTwoPartsMandate> | null = null;
+      let twoParts: Extract<typeof offer, { available: true }> | null = null;
+      if (decision.plan === "two_parts") {
+        if (!offer.available) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "inconsistent payment plan" });
+        twoParts = offer;
+        if (input.mandateAccepted !== true) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "the authorisation for the second payment must be accepted" });
         }
-        if (["requires_payment_method", "requires_confirmation", "requires_action"].includes(prev.status)) {
-          const sameFormat = !!prev.automatic_payment_methods?.enabled === !!input.wallet;
-          if (prev.amount === b.totalCents && sameFormat) {
-            return { clientSecret: prev.client_secret!, paymentIntentId: prev.id, totalCents: b.totalCents, alreadyPaid: false };
+        mandate = renderTwoPartsMandate((m as any).locale, {
+          amountLaterCents: decision.balanceCents,
+          chargeAt: offer.instants.chargeAt,
+          retryAt: offer.instants.retryAt,
+          freeCancelDeadlineAt: offer.instants.freeCancelDeadlineAt,
+        });
+        // A plataforma é dona do cartão nas duas partes (spec 5.1): Customer
+        // nosso, gravado ANTES do PI e nunca devolvido ao browser.
+        customer = ((m as any).stripeCustomerId as string | null) || undefined;
+        if (!customer) {
+          const { ensureStripeCustomer } = await import("../services/stripe-klarna");
+          customer = await ensureStripeCustomer({
+            intentId: input.intentId,
+            email: (m as any).email,
+            name: [(m as any).guestFirstName, (m as any).guestLastName].filter(Boolean).join(" ") || null,
+            phone: (m as any).guestPhone,
+            locale: (m as any).locale,
+          });
+          const { setIntentStripeCustomer } = await import("../db");
+          if (!(await setIntentStripeCustomer(input.intentId, customer))) {
+            throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "payment could not be prepared; retry the same checkout" });
           }
-          // Retire the stale amount/method before exposing a replacement.
-          // A cancel failure is surfaced; it must never be swallowed.
-          await cancelPaymentIntent(prev.id);
-        } else if (prev.status !== "canceled") {
-          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "payment is still processing; do not pay again" });
         }
       }
+
       if (b.divergent.length) console.warn(`[Card2b] client amounts diverged intent=${input.intentId}: ${b.divergent.join(",")}`);
       const paymentParams = {
-        amount: b.totalCents,
+        amount: amountDue,
         currency: "eur",
         wallet: !!input.wallet,
+        ...(customer && twoParts
+          ? {
+              // Dentro do objeto que alimenta a idempotency key: outro plano ou
+              // outro Customer nunca reaproveita um PI anterior por engano.
+              customer,
+              statementDescriptorSuffix: "PART 1/2",
+              description: `Estadia ${sanitizePropertyName(String((m as any).propertyName || (m as any).listingId))} ${(m as any).checkIn}: 1.a parte`,
+            }
+          : {}),
         metadata: (() => {
           const metadata: Record<string, string> = {
             flow: "card_v2",
@@ -612,15 +976,108 @@ export const checkoutRouter = router({
           // 500 chars por valor — se não couber, o refund recalcula do intent)
           const lines = b.lines.map((l) => `${l.sku}:${l.cents}`).join("|");
           if (lines && lines.length <= 480) metadata.lines = lines;
+          // Medição da 2.6: só quando o Flex a 0 € vem mesmo do pagamento integral.
+          if (decision.plan === "full" && decision.incentiveApplied === "flex" && isFullPaymentGift(m)) metadata.incentive = "flex";
+          if (twoParts && mandate) {
+            const split = splitTwoParts(b);
+            Object.assign(metadata, {
+              plan: "two_parts",
+              part: "deposit",
+              depositStayCents: String(split.depositStayCents),
+              balanceCents: String(decision.balanceCents),
+              policyCode: twoParts.schedule.policyCode,
+              freeCancelDeadlineAt: twoParts.instants.freeCancelDeadlineAt.toISOString(),
+              chargeAt: twoParts.instants.chargeAt.toISOString(),
+              hardStopAt: twoParts.instants.hardStopAt.toISOString(),
+              mandateVersion: mandate.version,
+              mandateHash: mandate.hash,
+            });
+          }
           return metadata;
         })(),
       };
+
+      /** Regista a autorização da 2.ª parte para o PI que o hóspede vai confirmar. Sem
+       *  registo não há clientSecret: nada é cobrado sem a prova do mandato. */
+      const recordMandate = async (paymentIntentId: string) => {
+        if (!mandate || !twoParts) return;
+        const { insertCardMandate } = await import("../db");
+        try {
+          await insertCardMandate({
+            id: randomUUID(),
+            intentId: input.intentId,
+            paymentIntentId,
+            mandateVersion: mandate.version,
+            mandateLang: mandate.lang,
+            mandateTextHash: mandate.hash,
+            amountLaterCents: decision.balanceCents,
+            chargeAt: twoParts.instants.chargeAt,
+            acceptedAt: new Date(),
+            acceptedIp: requestClientIp(ctx.req.headers as Record<string, unknown>),
+            source: "checkout",
+          } as any);
+        } catch (err: any) {
+          console.error(`[TwoParts] mandato nao registado intent=${input.intentId} pi=${paymentIntentId}: ${err?.message}`);
+          throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "payment could not be prepared; retry the same checkout" });
+        }
+      };
+      const planResult = decision.plan === "two_parts" && twoParts
+        ? { plan: "two_parts" as const, balanceCents: decision.balanceCents, chargeAt: twoParts.instants.chargeAt.toISOString() }
+        : { plan: "full" as const, balanceCents: 0, chargeAt: null };
+      /** Uma só escrita: o PI, o plano e o Flex oferecido ficam juntos ou não ficam. */
+      const persist = async (paymentIntentId: string) => {
+        const patch: Record<string, unknown> = { ...intentPatch, paymentIntentId };
+        // O plano integral só se escreve quando muda: o caminho de hoje fica igual.
+        if (decision.plan === "two_parts" || intentPaymentPlan(m) !== "full") patch.paymentPlan = decision.plan;
+        return updateBookingIntent(input.intentId, patch as any);
+      };
+      /** Componentes do preço gravadas no PI: um PI só se reaproveita se forem
+       *  todas iguais às de agora, não só o total. Um Flex trocado por um extra
+       *  do mesmo valor deixava no PI as linhas e o Flex antigos, e o settle e
+       *  os reembolsos por linha liam um PI que já não descrevia a reserva. */
+      const PRICE_FINGERPRINT = ["stayCents", "extrasCents", "receptionCents", "flexCents", "lines", "incentive"];
+      /** Condições autorizadas no mandato: um PI de duas partes só se reaproveita se forem todas iguais. */
+      const TWO_PART_TERMS = ["plan", "part", "depositStayCents", "balanceCents", "policyCode", "freeCancelDeadlineAt", "chargeAt", "hardStopAt", "mandateVersion", "mandateHash"];
+      const sameTerms = (prev: { metadata?: Record<string, string> | null }) =>
+        // PIs sem as componentes gravadas (anteriores ao 2b) comparam-se só pelo total, como antes.
+        (prev.metadata?.stayCents == null ||
+          PRICE_FINGERPRINT.every((k) => (prev.metadata?.[k] ?? null) === (paymentParams.metadata[k] ?? null))) &&
+        (decision.plan !== "two_parts" || TWO_PART_TERMS.every((k) => prev.metadata?.[k] === paymentParams.metadata[k]));
+
+      if (priorPi) {
+        const { getPaymentIntent, cancelPaymentIntent } = await import("../services/stripe-klarna");
+        const prev = await getPaymentIntent(priorPi);
+        // Recheck after the validity checks in case a callback completed it.
+        if (prev.status === "succeeded") {
+          return { clientSecret: null, paymentIntentId: prev.id, totalCents: prev.amount, alreadyPaid: true };
+        }
+        if (["requires_payment_method", "requires_confirmation", "requires_action"].includes(prev.status)) {
+          const sameFormat = !!prev.automatic_payment_methods?.enabled === !!input.wallet;
+          const samePlan = (prev.metadata?.plan === "two_parts" ? "two_parts" : "full") === decision.plan;
+          const prevCustomer = typeof prev.customer === "string" ? prev.customer : (prev.customer as any)?.id ?? "";
+          if (prev.amount === amountDue && sameFormat && samePlan && prevCustomer === (customer ?? "") && sameTerms(prev)) {
+            if (decision.plan === "two_parts" || Object.keys(intentPatch).length) {
+              if (!(await persist(prev.id))) {
+                throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "payment could not be saved; retry the same checkout" });
+              }
+            }
+            await recordMandate(prev.id);
+            return { clientSecret: prev.client_secret!, paymentIntentId: prev.id, totalCents: amountDue, alreadyPaid: false, ...planResult };
+          }
+          // Retire the stale amount/method before exposing a replacement.
+          // A cancel failure is surfaced; it must never be swallowed.
+          await cancelPaymentIntent(prev.id);
+        } else if (prev.status !== "canceled") {
+          throw new TRPCError({ code: "PRECONDITION_FAILED", message: "payment is still processing; do not pay again" });
+        }
+      }
       const pi = await createCardPaymentIntent({ ...paymentParams,
         idempotencyKey: cardChargeIdempotencyKey(paymentParams, priorPi || null),
       });
-      const saved = await updateBookingIntent(input.intentId, { paymentIntentId: pi.id } as any);
+      const saved = await persist(pi.id);
       if (!saved) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "payment could not be saved; retry the same checkout" });
-      return { clientSecret: pi.client_secret!, paymentIntentId: pi.id, totalCents: b.totalCents, alreadyPaid: false };
+      await recordMandate(pi.id);
+      return { clientSecret: pi.client_secret!, paymentIntentId: pi.id, totalCents: amountDue, alreadyPaid: false, ...planResult };
     })),
 
   /** 2b: finaliza apos confirmPayment — cria a reserva Guesty (so estadia). */
@@ -729,13 +1186,17 @@ export const checkoutRouter = router({
       z.object({
         intentId: z.string().uuid(),
         email: z.string().email().max(320),
-        consent: z.boolean().default(false),
+        /** O estado da caixa de marketing. Omisso = o hóspede não lhe mexeu e
+         *  o checkout não sabe como estava: o consentimento fica como está. */
+        consent: z.boolean().optional(),
         locale: z.string().max(5).optional(),
       }),
     )
     .mutation(async ({ input }) => {
       const intent = await getBookingIntent(input.intentId);
       if (!intent) return { ok: false };
+      // Um lead novo sem a caixa marcada nunca é marketing (RGPD: opt-in ativo)
+      const consent = input.consent === true;
 
       const alreadyCaptured = intent.status !== "draft" && intent.email === input.email;
       const saved = await updateBookingIntent(input.intentId, {
@@ -755,26 +1216,29 @@ export const checkoutRouter = router({
             // quem não aceita fica em "checkout" — email usável apenas na
             // recuperação transacional do próprio carrinho, nunca em
             // campanhas (RGPD: sem opt-in não há base para marketing).
-            source: input.consent ? "newsletter-checkout" : "checkout",
+            source: consent ? "newsletter-checkout" : "checkout",
             metadata: {
               intentId: input.intentId,
               listingId: intent.listingId,
               checkIn: intent.checkIn,
               checkOut: intent.checkOut,
-              consent: String(input.consent),
+              consent: String(consent),
               locale: input.locale ?? "",
             },
           });
-        } else if (input.consent) {
+        } else if (input.consent === true) {
           // Voltou atrás e aceitou depois de o lead já existir: promove o
           // registo em vez de criar um duplicado.
           await promoteCheckoutLeadToNewsletter(input.email);
-        } else {
+        } else if (input.consent === false) {
           // ...e desmarcar retira. Sem este ramo o consentimento era
           // write-once: quem aceitava, voltava atrás e desmarcava ficava na
           // mailing list na mesma. Vence sempre o último estado da caixa.
           await demoteCheckoutLeadFromNewsletter(input.email);
         }
+        // consent omisso: a caixa não mudou e o checkout não sabia como
+        // estava (leitura falhada). Antes valia false e retirava o hóspede da
+        // lista sem ele mexer em nada (auditoria do funil, n.º 2).
       } catch (error) {
         // Lead persistence must never block the funnel
         console.error("[Checkout] createLead failed:", error);

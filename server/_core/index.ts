@@ -5,6 +5,17 @@ import express from "express";
 import compression from "compression";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
+import { BALANCE_RATE_LIMIT_PER_MIN, balanceTrpcLimiter } from "../lib/balance-rate-limit";
+import { PARTNER_PAY_RATE_LIMIT_PER_MIN, partnerPayTrpcLimiter } from "../lib/partner-pay-rate-limit";
+import { LEAD_RATE_LIMIT_PER_MIN, leadTrpcLimiter } from "../lib/lead-rate-limit";
+import {
+  CHARGE_PROCEDURES,
+  CHECKOUT_CHARGE_RATE_LIMIT_PER_MIN,
+  CHECKOUT_SAVE_RATE_LIMIT_PER_MIN,
+  SAVE_PROCEDURES,
+  weightedTrpcLimiter,
+} from "../lib/checkout-write-rate-limit";
+import { visitorRateLimitKey } from "../lib/rate-limit-key";
 import { createServer } from "http";
 import net from "net";
 import fs from "fs";
@@ -21,18 +32,35 @@ import { registerStripePayPalWebhookRoute } from "../routes/stripe-paypal-webhoo
 import { registerStripeKlarnaWebhookRoute } from "../routes/stripe-klarna-webhook";
 import { registerStripeCardWebhookRoute } from "../routes/stripe-card-webhook";
 import { registerVitalsRoute } from "../routes/vitals";
+import { registerCookieBannerMetricsRoute } from "../routes/cookie-banner-metrics";
+import { registerHealthRoutes } from "../routes/health";
+import { registerOwnerEnquiryRoutes } from "../routes/owner-enquiries";
+import { initialiseOwnerIntakeSchema } from "../services/owner-intake/store";
+import { isOwnerIntakeProduction } from "../services/owner-intake/email";
+import { startOwnerNotificationSweep } from "../services/owner-intake/service";
+import { registerOwnerV4Routes } from "../routes/owner-enquiries-v4";
+import { registerOwnerEmailPhotoRoutes } from "../routes/owner-email-photos";
+import { registerOwnerEmailEventRoutes } from "../routes/owner-email-events";
+import { initialiseV4Schema } from "../services/owner-intake-v4/store";
+import { startV4Sweep } from "../services/owner-intake-v4/service";
+import { startOwnerCrmSweep } from "../services/owner-crm/service";
+import { permissionsPolicyHeader, registerSecurityTxtRoutes } from "../lib/security-headers";
 import { appRouter } from "../routers";
 import { createContext } from "./context";
 import { serveStatic, setupVite } from "./vite";
 import { redirectTarget } from "../lib/redirects";
 import { STATIC_SITEMAP_PAGES } from "../lib/sitemap-static";
+import { localizedArticleSitemapDates } from "../lib/sitemap-blog";
+import { getJournalArticle } from "../services/journal";
 import { isGuestyConfigured, warmUpOAuthTokens } from "../lib/guesty";
 import { runSync } from "../services/guesty-sync";
 import { runDatesOpenedAlerts } from "../services/dates-opened-alert";
 import { applyCleaningFeeFix } from "../services/cleaning-fee-sync";
+import { runTwoPartsMigrations, scheduleTwoPartsSchemaRetry, TwoPartsSchemaError, verifyTwoPartsColumns } from "../services/two-parts-migrations";
 import cron from "node-cron";
 import { legacyRedirects } from "../lib/redirects.js";
 import { isNonIndexableHost } from "../lib/hosts.js";
+import { noStoreIfTracked } from "../lib/trackingParams.js";
 
 function isPortAvailable(port: number): Promise<boolean> {
   return new Promise(resolve => {
@@ -57,6 +85,9 @@ async function startServer() {
   const app = express();
   const server = createServer(app);
 
+  // Com `true`, o req.ip é o primeiro valor do X-Forwarded-For, que o cliente
+  // pode escrever. Serve para o protocolo e o host atrás do proxy; para contar
+  // pedidos por visitante usa-se visitorRateLimitKey (server/lib/rate-limit-key.ts).
   app.set("trust proxy", true);
   app.use(redirectLegacyRecoveryEmail);
   app.use(blockPreviewWrites);
@@ -70,11 +101,13 @@ async function startServer() {
 
     // Non-www production → www (portug**al**active.com only, not dev/stg/www)
     if (fwdHost === 'portug' + 'alactive.com') {
+      noStoreIfTracked(res, req.originalUrl);
       return res.redirect(301, `https://www.portug` + `alactive.com${req.originalUrl}`);
     }
 
     // HTTP → HTTPS for production domains only
     if (proto === 'http' && fwdHost && (fwdHost === 'portug' + 'alactive.com' || fwdHost === 'www.portug' + 'alactive.com')) {
+      noStoreIfTracked(res, req.originalUrl);
       return res.redirect(301, `https://${fwdHost}${req.originalUrl}`);
     }
 
@@ -105,17 +138,47 @@ async function startServer() {
     crossOriginEmbedderPolicy: false,
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   }));
+  // Permissions-Policy (desliga câmara, microfone, USB… que o site não usa) e
+  // o CORP cross-origin dos estáticos (setStaticFileHeaders em vite.ts):
+  // server/lib/security-headers.ts.
+  app.use(permissionsPolicyHeader);
+  // Liveness para o Render e o monitor de uptime: antes de tudo o resto, sem BD.
+  registerHealthRoutes(app);
 
-  const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, message: { error: "Too many login attempts. Please try again later." } });
-  const apiLimiter = rateLimit({ windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false });
-  const leadLimiter = rateLimit({ windowMs: 60 * 1000, max: 10, standardHeaders: true, legacyHeaders: false, message: { error: "Too many submissions. Please wait a moment." } });
+  // Todos os limites por IP contam pela mesma chave: o endereço que o
+  // Cloudflare indica (CF-Connecting-IP), que o cliente não consegue forjar, e
+  // o req.ip quando o pedido não veio pelo Cloudflare. Sem ela, um
+  // X-Forwarded-For inventado dava um contador novo a cada pedido
+  // (server/lib/rate-limit-key.ts explica o que se viu em produção).
+  const authLimiter = rateLimit({ keyGenerator: visitorRateLimitKey, windowMs: 15 * 60 * 1000, max: 20, standardHeaders: true, legacyHeaders: false, message: { error: "Too many login attempts. Please try again later." } });
+  const apiLimiter = rateLimit({ keyGenerator: visitorRateLimitKey, windowMs: 60 * 1000, max: 60, standardHeaders: true, legacyHeaders: false });
+  const leadLimiter = rateLimit({ keyGenerator: visitorRateLimitKey, windowMs: 60 * 1000, max: LEAD_RATE_LIMIT_PER_MIN, standardHeaders: true, legacyHeaders: false, message: { error: "Too many submissions. Please wait a moment." } });
 
   app.use("/api/auth/google", authLimiter);
   app.use("/api/auth/dev-login", authLimiter);
   app.use("/api/reservations", apiLimiter);
-  app.use("/api/trpc/leads.create", leadLimiter);
-  app.use("/api/trpc/booking", apiLimiter);
-  app.use("/api/trpc/checkout", apiLimiter); // checkout_v2 intents + lead capture
+  // Formulários públicos: decide pelo nome do procedimento, para o limite
+  // contar também quando o leads.create vem num batch (server/lib/lead-rate-limit.ts).
+  app.use("/api/trpc", leadTrpcLimiter(leadLimiter));
+  // booking.* e checkout.*: só o que grava, cobra ou envia, pelo nome do
+  // procedimento e contando cada chamada de um batch. As leituras (preços da
+  // listagem, calendário, cotações, a barra de campanha de todas as páginas)
+  // não contam. Antes havia aqui um app.use("/api/trpc/booking", apiLimiter)
+  // e outro para "/checkout" que nunca apanharam pedido nenhum
+  // (server/lib/checkout-write-rate-limit.ts explica porquê e os números).
+  // singleCount: false porque um batch conta uma vez por chamada, de propósito.
+  const checkoutChargeLimiter = rateLimit({ keyGenerator: visitorRateLimitKey, windowMs: 60 * 1000, max: CHECKOUT_CHARGE_RATE_LIMIT_PER_MIN, standardHeaders: true, legacyHeaders: false, validate: { singleCount: false } });
+  const checkoutSaveLimiter = rateLimit({ keyGenerator: visitorRateLimitKey, windowMs: 60 * 1000, max: CHECKOUT_SAVE_RATE_LIMIT_PER_MIN, standardHeaders: true, legacyHeaders: false, validate: { singleCount: false } });
+  app.use("/api/trpc", weightedTrpcLimiter(checkoutChargeLimiter, CHARGE_PROCEDURES));
+  app.use("/api/trpc", weightedTrpcLimiter(checkoutSaveLimiter, SAVE_PROCEDURES));
+  // Página da 2.ª parte (pagamento em duas partes): os pedidos tRPC chegam
+  // como /api/trpc/balance.view (ou num batch "a.b,balance.help"), que um
+  // app.use("/api/trpc/balance") nunca apanha; o matcher decide pelo nome.
+  const balanceLimiter = rateLimit({ keyGenerator: visitorRateLimitKey, windowMs: 60 * 1000, max: BALANCE_RATE_LIMIT_PER_MIN, standardHeaders: true, legacyHeaders: false });
+  app.use("/api/trpc", balanceTrpcLimiter(balanceLimiter));
+  // Pagamento das casas parceiras: mesmo motivo, decide pelo nome do procedimento.
+  const partnerPayLimiter = rateLimit({ keyGenerator: visitorRateLimitKey, windowMs: 60 * 1000, max: PARTNER_PAY_RATE_LIMIT_PER_MIN, standardHeaders: true, legacyHeaders: false, message: { error: "Too many submissions. Please wait a moment." } });
+  app.use("/api/trpc", partnerPayTrpcLimiter(partnerPayLimiter));
 
   // Guesty webhook needs raw body for signature validation
   registerGuestyWebhookRoute(app);
@@ -128,6 +191,13 @@ async function startServer() {
     res.type("text/plain");
     res.sendFile(path.resolve(process.cwd(), "server", "config", "apple-developer-merchantid-domain-association"));
   });
+  // Contacto de segurança (RFC 9116)
+  registerSecurityTxtRoutes(app);
+  // Separate bounded parser/rate limiter; private files never become public assets.
+  registerOwnerV4Routes(app);
+  registerOwnerEmailPhotoRoutes(app);
+  registerOwnerEmailEventRoutes(app);
+  registerOwnerEnquiryRoutes(app);
   // Configure body parser with larger size limit for file uploads
   app.use(express.json({ limit: "50mb" }));
   app.use(express.urlencoded({ limit: "50mb", extended: true }));
@@ -136,6 +206,20 @@ async function startServer() {
   // Bloco 2: opt-out dos lembretes de recuperação (link no rodapé dos emails)
   registerRecoveryOptoutRoute(app);
   registerVitalsRoute(app);
+  registerCookieBannerMetricsRoute(app);
+  // Saúde do motor da 2.ª parte (pagamento em duas partes) para um monitor
+  // externo: 503 se estiver ligado e sem passagem há mais de 30 min. Desligado
+  // responde 200 com enabled:false. Não expõe dados de reservas.
+  app.get("/api/health/balance-scheduler", async (_req, res) => {
+    try {
+      const { balanceHealth } = await import("../services/checkout-balance");
+      const h = await balanceHealth();
+      res.setHeader("Cache-Control", "no-store");
+      res.status(h.ok ? 200 : 503).json(h);
+    } catch (err: any) {
+      res.status(503).json({ ok: false, error: "health check failed" });
+    }
+  });
   // OAuth callback under /api/oauth/callback
   registerOAuthRoutes(app);
   registerDevAuthRoutes(app);
@@ -190,8 +274,10 @@ async function startServer() {
       const { getPropertiesForSite } = await import("../services/properties-store");
       const { listBlogPosts, listServices } = await import("../db");
       const properties = await getPropertiesForSite();
-      const blogPosts = await listBlogPosts({ status: "published" });
-      const serviceItems = await listServices({ activeOnly: true });
+      // As duas tabelas estão vazias (o conteúdo vem dos JSON): com a BD em
+      // baixo não podem deitar o sitemap abaixo (500 sem cache na edge).
+      const blogPosts = await listBlogPosts({ status: "published" }).catch(() => []);
+      const serviceItems = await listServices({ activeOnly: true }).catch(() => []);
       const base = "https://www.portugalactive.com";
       const now = new Date().toISOString().split("T")[0];
 
@@ -213,13 +299,21 @@ async function startServer() {
       ];
 
       /** Generate a <url> entry with hreflang alternates for all languages */
-      const url = (pagePath: string, lang: string, lastmod: string, changefreq: string, priority: string, languages = SITEMAP_LANGS) => {
+      // Photos of a page, as image-sitemap entries (absolute, XML-escaped).
+      const imageTags = (images: string[] | undefined) => (images ?? [])
+        .map((src) => (src.startsWith("/") ? `${base}${src}` : src))
+        .filter((src) => /^https:\/\//.test(src))
+        .map((src) => `    <image:image><image:loc>${src.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</image:loc></image:image>`)
+        .join("\n");
+
+      const url = (pagePath: string, lang: string, lastmod: string, changefreq: string, priority: string, languages = SITEMAP_LANGS, images?: string[]) => {
         const loc = `${base}/${lang}${pagePath === '/' ? '' : pagePath}`;
         const alternates = languages.map(l =>
           `    <xhtml:link rel="alternate" hreflang="${l}" href="${base}/${l}${pagePath === '/' ? '' : pagePath}" />`
         ).join('\n');
         const xDefault = `    <xhtml:link rel="alternate" hreflang="x-default" href="${base}/en${pagePath === '/' ? '' : pagePath}" />`;
-        return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n${alternates}\n${xDefault}\n  </url>`;
+        const imgs = imageTags(images);
+        return `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>${changefreq}</changefreq>\n    <priority>${priority}</priority>\n${alternates}\n${xDefault}${imgs ? `\n${imgs}` : ""}\n  </url>`;
       };
 
       const allUrls: string[] = [];
@@ -238,7 +332,7 @@ async function startServer() {
       }
 
       // Dynamic pages × all languages
-      const dynamicPages: { path: string; lastmod: string; changefreq: string; priority: string; languages?: string[] }[] = [];
+      const dynamicPages: { path: string; lastmod: string | ((language: string) => string); changefreq: string; priority: string; languages?: string[]; images?: string[] }[] = [];
 
       for (const p of properties.filter((p: any) => p.slug)) {
         // lastModified is stamped by the Guesty sync from a fingerprint of the
@@ -246,7 +340,11 @@ async function startServer() {
         // real change stands out. Homes synced before that shipped have no
         // stamp yet and fall back to the deploy date.
         const lastmod = (p as any).lastModified || deployDate;
-        dynamicPages.push({ path: `/homes/${(p as any).slug}`, lastmod, changefreq: "weekly", priority: "0.9" });
+        // The first photos of each home go in as an image sitemap: they live on
+        // our own domain (partner homes) or our CDN, and Google Images is a
+        // search surface we were not asking for (sitemap audit, 26 Nov 2026).
+        const images = Array.isArray((p as any).images) ? ((p as any).images as unknown[]).filter((x): x is string => typeof x === "string").slice(0, 10) : [];
+        dynamicPages.push({ path: `/homes/${(p as any).slug}`, lastmod, changefreq: "weekly", priority: "0.9", images });
       }
 
       // Blog: articles live in client/src/data/blog.json, NOT the blogPosts
@@ -261,8 +359,12 @@ async function startServer() {
         for (const a of (blogFile.articles || [])) {
           if (!a?.slug || a.status !== "published") continue;
           blogSlugs.add(a.slug);
-          const lastmod = a.publishDate ? new Date(a.publishDate).toISOString().split("T")[0] : now;
-          dynamicPages.push({ path: `/blog/${a.slug}`, lastmod, changefreq: "monthly", priority: "0.8", languages: blogLanguages(a) });
+          const languages = blogLanguages(a);
+          // Use the same localized record as the visible review date and Article
+          // schema. A translated edition can be revised after its English source.
+          const reviewDates = await localizedArticleSitemapDates(a, languages, now, getJournalArticle);
+          const lastmod = (lang: string) => reviewDates.get(lang)!;
+          dynamicPages.push({ path: `/blog/${a.slug}`, lastmod, changefreq: "monthly", priority: "0.8", languages });
         }
       } catch (e) {
         console.warn("[Sitemap] could not load blog.json", e);
@@ -324,13 +426,15 @@ async function startServer() {
         for (const dp of dynamicPages) {
           if (dp.languages && !dp.languages.includes(lang)) continue;
           if (!servedAsIs(dp.path, lang)) continue;
-          allUrls.push(url(dp.path, lang, dp.lastmod, dp.changefreq, dp.priority, dp.languages));
+          const lastmod = typeof dp.lastmod === "function" ? dp.lastmod(lang) : dp.lastmod;
+          allUrls.push(url(dp.path, lang, lastmod, dp.changefreq, dp.priority, dp.languages, dp.images));
         }
       }
 
       const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
-        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+        xmlns:xhtml="http://www.w3.org/1999/xhtml"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
 ${allUrls.join("\n")}
 </urlset>`;
 
@@ -470,6 +574,16 @@ ${allUrls.join("\n")}
     console.info(`Port ${preferredPort} is busy, using port ${port} instead`);
   }
 
+  // Owner enquiries: additive schema must be ready before acknowledging requests.
+  if (isOwnerIntakeProduction()) {
+    try {
+      if (!await initialiseOwnerIntakeSchema()) console.warn("[Owner intake] schema unavailable; readiness remains closed");
+      if (!await initialiseV4Schema()) console.warn("[Owner intake v4] schema unavailable; readiness remains closed");
+    } catch {
+      console.warn("[Owner intake] schema unavailable; readiness remains closed");
+    }
+  }
+
   // Auto-migrate: ensure new tables exist (idempotent, safe to run on every deploy)
   try {
     const { getDb } = await import("../db");
@@ -536,8 +650,31 @@ ${allUrls.join("\n")}
     console.warn("[Migration] web_vitals:", migErr.message);
   }
 
+  // Anonymous cookie banner daily counters.
+  try {
+    const { getDb } = await import("../db");
+    const db = await getDb();
+    if (db) {
+      await (db as any).execute(`
+        CREATE TABLE IF NOT EXISTS cookie_banner_daily (
+          day DATE NOT NULL,
+          device VARCHAR(10) NOT NULL,
+          event VARCHAR(12) NOT NULL,
+          total BIGINT UNSIGNED NOT NULL DEFAULT 0,
+          PRIMARY KEY (day, device, event)
+        )
+      `);
+      console.info("[Migration] cookie_banner_daily table OK");
+      await (db as any).execute("CREATE TABLE IF NOT EXISTS management_cookie_banner_daily LIKE cookie_banner_daily");
+      console.info("[Migration] management_cookie_banner_daily table OK");
+    }
+  } catch {
+    console.warn("[Migration] cookie_banner_daily failed");
+  }
+
   // Checkout 2.0 (Fase 1): booking_intents — server-side checkout state.
   // Same idempotent boot-migration pattern as property_referrals above.
+  let twoPartsSchemaVerified = false;
   try {
     const { getDb } = await import("../db");
     const db = await getDb();
@@ -622,6 +759,8 @@ ${allUrls.join("\n")}
       for (const [col, ddl] of [
         ["flex_gift_until", "ALTER TABLE `booking_intents` ADD COLUMN `flex_gift_until` timestamp NULL"],
         ["concierge_alerted", "ALTER TABLE `booking_intents` ADD COLUMN `concierge_alerted` boolean NOT NULL DEFAULT false"],
+        // Contacto 3 do funil (nov/2026): desconto oferecido até esta data
+        ["discount_gift_until", "ALTER TABLE `booking_intents` ADD COLUMN `discount_gift_until` timestamp NULL"],
       ] as const) {
         try {
           await (db as any).execute(ddl);
@@ -632,10 +771,79 @@ ${allUrls.join("\n")}
           }
         }
       }
+      // Pagamento em duas partes (Fase 1, dormente): colunas novas em
+      // booking_intents e as tabelas do motor (services/two-parts-migrations.ts).
+      // Cada passo é independente e tolera "já existe".
+      const executeTwoParts = (q: string) => (db as any).execute(q);
+      const twoParts = await runTwoPartsMigrations(executeTwoParts);
+      console.info(
+        `[Migration] two-parts: added=[${twoParts.added.join(", ")}] ` +
+          `existing=${twoParts.existing.length} failed=${twoParts.failed.length}`,
+      );
+      for (const f of twoParts.failed) console.warn(`[Migration] two-parts ${f.step}:`, f.error);
+      // O select de getBookingIntent passa a pedir as colunas novas: se
+      // faltarem, partem TODOS os checkouts. Lança TwoPartsSchemaError, que
+      // o catch abaixo transforma em saída antes do listen.
+      twoPartsSchemaVerified = await verifyTwoPartsColumns(executeTwoParts);
       console.info("[Migration] booking_intents table OK");
+      // Índices de leitura (quota do TiDB, 28 out 2026): os crons de 10 min
+      // deixam de ler booking_intents/leads inteiras. Fail-soft.
+      try {
+        const { ensureReadIndexes } = await import("../services/db-indexes");
+        const idx = await ensureReadIndexes(executeTwoParts);
+        console.info(`[Migration] read indexes: added=[${idx.added.join(", ")}] existing=${idx.existing.length} failed=${idx.failed.length}`);
+        for (const f of idx.failed) console.warn(`[Migration] read index ${f.index}:`, f.error);
+      } catch (idxErr: any) {
+        console.warn("[Migration] read indexes:", idxErr?.message);
+      }
     }
   } catch (migErr: any) {
+    if (migErr instanceof TwoPartsSchemaError) {
+      // Fail-closed, como o preview-isolation: este arranque morre antes do
+      // server.listen, o health check falha e o Render mantém no ar a versão
+      // anterior (que não pede estas colunas). Nunca servir com o esquema a
+      // meio.
+      console.error(`[Migration] FATAL: ${migErr.message}. Arranque abortado para não partir o checkout.`);
+      process.exit(1);
+    }
     console.warn("[Migration] booking_intents:", migErr.message);
+  }
+  // BD em baixo no arranque: as migrações não correram ou não se confirmaram.
+  // Repetem-se em segundo plano até o esquema estar confirmado, para o select
+  // de getBookingIntent não ficar a pedir colunas que não existem.
+  if (!twoPartsSchemaVerified && process.env.DATABASE_URL) {
+    scheduleTwoPartsSchemaRetry(
+      async () => {
+        const { getDb } = await import("../db");
+        const db = await getDb();
+        return db ? (q: string) => (db as any).execute(q) : null;
+      },
+      (() => {
+        const alert = (lines: string[]) =>
+          import("../services/transactional-email")
+            .then(({ sendOpsAlert }) =>
+              sendOpsAlert("CHECKOUT EM RISCO: colunas do pagamento em duas partes por confirmar", lines, { copyToSales: true }),
+            )
+            .catch(() => {});
+        return {
+          onSchemaMissing: (err: Error) => void alert([
+            `O servidor arrancou com a BD em baixo e, quando ela voltou, a migração de booking_intents não ficou feita.`,
+            `Enquanto as colunas faltarem, abrir ou pagar um checkout falha. Fazer um novo deploy (ou reiniciar o serviço) resolve se a BD estiver de pé.`,
+            `Erro: ${err.message}`,
+          ]),
+          onGiveUp: (attempts: number) => void alert([
+            `O servidor arrancou com a BD em baixo e, ao fim de ${attempts} tentativas, ainda não confirmou as colunas de booking_intents.`,
+            `Se a BD já estiver de pé, abrir ou pagar um checkout pode estar a falhar: fazer um novo deploy (ou reiniciar o serviço).`,
+          ]),
+          // A BD voltou: os índices de leitura que falharam no arranque.
+          onConfirmed: async (execute: (q: string) => Promise<unknown>) => {
+            const { ensureReadIndexes } = await import("../services/db-indexes");
+            const idx = await ensureReadIndexes(execute);
+            console.info(`[Migration] read indexes (BD de volta): added=[${idx.added.join(", ")}] existing=${idx.existing.length} failed=${idx.failed.length}`);
+          },
+        };
+      })(),
+    );
   }
 
   // Origem da visita (UTM, tipo de clique, domínio de origem, página de
@@ -673,6 +881,9 @@ ${allUrls.join("\n")}
           \`intent_id\` varchar(36) NOT NULL,
           \`fbp\` varchar(255) NULL,
           \`fbc\` varchar(512) NULL,
+          \`oppref\` varchar(1024) NULL,
+          \`obref\` varchar(1024) NULL,
+          \`openai_measurement\` boolean NOT NULL DEFAULT FALSE,
           \`user_agent\` varchar(512) NULL,
           \`client_ip\` varchar(64) NULL,
           \`updated_at\` timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
@@ -680,6 +891,13 @@ ${allUrls.join("\n")}
           INDEX \`idx_booking_intent_ad_signals_updated\` (\`updated_at\`)
         )
       `);
+      for (const [column, sqlType] of [["oppref", "varchar(1024) NULL"], ["obref", "varchar(1024) NULL"], ["openai_measurement", "boolean NOT NULL DEFAULT FALSE"]]) {
+        try {
+          await (db as any).execute(`ALTER TABLE \`booking_intent_ad_signals\` ADD COLUMN \`${column}\` ${sqlType}`);
+        } catch (err: any) {
+          if (!/duplicate column/i.test(String(err?.message))) throw err;
+        }
+      }
       console.info("[Migration] booking_intent_ad_signals table OK");
     }
   } catch (migErr: any) {
@@ -688,6 +906,9 @@ ${allUrls.join("\n")}
 
   server.listen(port, () => {
     console.info(`Server running on http://localhost:${port}/`);
+    startOwnerNotificationSweep();
+    startV4Sweep();
+    startOwnerCrmSweep();
 
     // Apple Pay: garante o domínio registado na conta Stripe da plataforma
     // (idempotente; dev regista dev., produção regista o domínio live)
@@ -726,6 +947,38 @@ ${allUrls.join("\n")}
       .then(({ startAdSignalsPurge }) => startAdSignalsPurge())
       .catch((e) => console.warn("[AdSignals] limpeza não arrancou:", e?.message ?? e));
 
+    // Casas parceiras (Tripwix): os calendários vêm da BD e de um job a ritmo
+    // fixo (≤ 35 leituras/h; o limite deles é 100/h). Os pedidos dos
+    // hóspedes já não chamam a Tripwix (services/tripwix-calendar.ts).
+    import("../services/tripwix-refresh")
+      .then(({ startTripwixRefresh }) => startTripwixRefresh())
+      .catch((e) => console.warn("[Tripwix] refresh dos calendários não arrancou:", e?.message ?? e));
+
+    // Casas parceiras com valor retido no cartão: confere os pedidos abertos
+    // com o Stripe de 5 em 5 minutos, para o caso de um evento não chegar.
+    import("../services/partner-pay")
+      .then(({ startPartnerPaymentSweep }) => startPartnerPaymentSweep())
+      .catch((e) => console.warn("[Partner pay] a passagem não arrancou:", e?.message ?? e));
+
+    // Pagamento em duas partes (Fase 2): motor da 2.ª parte e digest diário às
+    // 09:00 de Lisboa. O motor só corre com CHECKOUT_BALANCE=true no serviço
+    // de produção (canRunBalanceEngine). O digest é agendado no serviço de
+    // produção mesmo com o motor desligado (o kill switch): é aí que a equipa
+    // vê as linhas abertas que ninguém está a cobrar nem a cancelar. Quem
+    // decide se sai é sendDailyBalanceDigest.
+    import("../services/checkout-balance")
+      .then(({ startBalanceEngine, isBalanceProductionService, sendDailyBalanceDigest }) => {
+        startBalanceEngine();
+        if (isBalanceProductionService()) {
+          cron.schedule(
+            "0 9 * * *",
+            () => void sendDailyBalanceDigest().catch((e) => console.warn("[Balance] digest falhou:", e?.message)),
+            { timezone: "Europe/Lisbon" },
+          );
+        }
+      })
+      .catch((e) => console.warn("[Balance] motor não arrancou:", e?.message ?? e));
+
     // Spec §14: retry persistente de pagamentos capturados sem reserva criada
     // (o setTimeout do webhook morre num restart; este sweep vive da BD).
     try {
@@ -735,6 +988,12 @@ ${allUrls.join("\n")}
     } catch (e: any) {
       console.warn("[Card2b] Settle sweep not started:", e?.message ?? e);
     }
+
+    // Vigilância dos folios de venda direta (services/folio-guard.ts): ronda
+    // diária; os webhooks do Guesty agendam verificações por reserva.
+    import("../services/folio-guard")
+      .then(({ startFolioGuard }) => startFolioGuard())
+      .catch((e) => console.warn("[FolioGuard] nao arrancou:", e?.message ?? e));
 
     // booking.portugalactive.com forwards here: map every published home's
     // Guesty id to its page, from the live store rather than the snapshot.

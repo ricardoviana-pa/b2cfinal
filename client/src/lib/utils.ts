@@ -1,7 +1,8 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import type { Property, FilterDestination, SortOption } from "./types";
-import { galleryRank } from "@/config/propertyOrder";
+import { galleryRank, partnerLeadPosition } from "@/config/propertyOrder";
+import { isPartnerHome } from "@shared/partnerHome";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -141,9 +142,14 @@ export function sortProperties(properties: Property[], sort: SortOption): Proper
       // it falls through to the default sortOrder ranking, and the homes in
       // PINNED_LAST_GUESTY_IDS close the order behind both — stable and
       // deterministic so the grid doesn't reshuffle between renders.
+      // Partner homes open the order, ahead of every home of ours (Ricardo,
+      // 3 dez 2026), in PARTNER_LEAD_ORDER; negative ranks keep them in front.
+      const rank = (p: Property) => isPartnerHome(p)
+        ? partnerLeadPosition(p.slug) - 1_000_000
+        : galleryRank(p.guestyId);
       const ranked = sorted.sort((a, b) => {
-        const pa = galleryRank(a.guestyId);
-        const pb = galleryRank(b.guestyId);
+        const pa = rank(a);
+        const pb = rank(b);
         if (pa !== pb) return pa - pb; // both curated → array order; one curated → curated first
         return (a.sortOrder ?? 0) - (b.sortOrder ?? 0); // secondary
       });

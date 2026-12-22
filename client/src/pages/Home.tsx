@@ -17,7 +17,7 @@
    - The product is a villa / home. "Hotel" only as the comparison ("the service of a hotel", "hotel standards"), never as the noun for what we rent (no "private hotels")
    - Services delivered by "our in house team" / "PA trained professionals"
    - Housekeeping is an add on, never "included"
-   - CTA buttons: UPPERCASE, letter-spacing 1.5px
+   - CTA buttons follow the shared button style; editorial text links use sentence case
    - Paragraphs max 3 lines
    ========================================================================== */
 
@@ -28,11 +28,15 @@ import { usePageMeta } from '@/hooks/usePageMeta';
 import { Link } from 'wouter';
 import { ArrowRight, Key, Gem, MapPin, Shield, Home as HomeIcon, Star, Headphones } from 'lucide-react';
 import HeroSearch from '@/components/marketing/HeroSearch';
+import BlackFridayHeroCopy from '@/components/marketing/BlackFridayHeroCopy';
+import { useBlackFriday2026, BLACK_FRIDAY_HERO_CODE } from '@/hooks/useBlackFriday2026';
+import { isBlackFridayListingEligible } from '@/lib/blackFridayListing';
 import { addSearchDays } from '@/lib/homeSearch';
 import BookingCTA from '@/components/property/BookingCTA';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import WhatsAppFloat from '@/components/layout/WhatsAppFloat';
+import { HOME_HERO_ATTR } from '@/lib/fixedBottom';
 import PropertyCard from '@/components/property/PropertyCard';
 import { IMAGES, cdnResize, cdnSrcSet } from '@/lib/images';
 import StayCollections from '@/components/property/StayCollections';
@@ -41,11 +45,13 @@ import destinationsData from '@/data/destinations.json';
 import { localizeDestination, useDestinationOverrides } from '@/lib/localizeContent';
 import { trpc } from '@/lib/trpc';
 import type { Destination, Property } from '@/lib/types';
-import { getUniqueLocalities } from '@/lib/utils';
 import { propertyCatalogId, pushDL, pushEcommerce } from '@/lib/datalayer';
-import { HOME_FEATURED_ORDER, HOME_FEATURED_COUNT, catalogKey, curatedPosition } from '@/config/propertyOrder';
+import DestinationOptions, { useDestinationOptions } from '@/components/marketing/DestinationOptions';
+import { selectFeaturedHomes } from '@/lib/featuredHomes';
 import { usePartnerPrices } from '@/hooks/usePartnerPrices';
-import { isChildUnit } from '@/config/propertyGroups';
+import { useFromPrices } from '@/hooks/useFromPrices';
+import { isPartnerHome } from '@shared/partnerHome';
+import { keepDashes, keepHyphens } from '@/lib/format';
 
 const destinations = destinationsData as unknown as Destination[];
 
@@ -103,11 +109,16 @@ function useFadeIn() {
 
 export default function Home() {
   const { t, i18n } = useTranslation();
+  const blackFridayActive = useBlackFriday2026();
+  const blackFridayBadge = {
+    label: 'Black Friday',
+    description: `${t('home.blackFriday.description')} ${t('home.blackFriday.codeLabel')}: ${BLACK_FRIDAY_HERO_CODE}. ${t('home.blackFriday.terms')}`,
+  };
   usePageMeta({
     // Must match the server-side PAGE_META '/' entry in server/_core/vite.ts —
     // usePageMeta appends " | Portugal Active", so pass the title without it.
-    title: 'Luxury Villas & Private Homes in Portugal',
-    description: `${HOME_COUNT_LABEL} luxury villas and private homes in Minho, Porto, Douro, Lisbon, Alentejo and Algarve. The privacy of a home, the service of a hotel. Book direct.`,
+    title: t('home.metaTitle'),
+    description: t('home.metaDescription', { homes: HOME_COUNT_LABEL }),
     url: '/',
   });
   // FAQPage schema only — the Organization schema is global (index.html),
@@ -120,41 +131,11 @@ export default function Home() {
     ((propsData ?? []).filter((p: any) => p.isActive !== false)) as Property[],
   [propsData]);
 
-  // Destination options come from a tiny dedicated query that is SSR-prefetched,
-  // so the picker is usable on first paint instead of waiting for the full
-  // property list. Falls back to deriving them locally if that query is cold.
-  const { data: localityOptions } = trpc.properties.localities.useQuery();
-  const derivedCities = useMemo(() => getUniqueLocalities(properties), [properties]);
-  const cities = (localityOptions?.length ? localityOptions : derivedCities) as Array<{
-    label: string; value: string; group?: string;
-      groupSlug?: string;
-  }>;
-
-  // Render the destination options grouped by region (Minho Coast, Porto and
-  // Douro, …). A flat alphabetical list of 15 municipalities means little to an
-  // international guest — "Carreço" or "Trofa" only make sense under a region.
-  // The server returns them pre-sorted by destination, so consecutive grouping
-  // is enough; entries without a group (offline fallback) render flat.
-  const cityOptions = useMemo(() => {
-    const groups: Array<[string, typeof cities]> = [];
-    for (const c of cities) {
-      const g = c.groupSlug || c.group || '';
-      const last = groups[groups.length - 1];
-      if (last && last[0] === g) last[1].push(c);
-      else groups.push([g, [c]]);
-    }
-    // Region labels in the page language (destinations.<slug>), never the
-    // server's English display name (auditoria set/2026, T3).
-    return groups.map(([g, items], gi) =>
-      g ? (
-        <optgroup key={`g-${g}-${gi}`} label={t(`destinations.${g}`, { defaultValue: items[0]?.group || g })}>
-          {items.map(c => <option key={c.value} value={c.value}>{c.label}</option>)}
-        </optgroup>
-      ) : (
-        items.map(c => <option key={c.value} value={c.value}>{c.label}</option>)
-      ),
-    );
-  }, [cities, t]);
+  // Destination choices shared with the listing page: the regions, each with
+  // its number of homes (the localities query is tiny and SSR-prefetched, so
+  // the picker has its regions on first paint, before the catalogue).
+  const { model: destinationModel } = useDestinationOptions(propsData as Property[] | undefined);
+  const cityOptions = <DestinationOptions model={destinationModel} />;
 
   // True once the hero is scrolled past — gates the mobile WhatsApp float so it
   // can't overlap the hero search card.
@@ -165,11 +146,25 @@ export default function Home() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+  // While the hero is on screen <html> says so (HOME_HERO_ATTR): below lg the
+  // language card waits for it to scroll by too, like the WhatsApp button,
+  // instead of landing on the hero's search card (LanguageSuggestion.tsx).
+  useEffect(() => {
+    if (pastHero) return;
+    const root = document.documentElement;
+    root.setAttribute(HOME_HERO_ATTR, '');
+    return () => root.removeAttribute(HOME_HERO_ATTR);
+  }, [pastHero]);
 
   const [searchDest, setSearchDest] = useState('');
   const [searchCheckin, setSearchCheckin] = useState('');
   const [searchCheckout, setSearchCheckout] = useState('');
   const [searchGuests, setSearchGuests] = useState(2);
+  // The picker shows 2 by default; only a number the guest picked goes into
+  // the listing URL and the card links (a default "2" became a "2+ guests"
+  // filter nobody had set — auditoria 29 out).
+  const [guestsChosen, setGuestsChosen] = useState(false);
+  const chooseGuests = (n: number) => { setSearchGuests(n); setGuestsChosen(true); };
 
   // Live quotes for featured cards when dates are entered
   const utils = trpc.useUtils();
@@ -200,48 +195,17 @@ export default function Home() {
   const s10Ref = useFadeIn();
 
   // Featured homes — the homepage strip follows HOME_FEATURED_ORDER
-  // (src/config/propertyOrder.ts): six partner homes leading, then the
-  // top of the commercial team's curated PLP order. The PLP keeps its
-  // own ranking (CURATED_PROPERTY_ORDER); only the homepage reads this
-  // list. Partner homes have no Guesty listing, so entries are matched
-  // on the catalogue key (guestyId for our homes, catalogue id for
-  // partner inventory).
-  //
-  // Multi-unit child units are filtered out so a group's units never
-  // surface individually in the strip (the parent listing — which
-  // PropertyCard auto-renders as a group card — is what represents
-  // the cluster). If fewer than HOME_FEATURED_COUNT entries exist in
-  // the current catalogue (e.g. a listing is temporarily unlisted in
-  // Guesty, or partner inventory is switched off), the slots are filled
-  // from our own homes in curated PLP order, then by price descending,
-  // skipping anything already chosen and any group child.
-  const featured = useMemo(() => {
-    const byKey = new Map(properties.map(p => [catalogKey(p), p]));
-    const pinned = HOME_FEATURED_ORDER
-      .map(key => byKey.get(key))
-      .filter((p): p is NonNullable<typeof p> => !!p && !isChildUnit(p.guestyId))
-      .slice(0, HOME_FEATURED_COUNT);
-    if (pinned.length >= HOME_FEATURED_COUNT) return pinned;
-    const pinnedSet = new Set(pinned.map(catalogKey));
-    const fillers = [...properties]
-      .filter(p => p.guestyId && !pinnedSet.has(catalogKey(p)) && !isChildUnit(p.guestyId))
-      .sort((a, b) => {
-        // Use the curated ranks as the tie-breaker so fillers still
-        // come in commercial-team order, falling back to price descending
-        // for anything completely off the ranking.
-        const pa = curatedPosition(a.guestyId);
-        const pb = curatedPosition(b.guestyId);
-        if (pa !== pb) return pa - pb;
-        return (b.priceFrom ?? 0) - (a.priceFrom ?? 0);
-      });
-    return [...pinned, ...fillers].slice(0, HOME_FEATURED_COUNT);
-  }, [properties]);
+  // (src/config/propertyOrder.ts): our homes and partner homes interleaved,
+  // Eben Lodge in the third row. The PLP keeps its own ranking
+  // (CURATED_PROPERTY_ORDER); only the homepage reads this list. The
+  // selection (catalogue-key matching, no group children, fillers from the
+  // curated order when a home is missing) lives in lib/featuredHomes.ts so
+  // it is tested against the real catalogue.
+  const featured = useMemo(() => selectFeaturedHomes(properties), [properties]);
 
   const fromListingIds = useMemo(() => featured.filter(p => p.guestyId).map(p => p.guestyId!), [featured]);
-  const { data: featuredFromPrices } = trpc.booking.lowestNightlyBatch.useQuery(
-    { listingIds: fromListingIds },
-    { enabled: fromListingIds.length > 0, staleTime: 5 * 60_000 },
-  );
+  // Starts from the prices the server put into the page (useFromPrices).
+  const { data: featuredFromPrices } = useFromPrices(fromListingIds);
   // Partner homes (Tripwix) have no Guesty listing: their "from" price and
   // dated quotes come from the partner calendar, exactly as on the PLP.
   const partner = usePartnerPrices(
@@ -308,7 +272,7 @@ export default function Home() {
         // Fallback: base price estimates
         const computed: typeof homeQuotes = {};
         for (const p of featured) {
-          if (p.source === 'tripwix') continue; // partner quotes come from usePartnerPrices
+          if (isPartnerHome(p)) continue; // partner quotes come from usePartnerPrices
           const rate = (p as any).pricePerNight ?? p.priceFrom ?? 0;
           const fee = (p as any).cleaningFee ?? 0;
           if (rate > 0) {
@@ -373,8 +337,11 @@ export default function Home() {
       <Header variant="transparent" />
       {/* On mobile the floating button sits exactly over the hero search card's
           Check-out field, so hold it back until the hero is scrolled past.
-          Desktop is unaffected (the card is a centred pill, no collision). */}
-      <div className={pastHero ? undefined : 'hidden lg:block'}>
+          On desktop the card is a centred pill and there is no collision —
+          except while the cookie banner is open: the button then moves above
+          the banner and, at 1024 px, onto "Search homes", so it also waits
+          (index.css, .home-float-at-hero). */}
+      <div className={pastHero ? undefined : 'hidden lg:block home-float-at-hero'}>
         <WhatsAppFloat />
       </div>
 
@@ -384,64 +351,60 @@ export default function Home() {
         <div className="absolute inset-0">
           <img
             src={IMAGES.heroMain}
-            srcSet="/hero/home-mirante-court-768.webp 768w, /hero/home-mirante-court-1280.webp 1280w, /hero/home-mirante-court-1920.webp 1920w, /hero/home-mirante-court-2560.webp 2560w"
+            srcSet="/hero/home-carcavelos-cover-768.webp 768w, /hero/home-carcavelos-cover-960.webp 960w, /hero/home-carcavelos-cover-1280.webp 1280w, /hero/home-carcavelos-cover-1920.webp 1920w"
             sizes="100vw"
             alt={t('home.heroAlt')}
             className="w-full h-full object-cover"
-            width={1600}
-            height={900}
+            width={1920}
+            height={1440}
             fetchPriority="high"
             loading="eager"
           />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/55 via-black/30 to-transparent" />
+          {/* On a phone the text runs the full width, over the white walls of
+              the house: an even shade behind it (auditoria de design, 14 nov
+              2026). From lg the text sits on the left and the shade fades to
+              the right, as before. */}
+          <div className="absolute inset-0 bg-black/45 lg:bg-transparent lg:bg-gradient-to-r lg:from-black/55 lg:via-black/30 lg:to-transparent" />
           <div className="absolute inset-0 bg-gradient-to-b from-black/35 via-transparent to-black/10" />
         </div>
 
         {/* Hero content */}
         <div className="relative container z-10 home-hero-content">
-          <div className="max-w-2xl">
-            <p
-              className="body-sm font-medium text-white/70 mb-5 font-body"
-              style={{letterSpacing: '0.08em'}}
-            >
-              {t('home.heroOverline')}
-            </p>
-            <h1
-              className="text-white mb-6 leading-[1.08] font-display font-normal"
-              style={{letterSpacing: '-0.02em',
-                fontSize: 'clamp(2.75rem, 6vw, 5.25rem)'}}
-            >
-              {t('home.heroTitle')}
-            </h1>
-            <p
-              className="body-lg md:text-[20px] text-white/80 mb-6 lg:mb-4 leading-relaxed max-w-xl font-body font-light"
+          {/* A soft shadow behind the words (index.css, .home-hero-text): the
+              cover photo has bright patches, the sky and the white wall of
+              the manor, right where the text runs. */}
+          <div className="home-hero-copy">
+            <div className="max-w-2xl home-hero-text">
+              {blackFridayActive ? <BlackFridayHeroCopy /> : <>
+                <p
+                  className="body-sm font-medium text-white/85 mb-5 font-body"
+                  // 0.04em: at 15 px with 0.08em the line no longer fitted a 375 or
+                  // 360 px phone and left "Portugal" alone on a second line.
+                  style={{letterSpacing: '0.04em'}}
+                >
+                  {t('home.heroOverline')}
+                </p>
+                <h1
+                  className="text-white mb-6 leading-[1.08] font-display font-normal"
+                  style={{letterSpacing: '-0.02em',
+                    fontSize: 'clamp(2.75rem, 6vw, 5.25rem)'}}
+                >
+                  {t('home.heroTitle')}
+                </h1>
+                {/* Title, one sentence and the search: the count line and the two
+                    links that repeated the menu left the hero (decisão E04 do
+                    Ricardo, 20 nov 2026). */}
+                <p
+                  className="body-lg md:text-[20px] text-white/90 leading-relaxed max-w-xl font-body font-normal"
 
-            >
-              {t('conversion.homeIntro')}
-            </p>
-
-            {/* Proof strip — above CTAs so it never collides with booking bar */}
-            <div className="hidden lg:flex hero-proof-strip flex-wrap items-center gap-x-5 gap-y-1 mb-4">
-              <span className="body-sm text-white/60 font-medium font-body" >
-                {t('home.proofHotels', { homes: HOME_COUNT_LABEL, defaultValue: '{{homes}} villas and private homes' })}
-              </span>
-              <span className="text-white/25">·</span>
-              <span className="body-sm text-white/60 font-medium font-body" >
-                {t('conversion.directSupport')}
-              </span>
-              <span className="text-white/25">·</span>
-              <span className="body-sm text-white/60 font-medium font-body" >
-                {t('home.proofManaged', 'Run by our own team')}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap gap-x-6 gap-y-2 mt-6">
-              <Link href="/homes" className="hero-text-link">{t('home.heroCta')} <ArrowRight className="w-4 h-4" /></Link>
-              <Link href="/concierge" className="hero-text-link">{t('siteUx.exploreServices')} <ArrowRight className="w-4 h-4" /></Link>
+                >
+                  {t('conversion.homeIntro')}
+                </p>
+              </>}
             </div>
           </div>
-          <HeroSearch options={cityOptions} destination={searchDest} checkin={searchCheckin} checkout={searchCheckout} guests={searchGuests}
-            onDestination={setSearchDest} onCheckin={handleCheckinChange} onCheckout={setSearchCheckout} onGuests={setSearchGuests} />
+          <HeroSearch options={cityOptions} destination={searchDest} checkin={searchCheckin} checkout={searchCheckout} guests={searchGuests} guestsChosen={guestsChosen}
+            onDestination={setSearchDest} onCheckin={handleCheckinChange} onCheckout={setSearchCheckout} onGuests={chooseGuests} />
         </div>
       </section>
 
@@ -472,18 +435,33 @@ export default function Home() {
                   href: '/best-rate-guarantee',
                 },
               ].map((item: { icon: React.ReactNode; title: string; sub: string; href?: string }, i) => {
-                const cls = `flex min-w-0 flex-col items-center text-center px-1.5 py-4 sm:px-2 sm:py-5 md:py-7 md:px-5${
-                  i < 3 ? ' border-r border-[#E8E4DC]' : ''
-                }`;
+                // Side padding: 6 px in the phone's two columns, 8 px from 640 px
+                // (what the live site always had; more padding only wraps the
+                // descriptions). The labels are 12 px where they were 11, so
+                // their letter-spacing shrinks to keep the width they had: 0.02em
+                // on a phone, 0.06em from 640 to 1279 px (at 0.1em Spanish took two
+                // lines from 700 to 767 px), 0.1em from 1280 px.
+                // Measured in the nine languages at 360 to 1440 px: no label takes
+                // more lines than on the live site, and no text sits closer than
+                // 6 px to a divider. The labels break evenly (text-balance). This line used to end in
+                // "md:px-5" glued to the "${", a class Tailwind never emitted;
+                // when another file started using md:px-5 the rule appeared and
+                // the four cells silently went from 8 to 20 px, wrapping their
+                // text (auditoria de formatação, 20 nov 2026). Keep a space
+                // before every "${" in a class string.
+                // Divider: between the two columns on a phone (cells 0 and 2),
+                // between the four from 768 px (cells 0, 1 and 2).
+                const divider = i === 3 ? '' : i === 1 ? 'md:border-r border-[#E8E4DC]' : 'border-r border-[#E8E4DC]';
+                const cls = `flex min-w-0 flex-col items-center text-center px-1.5 py-4 sm:px-2 sm:py-5 md:py-7 ${divider}`;
                 const inner = (
                 <>
-                  <div className="mb-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-pa-sand bg-pa-cream text-pa-gold sm:mb-3 sm:h-9 sm:w-9">
+                  <div className="mb-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-pa-sand bg-pa-cream text-pa-gold-aa sm:mb-3 sm:h-9 sm:w-9">
                     {item.icon}
                   </div>
                   {/* eslint-disable-next-line no-restricted-syntax -- responsive size; the type scale takes no breakpoint variants */}
-                  <p className="eyebrow font-medium uppercase leading-tight tracking-[0.08em] text-pa-dark sm:text-[10px] sm:tracking-[0.1em] md:text-[11px] md:tracking-[0.12em]">{item.title}</p>
+                  <p className="eyebrow font-medium uppercase leading-tight tracking-[0.02em] text-pa-dark text-balance sm:text-[12px] sm:tracking-[0.06em] md:text-[12px] xl:tracking-[0.1em]">{keepHyphens(item.title)}</p>
                   {/* eslint-disable-next-line no-restricted-syntax -- responsive size; the type scale takes no breakpoint variants */}
-                  <p className="mt-1 max-w-none caption leading-tight text-pa-stone sm:text-[10px] sm:leading-snug md:text-[12px] md:leading-[1.55] font-body font-light" >{item.sub}</p>
+                  <p className="mt-1 max-w-none caption leading-tight text-pa-stone text-balance sm:text-[12px] sm:leading-snug md:text-[13px] md:leading-[1.55] font-body font-normal" >{keepHyphens(item.sub)}</p>
                 </>
                 );
                 // The rate badge is a claim with terms — it links to them.
@@ -499,11 +477,13 @@ export default function Home() {
       <StayCollections />
       <section ref={s3Ref} className="fade-in cv-auto section-padding bg-white">
         <div className="container">
-          <p className="eyebrow mb-3">{t('home.homesOverline')}</p>
+          <p className="eyebrow text-pa-gold-aa mb-3">{t('home.homesOverline')}</p>
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-8">
             <div>
               <h2 className="headline-lg text-pa-dark mb-3">{t('home.homesTitle')}</h2>
-              <p className="body-md max-w-2xl">
+              {/* max-w-3xl: at 16 px the sentence is about 700 px long and the
+                  672 px cap broke it in two. */}
+              <p className="body-md max-w-3xl">
                 {t('conversion.homesIntro')}
               </p>
             </div>
@@ -524,12 +504,13 @@ export default function Home() {
                 <PropertyCard
                   imageSizes="(max-width: 639px) 280px, (max-width: 767px) 320px, (max-width: 1023px) 45vw, 30vw"
                   property={property}
+                  promotionBadge={blackFridayActive && isBlackFridayListingEligible(property) ? blackFridayBadge : undefined}
                   checkin={searchCheckin || undefined}
                   checkout={searchCheckout || undefined}
-                  guests={searchGuests > 1 ? searchGuests : undefined}
+                  guests={guestsChosen ? searchGuests : undefined}
                   nights={searchNights}
-                  liveQuote={(property.source === 'tripwix' ? partner.quotes[property.slug] : homeQuotes[property.slug]) || undefined}
-                  quoteLoading={property.source === 'tripwix' ? partner.isFetching : homeQuotesLoading}
+                  liveQuote={(isPartnerHome(property) ? partner.quotes[property.slug] : homeQuotes[property.slug]) || undefined}
+                  quoteLoading={isPartnerHome(property) ? partner.isFetching : homeQuotesLoading}
                   fromPrice={property.supplierUid ? partner.prices[property.supplierUid] : property.guestyId ? featuredFromPrices?.[property.guestyId] : undefined}
                   listId="featured_homes"
                   listName="Editor's Picks"
@@ -542,7 +523,7 @@ export default function Home() {
           <div className="mt-10 text-center">
             <Link
               href="/homes"
-              className="inline-flex items-center gap-2 caption font-semibold text-pa-dark hover:text-pa-gold transition-colors"
+              className="inline-flex items-center gap-2 caption font-semibold text-pa-dark hover:text-pa-gold-aa transition-colors"
               style={{ letterSpacing: '1.5px' }}
             >
               {t('home.exploreAllHomes')} <ArrowRight className="w-4 h-4" />
@@ -599,7 +580,7 @@ export default function Home() {
       {/* Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ SECTION 5: HOW IT WORKS Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ */}
       <section ref={s5Ref} className="fade-in cv-auto py-12 bg-white">
         <div className="container">
-          <p className="caption font-medium text-pa-gold mb-3" style={{ letterSpacing: '0.08em' }}>{t('home.howItWorksOverline')}</p>
+          <p className="caption font-medium text-pa-gold-aa mb-3" style={{ letterSpacing: '0.08em' }}>{t('home.howItWorksOverline')}</p>
           <h2 className="headline-lg text-pa-dark mb-10 max-w-lg">{t('home.howItWorksTitle')}</h2>
 
           <div className="flex gap-6 overflow-x-auto no-scrollbar pb-2 -mx-5 px-5 md:mx-0 md:px-0 md:grid md:grid-cols-3 md:gap-8 lg:gap-12 md:overflow-visible">
@@ -621,14 +602,16 @@ export default function Home() {
               },
             ].map((step, i) => (
               <div key={i} className="relative flex-shrink-0 w-[260px] md:w-auto" style={{ scrollSnapAlign: 'start' }}>
+                {/* Decorative numerals: the steps are already in reading order. */}
                 <p
+                  aria-hidden="true"
                   className="font-display text-[4rem] leading-none mb-4 font-normal"
                   style={{color: 'rgba(139,115,85,0.3)'}}
                 >
                   {step.num}
                 </p>
                 <h3 className="text-[1.1rem] font-display text-pa-dark mb-3">{step.title}</h3>
-                <p className="body-sm text-pa-earth leading-relaxed font-body font-light" >{step.body}</p>
+                <p className="body-sm text-pa-earth leading-relaxed font-body font-normal" >{step.body}</p>
               </div>
             ))}
           </div>
@@ -656,10 +639,13 @@ export default function Home() {
           </div>
 
           {/* Right: text (40%) */}
-          <div className="lg:col-span-2 flex items-center px-8 py-14 lg:px-14 lg:py-16 bg-white">
+          {/* 20 px at the sides on a phone, like every other section (it was
+              32 px, and at 15 px the second point's title no longer fitted on
+              its line); 32 px from 768 px, where the other sections have it. */}
+          <div className="lg:col-span-2 flex items-center px-5 md:px-8 py-14 lg:px-10 xl:px-14 lg:py-16 bg-white">
             <div className="max-w-md">
-              <p className="caption font-medium text-pa-gold mb-4" style={{ letterSpacing: '0.08em' }}>{t('home.conceptOverline')}</p>
-              <h2 className="headline-lg text-pa-dark mb-5">{t('home.conceptTitle')}</h2>
+              <p className="caption font-medium text-pa-gold-aa mb-4" style={{ letterSpacing: '0.08em' }}>{t('home.conceptOverline')}</p>
+              <h2 className="headline-lg text-pa-dark mb-5 text-balance">{keepHyphens(t('home.conceptTitle'))}</h2>
               <p className="body-md mb-8">
                 {t('home.conceptBody')}
               </p>
@@ -669,26 +655,27 @@ export default function Home() {
                   {
                     icon: <HomeIcon className="w-5 h-5" strokeWidth={1.5} />,
                     title: t('home.conceptPoint1'),
-                    body: t('home.conceptPoint1Body'),
+                    body: keepHyphens(t('home.conceptPoint1Body')),
                   },
                   {
                     icon: <Star className="w-5 h-5" strokeWidth={1.5} />,
                     title: t('home.conceptPoint2'),
-                    body: t('home.conceptPoint2Body'),
+                    body: keepHyphens(t('home.conceptPoint2Body')),
                   },
                   {
                     icon: <Headphones className="w-5 h-5" strokeWidth={1.5} />,
                     title: t('home.conceptPoint3'),
-                    body: t('home.conceptPoint3Body'),
+                    body: keepHyphens(t('home.conceptPoint3Body')),
                   },
                 ].map((pillar, i) => (
                   <div key={i} className="flex gap-4">
-                    <div className="flex-shrink-0 w-9 h-9 rounded-full bg-pa-warm flex items-center justify-center text-pa-gold">
+                    <div className="flex-shrink-0 w-9 h-9 rounded-full bg-pa-warm flex items-center justify-center text-pa-gold-aa">
                       {pillar.icon}
                     </div>
                     <div>
-                      <p className="body-sm font-semibold text-pa-dark mb-1">{pillar.title}</p>
-                      <p className="body-sm text-pa-earth leading-relaxed font-body font-light" >{pillar.body}</p>
+                      {/* eslint-disable-next-line no-restricted-syntax -- 14 px under 380 px: at 15 px the second title broke in two on a 375 px phone */}
+                      <p className="body-sm max-[379px]:text-[14px] font-semibold text-pa-dark mb-1">{pillar.title}</p>
+                      <p className="body-sm text-pa-earth leading-relaxed font-body font-normal" >{pillar.body}</p>
                     </div>
                   </div>
                 ))}
@@ -702,12 +689,12 @@ export default function Home() {
       {/* Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ SECTION 7: DESTINATIONS Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ */}
       <section ref={s7Ref} className="fade-in cv-auto section-padding bg-pa-cream">
         <div className="container">
-          <p className="caption font-medium text-pa-gold mb-3" style={{ letterSpacing: '0.08em' }}>{t('home.destOverline')}</p>
+          <p className="caption font-medium text-pa-gold-aa mb-3" style={{ letterSpacing: '0.08em' }}>{t('home.destOverline')}</p>
           <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 mb-10">
             <div>
               <h2 className="headline-lg text-pa-dark mb-3">{t('home.destTitle')}</h2>
               <p className="body-md max-w-2xl">
-                {t('home.destBody')}
+                {keepDashes(t('home.destBody'))}
               </p>
             </div>
           </div>
@@ -717,7 +704,7 @@ export default function Home() {
               const destinationImage = dest.regionImage || dest.coverImage;
               return (
                 <Link key={dest.id} href={`/destinations/${dest.slug}`} className="group block flex-shrink-0 w-[240px] sm:w-[260px] md:w-auto" style={{ scrollSnapAlign: 'start' }}>
-                  <div className="relative overflow-hidden bg-pa-sand" style={{ aspectRatio: '3/4' }}>
+                  <div className="relative overflow-hidden rounded-xl bg-pa-sand" style={{ aspectRatio: '3/4' }}>
                     {destinationImage ? (
                       <img
                         src={cdnResize(destinationImage, 640)}
@@ -742,8 +729,12 @@ export default function Home() {
                       <h3 className="text-white text-[1.25rem] font-display">{dest.name}</h3>
                     </div>
                   </div>
-                  <p className="body-sm text-pa-earth mt-3 leading-relaxed font-body font-light" >
-                    {dest.description}
+                  {/* A caption under its photo: 13 px, the caption size (E01).
+                      The column is 176 to 260 px wide; at 15 px these two or
+                      three sentences ran to nine lines of three or four words,
+                      at 14 px still one line more than before the redesign. */}
+                  <p className="caption leading-[1.55] text-pa-earth mt-3 font-body font-normal" >
+                    {keepDashes(keepHyphens(dest.description))}
                   </p>
                 </Link>
               );
@@ -755,7 +746,7 @@ export default function Home() {
       {/* Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ SECTION 8: EXPERIENCES Ã¢ÂÂÃ¢ÂÂÃ¢ÂÂ */}
       <section ref={s8Ref} className="fade-in cv-auto section-padding bg-pa-warm">
         <div className="container">
-          <p className="caption font-medium text-pa-gold mb-3" style={{ letterSpacing: '0.08em' }}>{t('home.expOverline')}</p>
+          <p className="caption font-medium text-pa-gold-aa mb-3" style={{ letterSpacing: '0.08em' }}>{t('home.expOverline')}</p>
           <h2 className="headline-lg text-pa-dark mb-10">{t('home.expTitle')}</h2>
 
           <div className="flex gap-5 overflow-x-auto no-scrollbar pb-2 -mx-5 px-5 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:overflow-visible">
@@ -766,29 +757,29 @@ export default function Home() {
                 img: IMAGES.expGastronomy,
                 video: '/videos/private-chef.mp4',
                 videoPoster: '/videos/private-chef-poster.webp',
-                href: '/services#gastronomy',
+                href: '/concierge#gastronomy',
               },
               {
                 title: t('home.expWellness'),
                 body: t('home.expWellnessBody'),
                 img: IMAGES.expWellness,
-                href: '/services#wellness',
+                href: '/concierge#wellness',
               },
               {
                 title: t('home.expAdventure'),
                 body: t('home.expAdventureBody'),
                 img: IMAGES.expAdventure,
-                href: '/adventures',
+                href: '/experiences',
               },
               {
                 title: t('home.expMobility'),
                 body: t('home.expMobilityBody'),
                 img: IMAGES.expMobility,
-                href: '/services#mobility',
+                href: '/concierge#mobility',
               },
             ].map((exp, i) => (
               <Link key={i} href={exp.href} className="group block flex-shrink-0 w-[220px] sm:w-auto" style={{ scrollSnapAlign: 'start' }}>
-                <div className="relative overflow-hidden bg-pa-sand" style={{ aspectRatio: '3/4' }}>
+                <div className="relative overflow-hidden rounded-xl bg-pa-sand" style={{ aspectRatio: '3/4' }}>
                   {(exp as any).video ? (
                     <LazyVideo
                       src={(exp as any).video}
@@ -808,7 +799,17 @@ export default function Home() {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                   <div className="absolute bottom-0 left-0 right-0 p-4">
                     <h3 className="text-white text-[1rem] font-display mb-1">{exp.title}</h3>
-                    <p className="text-white/70 caption leading-relaxed font-body font-light" >{exp.body}</p>
+                    {/* Lines are reserved for the description (four in the
+                        phone carousel, where the cards are 220 px wide; three
+                        from 640 px): the text is anchored to the foot of
+                        the photo, so a description one line longer than its
+                        neighbours' pushed that card's title up out of line.
+                        Between 1024 and 1279 px the four cards are 225 px wide
+                        and the text keeps the 12 px it had: at 13 px it needed
+                        a fourth line, which lifted the text onto the subject
+                        of the photos. */}
+                    {/* eslint-disable-next-line no-restricted-syntax -- responsive size; the type scale takes no breakpoint variants */}
+                    <p className="text-white/70 caption lg:text-[12px] xl:text-[13px] leading-relaxed font-body font-normal min-h-[4lh] sm:min-h-[3lh]" >{keepHyphens(exp.body)}</p>
                   </div>
                 </div>
               </Link>

@@ -10,8 +10,10 @@
  */
 
 import { guestyBEClient } from "../lib/guesty";
+import { BoundedMap } from "../lib/boundedMap";
 import { isNonRefundablePlan, policyGenerosity } from "@shared/cancellationPolicy";
 import { warnIfFeeDiffers } from "./rate-plan-policy";
+import { blockedBlackFridayCoupon } from "./black-friday-2026";
 
 /**
  * In-flight booking guard: prevents double-charging when the same quoteId
@@ -23,7 +25,8 @@ const inFlightBookings = new Map<string, Promise<BEInstantReservationResult>>();
 /** Cache BE quote results to avoid redundant API calls (rate limit: 275/min).
  *  BE quotes are valid for 24h; we cache for 8 min so pricing stays fresh. */
 const BE_QUOTE_CACHE_TTL_MS = 8 * 60 * 1000;
-const beQuoteCache = new Map<string, { expiresAt: number; value: BEQuoteResult }>();
+// Chave = casa + datas + hóspedes: sem teto crescia com cada pesquisa.
+const beQuoteCache = new BoundedMap<string, { expiresAt: number; value: BEQuoteResult }>(2000);
 /** In-flight dedup: concurrent requests for the same params share one BE API call. */
 const inFlightBEQuotes = new Map<string, Promise<BEQuoteResult>>();
 /** Cooldown after a 429 on the quotes endpoint — set from Guesty's retryAfterMs. */
@@ -142,11 +145,12 @@ export async function createBEQuote(input: {
   guestFirstName?: string;
   guestLastName?: string;
   guestEmail?: string;
+  fresh?: boolean;
 }): Promise<BEQuoteResult> {
   // Only cache anonymous price-check calls (no guest data). Checkout calls with
   // real guest info bypass the cache so they always produce a fresh quoteId.
   const isAnonymous = !input.guestFirstName && !input.guestLastName && (!input.guestEmail || input.guestEmail === "guest@example.com");
-  if (isAnonymous) {
+  if (isAnonymous && !input.fresh) {
     const cacheKey = getBEQuoteCacheKey(input);
     const cached = beQuoteCache.get(cacheKey);
     if (cached && cached.expiresAt > Date.now()) {
@@ -439,6 +443,20 @@ async function executeInstantReservation(input: {
 
   console.info(`[BE Booking] START instant reservation`, JSON.stringify(logCtx));
 
+  // Legacy in-widget checkout can reach the /instant endpoint without going
+  // through checkout.createIntent. Re-read the actual supplier coupon here so
+  // a pre-launch cached quote cannot be booked using an early BF discount.
+  // Fail closed if the quote cannot be verified (never assume no coupon).
+  const supplierQuote = await guestyBEClient.request<any>(
+    "GET", `/api/reservations/quotes/${input.quoteId}`,
+  );
+  const couponLabels = Array.isArray(supplierQuote?.coupons)
+    ? supplierQuote.coupons.flatMap((c: any) => [c?.code, c?.name])
+    : [];
+  if (blockedBlackFridayCoupon(couponLabels)) {
+    throw new Error("Black Friday offer is not valid yet for this booking. Please refresh the price.");
+  }
+
   let reservation: any;
   try {
     reservation = await guestyBEClient.request<any>(
@@ -516,6 +534,7 @@ export async function getPaymentProvider(listingId: string): Promise<{
 
 export interface BECouponInfo {
   code: string;
+  supplierReference?: string;
   type?: string;
   adjustment?: number;
 }
@@ -571,6 +590,13 @@ export async function applyCouponToBEQuote(input: {
   // code the guest typed whenever the coupon on the quote is the one requested.
   const requested = input.coupons.map((code) => code.toUpperCase());
   const rawCoupons: any[] = Array.isArray(quote?.coupons) ? quote.coupons : [];
+  // The Booking Engine must not leave multiple coupons attached when a new
+  // code replaces the public offer. Multiple records could mean stacking;
+  // never present an unverified 15% as a successful substitution.
+  if (rawCoupons.length > 1) {
+    console.warn(`[BE Coupon] refused multiple coupons on quote ${input.quoteId}`);
+    throw new Error("INVALID_COUPON");
+  }
   const codeOf = (c: any): string => {
     if (c?.code) return String(c.code);
     const name = String(c?.name ?? "").trim();
@@ -583,6 +609,7 @@ export async function applyCouponToBEQuote(input: {
   const coupons: BECouponInfo[] = rawCoupons
     .map((c: any) => ({
       code: codeOf(c),
+      ...(c?.name && !c?.code ? { supplierReference: String(c.name).trim() } : {}),
       type: c?.type ? String(c.type) : undefined,
       adjustment: typeof c?.adjustment === "number" ? c.adjustment : undefined,
     }))

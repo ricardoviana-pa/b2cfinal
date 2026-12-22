@@ -14,6 +14,7 @@
 import { useState, useMemo, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { usePageMeta } from '@/hooks/usePageMeta';
+import { withDestinationSearchCopy } from '@shared/destinationSearchCopy';
 import { useParams, Link } from 'wouter';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
@@ -32,6 +33,7 @@ import { DestinationPage, buildDestinationGraph } from '@/components/destination
 import type { Destination, Property, Product } from '@/lib/types';
 import { withoutRepeatedImages } from '@/lib/destinationImagery';
 import { adventureMatchesDestination } from '@/lib/destinationAdventures';
+import { destinationJournalCards, type DestinationJournalCard } from '@/lib/destinationJournal';
 
 const destinations = destinationsData as unknown as Destination[];
 const allProducts = productsData as unknown as Product[];
@@ -48,15 +50,17 @@ export default function DestinationDetail() {
 
   const journalOverrides = useContentOverrides('journal', i18n.language);
   const destOverrides = useDestinationOverrides(i18n.language);
-  const dest = localizeDestination(destinations.find(d => d.slug === slug), destOverrides);
+  const localized = localizeDestination(destinations.find(d => d.slug === slug), destOverrides);
+  const dest = useMemo(() => localized ? withDestinationSearchCopy(localized, i18n.language) : localized, [localized, i18n.language]);
 
   usePageMeta({
     title: dest?.seoTitle ?? (dest ? `${dest.name} Portugal | Luxury Villas and Experiences` : undefined),
     description: dest?.seoDescription ?? (dest ? `Discover ${dest.name}. Private villas with pool, concierge, and curated experiences.`.slice(0, 155) : undefined),
     image: dest?.regionImage || dest?.coverImage,
     url: dest ? `/destinations/${dest.slug}` : undefined,
-    // Drafts (copy still "[TBD]") and coming-soon entries stay out of the index.
-    noindex: !!dest && (dest.status !== 'active' || !!dest.comingSoon),
+    // Drafts (copy still "[TBD]") and coming-soon entries stay out of the
+    // index; an unknown slug is a 404 on the server and noindex here too.
+    noindex: !dest || dest.status !== 'active' || !!dest.comingSoon,
   });
 
   const [modalProduct, setModalProduct] = useState<Product | null>(null);
@@ -98,7 +102,7 @@ export default function DestinationDetail() {
         <Header variant="solid" />
         <div className="container pt-32 pb-20 text-center">
           <h1 className="headline-lg text-[#1A1A18] mb-4">{t('destinationsPage.notFound')}</h1>
-          <Link href="/destinations" className="text-[#8B7355] hover:underline">
+          <Link href="/destinations" className="text-pa-gold-aa hover:underline">
             {t('destinationsPage.backToDestinations')}
           </Link>
         </div>
@@ -107,16 +111,13 @@ export default function DestinationDetail() {
     );
   }
 
-  const index = { ...journalIndex, ...journalOverrides } as Record<string, {slug: string; title: string; excerpt?: string; coverImage?: string}>;
+  const index = { ...journalIndex, ...journalOverrides } as Record<string, DestinationJournalCard>;
   const articles = withoutRepeatedImages(
-    ((destinationJournal as Record<string, string[]>)[dest.slug] || [])
-      .map(slug => {
-        const article = index[slug];
-        if (!article) return null;
-        const curatedImage = (destinationJournalImages as Record<string, string>)[slug];
+    destinationJournalCards((destinationJournal as Record<string, string[]>)[dest.slug] || [], index, i18n.language)
+      .map(article => {
+        const curatedImage = (destinationJournalImages as Record<string, string>)[article.slug];
         return curatedImage ? { ...article, coverImage: curatedImage } : article;
-      })
-      .filter((article): article is NonNullable<typeof article> => !!article),
+      }),
     [dest.regionImage, dest.coverImage, getDestinationEditorial(dest.slug, i18n.language)?.photo.src,
       ...destProperties.slice(0, 6).map(p => p.images?.[0]),
       ...adventures.map(p => p.image)],
@@ -128,7 +129,11 @@ export default function DestinationDetail() {
       {graph && <StructuredData id={`destination-${dest.slug}`} data={graph} />}
       <Header />
 
+      {/* Keyed by destination: going from one guide to another starts the
+          page again, with its sections closed as on a first visit (phones,
+          decisão E15) instead of open because the last guide's were. */}
       <DestinationPage
+        key={dest.slug}
         destination={dest}
         properties={destProperties}
         articles={articles}

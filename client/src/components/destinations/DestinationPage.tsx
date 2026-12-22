@@ -11,6 +11,8 @@
    ========================================================================== */
 
 import { useTranslation } from "react-i18next";
+import { placeVars } from "@shared/regionPhrases";
+import { revealFocusedLink } from "@/lib/revealFocusedLink";
 import { getDestinationPlanning } from "@/data/destination-planning";
 import { MinhoVisualGuide } from "./MinhoVisualGuide";
 import { DestinationVisualGuide } from "./DestinationVisualGuide";
@@ -129,7 +131,10 @@ export function DestinationPage({
           <h2 className="headline-lg mb-6">{labels.guide}</h2>
           <details className="site-faq border-y border-pa-sand">
             <summary>
-              {t("destinationDetail.whyTitle", { name: destination.name })}
+              {t("destinationDetail.whyTitle", {
+                name: destination.name,
+                ...placeVars(destination.slug, i18n.language, destination.name),
+              })}
             </summary>
             <WhyThisPlace destination={destination} />
           </details>
@@ -149,6 +154,7 @@ export function DestinationPage({
             destination={destination}
             adventures={adventures}
             onAddToItinerary={onAddToItinerary}
+            anchor="destination-experiences"
           />
         </div>
         <FAQSection destination={destination} />
@@ -165,28 +171,36 @@ export function DestinationPage({
         aria-label={t("destinationGrowth.chapters")}
         className="border-b border-pa-sand bg-white"
       >
-        <div className="container flex gap-6 overflow-x-auto whitespace-nowrap py-2 text-sm">
+        {/* Links never shrink: the global 44px touch target replaces the flex
+            min-width, so long labels ran into each other ("Reiseführer
+            entdeckeErlebnisse") instead of the row scrolling (auditoria 29
+            out, Regression:P5). Same rule as .minho-chapters. A link reached
+            with Tab is scrolled fully into the row (revisão do PR #182, M1). */}
+        <div
+          className="container flex gap-6 overflow-x-auto no-scrollbar whitespace-nowrap py-2 text-sm"
+          onFocus={revealFocusedLink}
+        >
           <a
-            className="inline-flex min-h-11 items-center"
+            className="inline-flex min-h-11 shrink-0 items-center"
             href="#destination-homes"
           >
             {t("destinationGrowth.homes")}
           </a>
           <a
-            className="inline-flex min-h-11 items-center"
+            className="inline-flex min-h-11 shrink-0 items-center"
             href="#destination-seasons"
           >
             {t("destinationGrowth.seasons")}
           </a>
           <a
-            className="inline-flex min-h-11 items-center"
+            className="inline-flex min-h-11 shrink-0 items-center"
             href="#destination-guide"
           >
             {t("destinationGrowth.guide")}
           </a>
           {adventures.length > 0 && (
             <a
-              className="inline-flex min-h-11 items-center"
+              className="inline-flex min-h-11 shrink-0 items-center"
               href="#destination-experiences"
             >
               {t("destinationGrowth.experiences")}
@@ -194,10 +208,14 @@ export function DestinationPage({
           )}
         </div>
       </nav>
+      {/* On a phone the hero, the homes and the first section (why this
+          place) stay open; the seasons, the food and experiences and the
+          questions open on tap (GuideSection, decisão E15). Their chapter
+          links point at the element around each one, hence `anchor`. */}
       <WhereToStay destination={destination} properties={properties} />
       <WhyThisPlace destination={destination} />
       <div id="destination-seasons" className="scroll-mt-24">
-        <WhenToVisit destination={destination} />
+        <WhenToVisit destination={destination} anchor="destination-seasons" />
       </div>
       <div id="destination-guide" className="container py-8 scroll-mt-24">
         <h2 className="headline-lg mb-6">{t("siteUx.travelGuide")}</h2>
@@ -209,6 +227,7 @@ export function DestinationPage({
           <summary>
             {t("destinationDetail.guide.getHereTitleNamed", {
               name: destination.name,
+              ...placeVars(destination.slug, i18n.language, destination.name),
             })}
           </summary>
           <HowToGetHere destination={destination} />
@@ -231,6 +250,7 @@ export function DestinationPage({
           destination={destination}
           adventures={adventures}
           onAddToItinerary={onAddToItinerary}
+          anchor="destination-experiences"
         />
       </div>
       <TheJournal destination={destination} articles={articles} />

@@ -37,6 +37,21 @@ A opção só existe quando **todas** as condições se cumprem; caso contrário
 
 Toda a elegibilidade é calculada **no servidor** (`computePaymentPlan`), nunca no browser, e o servidor devolve também `planReason` (holdout, antecedência, valor, tarifa, método) para o ecrã de administração explicar ao CS porque é que um hóspede não viu a opção.
 
+**Medição de 27 de outubro de 2026** (`npm run report:leadtime` no Shell de produção; só reservas pagas pelo checkout 2.0, de julho a outubro de 2026):
+
+| Indicador | Valor |
+|---|---|
+| Reservas pagas | 46 |
+| Dias entre a reserva e o check-in | mediana 30,5 · média 57,9 |
+| Reservas a menos de 14 dias | 17 (37%) |
+| Reservas a 80 dias ou mais | 15 (33%) |
+| Tarifa não reembolsável | 24 (52%) |
+| Estadia ≥ 1 000 € | 32 (70%) |
+| **Elegíveis para duas partes** | **14 (30%)**, 33 168 € de estadia, 16 584 € para a 2.ª cobrança |
+| Fora por tarifa · por antecedência · por valor | 26 · 4 · 2 |
+
+Leitura: o filtro que pesa é a tarifa (metade dos hóspedes já escolhe a não reembolsável e paga tudo), não o mínimo de 1 000 € nem a antecedência. Entre as reembolsáveis, moderate e firm são quase todas elegíveis (5 de 5 e 11 de 11); strict_60 nunca (mediana de 13 dias de antecedência). Estes números contam quem reservou; quem desistiu por ter de pagar 100% não aparece aqui, e é isso que o holdout da Fase 3 mede.
+
 ### 2.2 Divisão exata
 
 Só a **estadia** se divide. Extras, receção e Flex entram por inteiro na parte de hoje.
@@ -102,7 +117,9 @@ Regra absoluta do motor: **nunca cobrar depois de H.** Se o servidor estiver em 
 
 O estado `manual` da versão 1 desapareceu: era ambíguo face ao hard stop e é exatamente onde caía o caso mais comum do luxo (hóspede que paga por transferência).
 
-### 2.6 Incentivo ao pagamento integral (decisão de 25 de outubro, revista a 26 de outubro)
+### 2.6 Incentivo ao pagamento integral (decisão de 25 de outubro, revista a 26 e a 28 de outubro)
+
+**Estado a 28 de outubro de 2026: opção C, sem incentivo.** O Ricardo desligou o Flex oferecido a quem paga tudo: o Flex é um extra pago, e dá-lo sem o hóspede o pedir tirava-lhe o valor e, quando ele já o tinha escolhido, o total mudava sem se perceber porquê. `FULL_PAYMENT_INCENTIVE` ficou `none` no Render (23:22 UTC) e `none` passou a ser o valor por omissão no código; `flex` volta a ligar a opção A. O funil de recuperação (docs/checkout_recovery.md) continua a oferecer o Flex no 3.º contacto, que é outra decisão.
 
 Objetivo, nas palavras do Ricardo: converter mais no site. A alavanca de conversão é a própria opção de duas partes (quem hoje desiste por ter de pagar 100% passa a poder reservar com metade). Convencer quem pode a pagar tudo já é um objetivo secundário, de tesouraria e de risco, e não pode custar conversão nem complicar o Guesty. Quando a reserva é elegível (2.1), o hóspede escolhe entre **pagar tudo agora** e **pagar em duas partes ao preço apresentado**; o incentivo da primeira opção é configurável (`FULL_PAYMENT_INCENTIVE = flex | discount | none`) e o piloto começa com a opção A.
 
@@ -136,7 +153,7 @@ Legal (opção B): é um desconto por momento de pagamento, não uma sobretaxa p
 10. **Guesty nunca cobra**: cartão nunca na carteira Guesty nas reservas em duas partes; fontes `website-*` fora de qualquer automação de pagamento e de qualquer message automation condicionada a pagamento; sentinela automática 2 h e 24 h depois de cada settle e todos os dias por linha (qualquer pagamento PENDING ou SUCCEEDED que não seja nosso dispara alerta e, se for um link de pagamento, o aviso "apaga o link, o site cobra a DD/MM"); webhooks `payments.*` do Guesty como segunda camada, com health check da subscrição no digest.
 11. **Webhooks Stripe deduplicados** em `stripe_webhook_events` (event_id PK, `processed_at` só no fim; em falha responde 500 para a Stripe reenviar), e `payment_intent.payment_failed`, `charge.refunded`, `refund.failed`, `charge.dispute.created`, `payment_method.automatically_updated` subscritos.
 12. **Dinheiro recebido sem reserva nunca fica parado em silêncio**: um PI de saldo que suceda numa linha já terminal é reembolsado automaticamente, com alerta e linha no digest; um depósito cujo settle não feche em 72 h é verificado no Guesty e, se não existir reserva, reembolsado automaticamente com email ao hóspede (se existir, `needs_review`). Os alertas de "PAGO SEM RESERVA" passam a ter backoff (imediato, +1 h, +6 h, +24 h) e um alerta final em vez de 96 emails seguidos de silêncio.
-13. **Reembolso falhado não passa despercebido**: `refund.failed` → alerta com cópia ao Ricardo, nova tentativa diária automática, secção própria no digest; o E5 só sai depois de o reembolso estar `succeeded` ou `pending`.
+13. **Reembolso falhado não passa despercebido**: `refund.failed` → alerta com cópia ao Ricardo, secção própria no digest; o E5 só sai depois de o reembolso estar `succeeded` ou `pending`. **Sem nova tentativa automática** (decisão da Fase 2): a Stripe só devolve ao meio de pagamento original e manda combinar outra via com o cliente; repetir no mesmo cartão é inútil nos casos comuns (cartão cancelado, perdido) e, em `charge_for_pending_refund_disputed`, pagaria duas vezes. O reembolso falhado de uma 2.ª parte duplicada (`-dup`) só alerta e nunca marca a linha.
 14. **Email não é o único canal**: SMS em E3, E3b e no aviso da véspera do cancelamento; bounces e complaints do Resend (webhook) → `needs_review` + alerta; o digest lista "emails críticos não entregues".
 
 ### 3.2 O que cada pessoa vê
@@ -173,7 +190,7 @@ Antes da Fase 3 faz-se um **teste de mesa com o CS real**: dar-lhes uma reserva 
 6. **Pagamento**: o mesmo `PaymentElement` e `stripe.confirmPayment`. "A processar a primeira parte…".
 7. **Obrigado**: "Primeira parte paga com cartão" + bloco "O seu plano de pagamento" + botão "Gerir o pagamento".
 8. **Email de confirmação** com a secção do plano, o prazo de cancelamento com data e hora, a indicação de que não há direito de livre resolução e o botão "Gerir o pagamento".
-9. **Página "A segunda parte da sua estadia"** (`/:lang/booking/balance/:intentId?t=HMAC`): estado; "Pagar {{amountLater}} agora"; "Usar outro cartão" (página própria com nova caixa de autorização); em `needs_action` por 3DS, "Confirmar com o cartão ••••1234" que só corre a autenticação; "Cancelar a reserva" (se hoje ≤ D: cancela e reembolsa de imediato, mostra o resumo do reembolso e envia confirmação escrita; se hoje > D: mostra a política de 100% e abre um pedido ao CS com prazo); "Preciso de ajuda" (pausa a automação até uma data visível e abre `needs_review`). Quando a linha é terminal a página mostra o estado e não monta Elements.
+9. **Página "A segunda parte da sua estadia"** (`/:lang/booking/balance/:intentId#t=HMAC`, token no fragmento): estado; "Pagar {{amountLater}} agora"; "Usar outro cartão" (página própria com nova caixa de autorização); em `needs_action` por 3DS, "Confirmar com o cartão ••••1234" que só corre a autenticação; "Cancelar a reserva" (se hoje ≤ D: cancela e reembolsa de imediato, mostra o resumo do reembolso e envia confirmação escrita; se hoje > D: mostra a política de 100% e abre um pedido ao CS com prazo); "Preciso de ajuda" (pausa a automação até uma data visível e abre `needs_review`). Quando a linha é terminal a página mostra o estado e não monta Elements.
 10. Lembretes, cobrança, falha, cancelamento: secção 2.4. Pré-chegada e check-in como hoje, com uma verificação nova: a automação de instruções de chegada do Guesty tem de ter a condição "fully paid" ou, em alternativa, nenhuma reserva em `needs_review` pode chegar à véspera sem decisão (escalada obrigatória em H−2).
 
 Regras de voz: valor, data e cartão nunca em tooltip ou acordeão; prazos sempre com hora e "hora de Lisboa"; sem urgência inventada (o único prazo comunicado é o real); no máximo 2 lembretes antes e 2 avisos depois de uma falha; nenhum email convida a responder com dados de cartão; o Flex incluído nunca se chama "seguro" nem "oferta por tempo limitado"; se algum dia se ligar a opção B, o desconto de 1% nunca é "promoção" nem aparece com preço riscado, e diz sempre que vale "independentemente do método de pagamento" (6.7).
@@ -342,7 +359,7 @@ Migrações no boot em `server/_core/index.ts` (~L539-640), no bloco idempotente
 
 **Tabela `guesty_reservation_snapshots`** (opcional, para a reconciliação diária e o digest "alteradas no Guesty"): `reservation_id`, `snapshot json`, `taken_at`.
 
-**Funções em `server/db.ts`** (todas com claim por UPDATE condicional e filtro `livemode = ? AND site_origin = ?`, molde `claimRecoveryStage`/`markBookingIntentPaid`): `insertScheduledPayment`, `getScheduledPaymentByIntent/ByReservation`, `listForReconciliation`, `applyReconciliation`, `listReminderDue(stage)`, `claimReminderStage`, `listDueScheduledPayments`, `claimScheduledPaymentForCharge(id, source)`, `setBalancePaymentIntentId`, `markScheduledPaymentSucceeded` (WHERE status IN ('charging','retry','needs_action')), `markScheduledPaymentRetry`, `markScheduledPaymentNeedsAction`, `markPaidExternally`, `markNeedsReview(reason, dueAt)`, `releaseStuckCharging` (só `claim_source='sweep'`, depois de ler o PI), `listHardStopDue` (estados `scheduled`, `retry`, `needs_action`; exclui `claim_source='guest'` com `claimed_at` < 60 min), `claimScheduledPaymentForCancel`, `claimEffect(id, column)`, `markRefund`, `markCancelledUnpaid`, `markCancelledByGuest`, `updateScheduledPaymentCard`, `insertCardMandate`, `listBalanceDigest`, `listOpenExceptions`.
+**Funções em `server/db.ts`** (todas com claim por UPDATE condicional e filtro `livemode = ? AND site_origin = ?`, molde `claimRecoveryStage`/`markBookingIntentPaid`): `insertScheduledPayment`, `getScheduledPaymentByIntent/ByReservation`, `listForReconciliation`, `applyReconciliation`, `listReminderDue(stage)`, `claimReminderStage`, `listDueScheduledPayments`, `claimScheduledPaymentForCharge(id, source)`, `setBalancePaymentIntentId`, `markScheduledPaymentSucceeded` (WHERE status IN ('charging','retry','needs_action')), `markScheduledPaymentRetry`, `markScheduledPaymentNeedsAction`, `markPaidExternally`, `markNeedsReview(reason, dueAt)`, `releaseStuckCharging` (só `claim_source='sweep'`, depois de ler o PI), `listHardStopDue` (estados `scheduled`, `retry`, `needs_action`; exclui `guest_active_at` < 60 min), `claimScheduledPaymentForCancel`, `claimEffect(id, column)`, `markRefund`, `markCancelledUnpaid`, `markCancelledByGuest`, `updateScheduledPaymentCard`, `insertCardMandate`, `listBalanceDigest`, `listOpenExceptions`.
 
 ### 5.3 Agendador e sweep
 
@@ -497,17 +514,68 @@ Cada fase entra em produção sozinha e deixa o sistema melhor mesmo que a segui
 
 ### Fase 0 · Endurecer o que existe e medir (M, sem UI, sem mudar preço)
 
-**Estado a 27 de outubro de 2026 (branch `feat/two-parts-fase0`)**: feito em código e testado, o acerto do folio sem fee fantasma e com carimbo nos três ramos, o registo idempotente pela nota com o id do PI e pelo carimbo `guestyPaymentRecorded`, os POST financeiros do Guesty sem repetição em resultados ambíguos, o guard de ambiente do sweep, os alertas de pago sem reserva com calendário e último aviso, o calendário das duas partes como módulo puro (`server/services/payment-plan.ts`) e o `npm run report:leadtime`. Por fazer, porque precisa de acessos que esta máquina não tem: correr o relatório no Shell do Render, os testes de 1 € no Guesty, a auditoria das automações e mensagens do Guesty, o prefixo do descritor no Stripe e a verificação Hostkit.
+**Em produção desde 27 de outubro de 2026, 17:20 UTC (PR #155).** **Estado a 27 de outubro de 2026 (branch `feat/two-parts-fase0`)**: feito em código e testado, o acerto do folio sem fee fantasma e com carimbo nos três ramos, o registo idempotente pela nota com o id do PI e pelo carimbo `guestyPaymentRecorded`, os POST financeiros do Guesty sem repetição em resultados ambíguos, o guard de ambiente do sweep, os alertas de pago sem reserva com calendário e último aviso, o calendário das duas partes como módulo puro (`server/services/payment-plan.ts`) e o `npm run report:leadtime`. Por fazer, porque precisa de acessos que esta máquina não tem: correr o relatório no Shell do Render, os testes de 1 € no Guesty, a auditoria das automações e mensagens do Guesty, o prefixo do descritor no Stripe e a verificação Hostkit.
 
 Entregas: `feeAdjusted` nos três ramos, comparando com `money.totalPrice` e carimbando antes de qualquer registo (GY-Huf4Lp8L); expor `payments[].note`/`_id` em `fetchReservationPaymentState` e saltar `recordExternalPayment` quando já existe nota com o id do PI; carimbo `guestyDepositRecorded`; `retry: false` nos POST/PUT financeiros do cliente Guesty; guard de ambiente no `startCardSettleSweep`; backoff e alerta final nos alertas de settle; `scripts/lead-time-report.ts` (`npm run report:leadtime`); auditoria escrita de automações de pagamento, message automations, tracker e permissões do CS no Guesty; prefixo do statement descriptor no Dashboard Stripe e validação de `calculated_statement_descriptor`; verificação Hostkit da 5.13 na mesma reserva de teste; **testes de 1 €**: (a) PI com `customer` + `setup_future_usage` numa listagem de teste e depois tentativa de `attachCardToGuesty`, para registar a mensagem de erro; (b) `POST /v1/payments/record` com `shouldBePaidAt` futuro, para ver se o Guesty mostra "Next payment" sem executar e se a conversão em pagamento registado funciona; (c) GET da reserva com `fields: "money status"` para confirmar que `payments[].note` e `money.totalPrice` vêm; (d) `POST /v1/price-adjustments/manual-total-amount` com AFE negativa de 1 € (5.5, passo 2b), para confirmar que aceita valor negativo, que o total do folio e o `balanceDue` descem exatamente isso, que o owner statement não mexe e como a Hostkit a fatura; na mesma reserva, `POST /v1/payments/record` pelo saldo e uma tentativa acima do saldo.
 Critérios de aceitação: `guesty-openapi-paypal.test.ts` cobre o registo parcial com carimbo, o salto por nota e o POST que responde 500 depois de persistir; `checkout-card-charge.test.ts` prova que a 2.ª passagem do settle com `priceGap` não duplica fee nem pagamento; `npm test` e `npm run test:checkout:sandbox` verdes; relatório de lead time com a % de reservas de 2026 com check-in a ≥ 27/34/50/80 dias; resultados dos testes de 1 € e os nomes de campo verificados registados neste documento.
 
 ### Fase 1 · Modelo de dados, matemática do plano e desconto, dormentes (L)
 
+**Em produção desde 27 de outubro de 2026, 22:26 UTC (PR #156), dormente.** Feito em código e testado. O plano decide-se no servidor (`computePaymentOffer`/`computePaymentPlan` em `checkout-pricing.ts`, ponte com o intent em `checkout-plan.ts`); `createCardCharge` aceita `plan`, `mandateAccepted` e `flexImmediateConsent`, cobra a 1.ª parte com Customer da plataforma, regista o mandato com o texto renderizado no servidor (`two-parts-mandate.ts`, pt e en) e recusa duas partes indisponíveis em vez de cair para 100%; o settle valida o depósito e a divisão contra o servidor, regista no Guesty só a metade da estadia, grava a linha da 2.ª parte (`checkout_scheduled_payments`) antes de registar o pagamento e nunca põe o cartão na carteira do Guesty; o `getIntent` devolve uma projeção explícita e a oferta (`paymentPlan`) com os valores e o texto do mandato; o webhook do cartão regista cada evento em `stripe_webhook_events`; o funil de recuperação marca a origem do Flex oferecido. **Guarda**: `TWO_PARTS_BALANCE_ENGINE_READY = false` em `payment-plan.ts` impede a opção em modo live da Stripe, mesmo com a flag ligada, até o motor da 2.ª parte (Fase 2) existir. Decisões tomadas na implementação, depois de duas voltas de revisão adversarial:
+- o grupo de controlo sorteia-se só entre reservas elegíveis (o motivo que o CS lê é a tarifa ou a antecedência, e a medição compara iguais com iguais);
+- o Flex oferecido por pagamento integral só existe quando o pedido traz `plan` explícito, isto é, quando o ecrã mostrou as duas opções; o checkout de hoje, sem seletor, nunca o dá, mesmo com a flag ligada;
+- essa oferta vale 7 dias, sai quando o hóspede passa a duas partes, quando a reserva deixa de ser elegível, quando muda de tarifa, datas ou hóspedes, e quando expira; em todos os casos o Flex volta à escolha do hóspede (`flex_gift_prev_flex`, atualizado a cada clique dele), e nunca se cobra um Flex que ele não escolheu;
+- o settle lê o Flex como foi cobrado: `flexCents` > 0 no PI é Flex pago; 0 só conta como oferecido se havia uma oferta em vigor no pagamento ou agora (um Flex ligado no intent depois de o PI existir, sem oferta, continua a parar o settle, como no main); os emails e o manifesto recebem essa mesma leitura; no PI de duas partes valida ainda o valor, a divisão e as datas da política da tarifa do intent antes de criar a reserva;
+- um PI só se reaproveita se as componentes do preço gravadas nele (estadia, extras, receção, Flex, linhas, incentivo) forem iguais às de agora, não só o total; num PI de duas partes também as condições autorizadas (divisão, política, datas, versão e hash do mandato);
+- o NIF vai na nota da reserva (o campo do Guesty que a Hostkit lê continua por confirmar);
+- se a BD estiver em baixo no arranque, as migrações repetem-se em segundo plano até o esquema estar confirmado; com as colunas em falta depois de migrar, alerta ops em vez de matar o processo.
+
+Fica por fazer, com dono:
+- opção B (1%): está só na matemática, porque o acerto do folio por Price Adjustments não foi provado (teste de 1 € d); `FULL_PAYMENT_INCENTIVE=discount` é recusado e fica `none`;
+- emails e manifesto ainda mostram o total como pago (Fase 2, com as linhas do plano);
+- Klarna e PayPal não recebem o Flex oferecido a não ser que já exista uma oferta em vigor dada no cartão; a regra final é decisão de UI na Fase 3;
+- registo do depósito no Guesty protegido só pela nota com o id do PI e pelo lock em processo; o claim por efeito (`guesty_deposit_recorded_at`) entra com o motor na Fase 2, antes de haver mais de uma instância;
+- verificar no Dashboard da Stripe se os recibos automáticos estão ligados: com Customer e email, os hóspedes em duas partes passariam a receber o recibo da Stripe;
+- o critério da reserva de teste no Guesty precisa de uma listagem de teste e da chave de teste da Stripe (Ricardo).
+
 Entregas: `computePaymentPlan` em `checkout-pricing.ts` sobre o módulo `payment-plan.ts` da Fase 0 (partes, datas por política, elegibilidade, e o incentivo da 2.6: Flex incluído via `flex_gift_until` com `flex_gift_reason = 'full_payment'`; só na opção B, o desconto de 1% e o ajuste ao AF no folio antes de registar o pagamento, 5.5 passo 2b), atrás da flag; tabelas e colunas (5.2) com `livemode`; `ensureStripeCustomer` só para intents `two_parts`; `createCardCharge` plan-aware (amount, metadata, `customer` dentro de `paymentParams`, guard de retoma, registo do mandato em `checkout_card_mandates`, `wallet` força `full`); `getPaymentIntent` com `expand`; settle plan-aware (5.5, passo 2) atrás de `payment_plan='two_parts'`, sem `attachCardToGuesty`; propagação do NIF ao Guesty/Hostkit; `getIntent` com projeção explícita dos campos públicos (nunca `stripe_customer_id`, IP, hash) e `planReason`; `stripe_webhook_events` com `processed_at`; declaração de execução imediata do Flex registada no intent.
 Critérios: com as flags ausentes nada muda para nenhum hóspede (sandbox `checkout-flow.test.ts` inalterado passa; novos casos com `customer`/`part` e montantes da primeira parte); testes puros de `computePaymentPlan` (datas por política, arredondamento ao euro, incentivo só em reservas elegíveis, NR e código nulo → `full` sem incentivo, C < hoje + 10 → `full` sem incentivo, estadia < mínimo → `full` sem incentivo, wallet → `full` com incentivo; na opção B, desconto de 1% ao euro e acumulável com cupão); migração idempotente em dois boots consecutivos; teste que falha se uma coluna nova aparecer na resposta de `getIntent`; reserva de teste paga por inteiro (com Flex incluído, ou com desconto na opção B) fica no Guesty com folio igual ao cobrado e `balanceDue` 0, e a Hostkit fatura pelo valor cobrado com o NIF quando pedido.
 
 ### Fase 2 · Motor de cobrança, rede de segurança e ecrã Saldos (L + L)
+
+**Estado a 28 de outubro de 2026 (PR #158, a entrar em produção dormente).** Dividida em três entregas, todas dormentes até `CHECKOUT_BALANCE=true` e até `TWO_PARTS_BALANCE_ENGINE_READY` passar a true:
+- **2a, motor (branch `feat/two-parts-fase2`)**: `server/services/checkout-balance.ts` com o sweep de 10 min (linhas presas, reconciliação com o Guesty, lembretes E1/E2, cobrança off-session em dois passos com retentativas C+1 e C+3, efeitos com um claim cada, avisos E3/E3b com SMS, paragem dura com cancelamento no Guesty por `PUT /v1/reservations-v3/{id}/status`, reembolso integral e E5), webhook dos PIs do saldo (só estado), digest diário às 09:00, `GET /api/health/balance-scheduler`, emails do plano nas 9 línguas, SMS por Twilio (desligado sem credenciais), linhas do plano na confirmação e no manifesto.
+- **2b, página do saldo** (`/{lang}/booking/balance/{intentId}#t=…`, `client/src/pages/booking/BalancePage.tsx`, router `balance`): pagar agora com o cartão guardado (o browser confirma e só pede 3DS se o banco quiser), outro cartão (SetupIntent da plataforma e nova autorização registada em `checkout_card_mandates` com `source = card_change`), cancelar dentro do prazo com reembolso na hora, "Preciso de ajuda" (pausa e chama um humano), novo link por email; textos `payPlanPage.*` nas 9 línguas.
+- **2c, ecrã Saldos** (admin → Saldos, `server/routers/balance-admin.ts`, só utilizadores com papel admin, cada ação registada em `checkout_admin_actions` antes de correr) e **runbook do CS** (`docs/runbook_cs_duas_partes.md`).
+
+Decisões tomadas na Fase 2 (depois de uma revisão adversarial com 32 achados confirmados, todos corrigidos com testes):
+- o relógio dos 7 dias de aviso só arranca quando o email E3 sai mesmo (o fornecedor aceitou); sem isso a linha nunca é cancelada sozinha e vai para um humano; quando os 7 dias já não cabem antes de D−1, as retentativas continuam e em H decide um humano;
+- o cancelamento em H só avança com uma leitura fresca do Guesty (reserva ativa, mesmas datas, sem pagamento por fora) e nunca reembolsa antes de o Guesty confirmar o cancelamento;
+- o token do link vai no fragmento (`#t=`), que nunca chega ao servidor nem à analítica;
+- o hóspede que cancela dentro do prazo recebe a 1.ª parte (o Flex fica retido depois de 14 dias da compra) e a 2.ª, se já paga; a equipa pode "devolver tudo";
+- um segundo pagamento da 2.ª parte (hóspede e sweep ao mesmo tempo) é devolvido na hora, automaticamente;
+- um payment link ou pagamento pendente no Guesty suspende a cobrança automática e avisa.
+- uma reserva cancelada, alterada (datas, casa, total) ou paga em parte por fora no Guesty passa a `needs_review` com alerta, nunca a reembolso automático: o reembolso por linhas (extras com data, Flex) pede uma decisão e fica para o ecrã Saldos.
+
+Segunda revisão adversarial (28 de outubro, 34 achados confirmados, corrigidos com testes):
+- o escudo "o hóspede está a pagar" (60 min) é `guest_active_at`, escrito só por ações do hóspede ("Pagar agora", também a reutilizar o PI, e "Usar outro cartão"); nenhum claim do sweep ou do admin o apaga, e trava a paragem dura, a pausa e os cancelamentos do admin;
+- uma cobrança presa volta ao estado de onde veio (`claim_prev_status`): uma tentativa do admin numa linha agendada nunca acaba em `needs_action` nem manda um E3 falso;
+- a leitura da página é um POST (`balance.view`, token no corpo), com um limitador próprio de 30 pedidos por minuto por IP; os pedidos de ajuda geram no máximo um alerta por linha a cada 15 min;
+- os textos de reembolso (página, E5/E7, ecrã Saldos) nomeiam os cartões dos pagamentos (1.ª parte e, se paga noutro, a 2.ª), nunca o cartão atual da linha; um reembolso falhado ou resolvido à mão nunca aparece ao hóspede como "devolvido ao cartão";
+- "Devolver tudo" é o cancelamento pela equipa: email neutro ("Cancelámos a sua reserva e devolvemos…") e estado "Cancelada pela equipa";
+- `failure_notice_stage` 3 = véspera fechada sem E3b (véspera perdida, sem email/link, ou aviso de 7 dias que não cabe antes de H): nem E3b ao hóspede nem alerta "cancela amanhã"; o digest separa essas linhas em "DECISÃO HUMANA ANTES DE D";
+- com `CHECKOUT_BALANCE=false` no serviço de produção, um pagamento pela página corre os efeitos (Guesty, nota, E4) no webhook e o digest sai na mesma, a abrir com "MOTOR DESLIGADO";
+- um `refund.failed` fica em "REEMBOLSOS POR RESOLVER" no digest, de qualquer idade, até a equipa o marcar "resolvido à mão" no ecrã Saldos (`refund_status = manual`, sem email automático ao hóspede).
+
+Terceira e quarta revisões adversariais (28 de outubro, 9 + 3 achados confirmados, corrigidos com testes):
+- depois de uma troca de cartão, um PI do hóspede ainda aberto no cartão antigo não trava a cobrança no cartão novo: o escudo de 60 min só vale para um PI no cartão atual da linha (antes, a reserva podia ser cancelada em H com um cartão válido gravado);
+- as retentativas contam pela data: um "Cobrar agora" do admin não apaga C+1 nem C+3, que o E3 prometeu; só uma retentativa já passada (sweep atrasado) é compensada uma hora depois;
+- um pagamento que chega com a linha a rever por causa do Guesty (reserva cancelada ou alterada, pagamento por fora ou pendente) não fecha a linha como paga, não regista nada no Guesty e não manda o E4: o pagamento fica gravado na linha (`balance_payment_intent_id`, `succeeded_at`), que continua a rever, com um alerta a pedir a decisão; "Retomar" mantém a estadia (fecha paga, com os efeitos, só com o pagamento ainda inteiro na Stripe) e "Devolver tudo" devolve as duas partes; numa pausa ou num aviso impossível fecha paga logo;
+- `refund.failed` soma as falhas dos dois reembolsos (`refund_id` guarda os dois ids) e um evento repetido não desfaz o "resolvido à mão";
+- com o motor desligado, o digest só sai com linhas abertas, reembolsos por resolver ou cancelamentos do dia (antes do lançamento não há email vazio todos os dias) e não promete cobranças nem cancelamentos automáticos;
+- o limitador da API do saldo lê o procedimento como o adaptador do tRPC (corta o caminho cru depois da última `/` e só depois descodifica): nem um segmento a mais nem uma barra codificada (`%2F`) o contornam.
+
+Fica por fazer na Fase 2, com dono: webhooks do Guesty e do Resend (o polling diário cobre a ausência dos do Guesty); "Recalcular datas" e reembolso de uma linha de extra no ecrã Saldos; `report:balances`; o monitor externo do `/api/health/balance-scheduler` (conta num serviço de monitorização, Ricardo); o fornecedor de SMS (conta Twilio e as variáveis `CHECKOUT_SMS_PROVIDER`, `TWILIO_*`, Ricardo; sem elas só há email); os dois ciclos completos em modo de teste da Stripe antes de passar `TWO_PARTS_BALANCE_ENGINE_READY` a true; depósitos sem reserva há mais de 72 h (decisão 13) continuam no alerta de settle existente.
 
 Entregas: `checkout-balance.ts` completo (5.3) com reconciliação Guesty antes de cada ação; webhooks Stripe (só estado), Guesty (cancelamentos, pagamentos de terceiros) e Resend (bounces); polling diário das reservas `website-*`; página de saldo com token (pagar agora, confirmar 3DS no mesmo cartão, outro cartão com SetupIntent e nova autorização, cancelar com reembolso automático dentro de D, "Preciso de ajuda", estado cancelado); ecrã de administração "Saldos" (5.12); `PAYPLAN_I18N` e SMS nas 9 línguas; linhas novas na confirmação e no manifesto; digest diário com as secções de 3.3; `/api/health/balance-scheduler` e monitor externo; `report:balances`; verificação das notas de crédito na Hostkit e campo "NC emitida" no ecrã Saldos (5.13); `cancelAndRefundIntent`; guard de ambiente e `livemode`; migração dos pagamentos Guesty para `/v1/payments*` e reservations-v3 (arranca em paralelo); `docs/checkout_spec.md` §7/§15 atualizados ("Um total, duas datas"); runbook do CS de uma página.
 Critérios: dois ciclos completos em modo de teste com os 4 cartões e H encurtado por env (sucesso MIT; `needs_action` resolvido na página só com 3DS; retries e cancelamento + reembolso + NC + E5; cancelamento pelo hóspede com reembolso automático + E7; pagamento por fora detetado → `paid_externally`; payment link do Guesty detetado → alerta sem mudar de estado); teste "DEV cannot read or claim" (molde `checkout-recovery.test.ts`); testes de concorrência da cobrança e do hard stop; webhook antes do UPDATE; hóspede a pagar às 11:50 de H; completude i18n nas 9 línguas; digest recebido 3 dias seguidos em staging; health check a falhar quando o sweep para e **alerta de teste do monitor recebido no telemóvel do Ricardo**; segundo utilizador Stripe com perfil restrito criado.
@@ -516,6 +584,33 @@ Critérios: dois ciclos completos em modo de teste com os 4 cartões e H encurta
 
 Entregas: hint no widget, linha no passo 1, seletor no passo 3 com o desconto de 1% no card "tudo agora" e ECE escondido em duas partes, linha "Desconto por pagamento integral" no resumo, caixa de autorização, bloco pré-contratual para todos os planos, resumo, barra mobile, botão, thank-you, `/account`; chaves novas nos 9 locales (`npm run i18n:check`); CGV novas completas (6.1) sem link ODR e com Livro de Reclamações; política de privacidade (6.4); identificação da empresa no rodapé; vista gravada e notificações no Guesty; fornecedor de SMS configurado; `CHECKOUT_TWO_PARTS=true` e `CHECKOUT_BALANCE=true` em produção com holdout 10%, só cartão, só tarifas reembolsáveis, estadia ≥ 1 000 €.
 Critérios: uma reserva real em duas partes numa listagem de teste em produção (1 €) ponta a ponta, incluindo faturas e NC; digest diário a chegar; dashboard com adesão, conversão vs holdout, lead time, taxa de falha, recuperação, cancelamentos automáticos e pelo hóspede; zero cobranças no Guesty para fontes `website-*` no primeiro mês; teste de mesa do CS repetido com o runbook final e sem erros de dinheiro.
+
+**Estado a 28 de outubro de 2026 (PR #161, dormente).** Em código:
+- o seletor "Quando prefere pagar?" no passo do pagamento;
+- a caixa da autorização, com o texto do servidor tal como vem;
+- em duas partes, só cartão, com botão "Pagar X agora" e "Depois, Y a <data>";
+- o resumo com Total, Hoje e a data, e a barra móvel;
+- "Flex · incluído" com "tudo agora";
+- o plano na página de obrigado;
+- os textos nas 9 línguas;
+- `?twoParts=1` no checkout demo, para QA.
+
+Decisões do Ricardo (28 out):
+- **sem SMS**: os avisos saem só por email, e não se configura Twilio;
+- o monitor externo do `/api/health/balance-scheduler` cria-o o Claude quando o motor for ligado.
+
+Falta:
+- revisão nativa do mandato nas 7 línguas traduzidas a 28 out (versão `2026-10-28.v2`, hoje `2026-10-29.v3`, obrigatória em DE, FR e NL); a v2 também tirou "e SMS" do texto validado pelo André, que tem de confirmar; a v3 só mexeu no italiano (artigo antes de 8 e 11, «l'11 novembre», e repetido em cada data das retentativas);
+- o bloco pré-contratual e as CGV novas, que o André tem de ver;
+- a dica no widget e a linha no passo 1;
+- os ciclos completos em modo de teste da Stripe, antes de `TWO_PARTS_BALANCE_ENGINE_READY`.
+
+**O que a Fase 1 exige do ecrã (escrito a 27 de outubro de 2026, a partir das revisões):**
+- o `createCardCharge` tem de levar sempre `plan` quando o seletor está visível (também no caminho das wallets): sem `plan` não há Flex oferecido;
+- o ecrã mostra os valores e o texto do mandato que o `getIntent` devolve em `paymentPlan`, tal como vêm (o hash registado é desse texto), e envia `mandateAccepted` só com a caixa marcada;
+- depois de qualquer mudança de tarifa, datas, hóspedes ou quote, o checkout volta a ler o `getIntent` (`intent.flex`, `flexGiftUntil` e `paymentPlan`): o servidor pode ter retirado a oferta, e o ecrã não pode continuar a mostrar "Oferecido";
+- o auto-desmarcar do Flex abaixo de 1 500 € (`CheckoutPage.tsx`) não pode tirar o Flex oferecido por pagamento integral, que vale abaixo do limiar;
+- decidir se Klarna e PayPal recebem o Flex oferecido (hoje só o levam se a oferta já estiver em vigor, dada no cartão).
 
 ### Fase 4 · Alargar (M, depois de 60 dias de dados)
 
@@ -690,3 +785,11 @@ Verificadas a 24 e 25 de outubro de 2026, salvo indicação.
 1. **O incentivo ao pagamento integral deixou de ser o 1%** (o Ricardo aceitou outra forma): a recomendação é o Flex incluído para quem paga tudo (2.6, opção A), coerente com o funil de recuperação (Flex oferecido, nunca desconto) e com o mercado de luxo (paga-se tudo em troca de flexibilidade, não de preço). Strings, resumo e regras de voz atualizados em 4.1 e 4.2.
 2. **O 1% fica como opção B, suportado pelo preço de venda**: o Ricardo esclareceu que quem controla o valor de venda é o PriceLabs e que o valor do Guesty é indicativo, logo o 1% vai ao accommodation fare e é partilhado com o proprietário (5.5, passo 2b; decisão 16). O mesmo raciocínio passa a recomendação do priceGap para ajuste ao AF (decisão 17).
 3. **Fase 0 em código** no branch `feat/two-parts-fase0`: settle sem fee fantasma nem 2.º registo (GY-Huf4Lp8L), registo idempotente pela nota com o id do PI, POST financeiros do Guesty sem repetição ambígua, sweep só no serviço de produção, alertas de pago sem reserva com calendário (imediato, 1 h, 6 h, 24 h, último aviso) e cópia à gestão, módulo puro do calendário das duas partes e `npm run report:leadtime`. O que fica da Fase 0 depende de acessos (testes de 1 € no Guesty, auditoria das automações, prefixo do descritor no Stripe).
+
+## Registo de revisão (versão 4 → versão 5, 27 de outubro de 2026)
+
+1. **Fase 0 em produção** (PR #155, 17:20 UTC).
+2. **Fase 1 em código, dormente** no branch `feat/two-parts-fase1`: estado e decisões na secção 7, Fase 1. A guarda `TWO_PARTS_BALANCE_ENGINE_READY = false` impede a opção em modo live até à Fase 2.
+3. **O incentivo da 2.6 (opção A) passa a depender de uma escolha apresentada**: sem seletor no ecrã não há Flex oferecido. A oferta é retirada em qualquer caso em que deixe de se aplicar, e o Flex volta sempre à escolha do hóspede.
+4. **O grupo de controlo sorteia-se depois da elegibilidade** (2.1, Operação): só entre reservas que veriam a opção.
+

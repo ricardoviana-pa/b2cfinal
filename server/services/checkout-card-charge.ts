@@ -10,9 +10,13 @@ import { completeCheckoutIntent } from "./checkout-confirmation";
  * cliente + webhook como rede de segurança, idempotente via metadata do PI.
  */
 import { getBookingIntent, updateBookingIntent } from "../db";
+import { randomUUID } from "crypto";
 import { computeChargeBreakdown } from "./checkout-pricing";
+import { splitTwoParts, twoPartsInstants, twoPartsSchedule } from "./payment-plan";
+import { effectiveFlexChoice, intentPaymentPlan, intentPolicyCode } from "./checkout-plan";
 import { flexGiftActive } from "./recovery-funnel";
 import { resolveCleaningRates } from "../config/cleaning-rates";
+import { PETS_ONLY_SKUS } from "../config/checkout-extras";
 import {
   getPaymentIntent,
   updatePaymentIntentMetadata,
@@ -27,10 +31,12 @@ import {
   getReservationSettlementState,
   paymentRecordsIntent,
   addReservationServiceFee,
+  discountAccommodationFare,
   fetchPaymentProviderId,
   fetchReservationGuestId,
   attachGuestPaymentMethod,
   fetchReservationPaymentState,
+  type ReservationCouponOutcome,
 } from "./guesty-openapi-paypal";
 
 /** O que fazer ao folio do Guesty antes de registar o pagamento da estadia. */
@@ -83,10 +89,40 @@ async function waitForBalanceAtLeast(reservationId: string, targetEur: number): 
   return false;
 }
 
+/** Depois do desconto no alojamento: espera até o saldo descer ao valor
+ *  vendido (~9 s). Nunca lança. */
+async function waitForBalanceAtMost(reservationId: string, targetEur: number): Promise<boolean> {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const state = await fetchReservationPaymentState(reservationId);
+    if (state && typeof state.balanceDue === "number" && state.balanceDue <= targetEur + 0.5) return true;
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+  return false;
+}
+
+/**
+ * Até que parte do folio o site desconta sozinho. Cupões (15%) e planos
+ * tarifários diferentes ficaram entre 9% e 27% em nov/2026; um folio em dobro
+ * (50%) é outra coisa e vai para uma pessoa.
+ */
+export const AUTO_FARE_DISCOUNT_MAX_SHARE = 0.35;
+
+export function canAutoDiscountFare(gap: number, folioTotal: number): boolean {
+  return gap > 0 && folioTotal > 0 && gap <= folioTotal * AUTO_FARE_DISCOUNT_MAX_SHARE;
+}
+
 /** `bedrooms` alinha o preço de limpeza COBRADO com o MOSTRADO: o getExtras
  *  preça por quartos, e sem este dado uma casa fora da tabela caía no preço
  *  de 3 quartos na cobrança (auditoria set/2026, H2). */
-export function breakdownFromIntent(m: any, bedrooms: number | null = null) {
+export function breakdownFromIntent(
+  m: any,
+  bedrooms: number | null = null,
+  /** `at`: o instante que conta para as ofertas de Flex (no settle, o do
+   *  pagamento). `flexGift`: o que o PI cobrado diz sobre o Flex, quando se
+   *  sabe; ganha à leitura das datas da oferta. */
+  opts: { at?: number; flexGift?: boolean } = {},
+) {
+  const at = opts.at ?? Date.now();
   const q = (m?.quote ?? {}) as any;
   return computeChargeBreakdown({
     quoteTotal: Number(q.total ?? 0),
@@ -94,15 +130,39 @@ export function breakdownFromIntent(m: any, bedrooms: number | null = null) {
     nights: q.nights != null ? Number(q.nights) : null,
     reception: (m?.reception as any) ?? null,
     extras: (m?.extras as any) ?? null,
-    flex: !!m?.flex,
-    // Flex oferecido pelo funil de recuperação: vale para cartão, wallets,
-    // PayPal e Klarna porque todos passam por aqui
-    flexGift: flexGiftActive(m),
+    // Um Flex oferecido por pagamento integral que expirou volta à escolha do
+    // hóspede (effectiveFlexChoice): nunca se cobra um Flex que ele não pediu.
+    flex: effectiveFlexChoice(m, at),
+    // Flex oferecido (funil de recuperação ou pagamento integral): vale para
+    // cartão, wallets, PayPal e Klarna porque todos passam por aqui. No settle
+    // conta o que foi cobrado: avaliada à hora do settle, uma oferta expirada
+    // entre o pagamento e um settle tardio (sweep, até 48 h) punha o Flex no
+    // total esperado e a reserva nunca nascia.
+    flexGift: opts.flexGift ?? flexGiftActive(m, at),
     unitPriceOverrides: (() => {
       const r = resolveCleaningRates((m as any)?.listingId, bedrooms);
       return { "daily-cleaning": r.daily, "deep-cleaning": r.deep };
     })(),
   });
+}
+
+/**
+ * O breakdown que o checkout cobra para um intent, com os dados da casa: a
+ * limpeza pela tipologia (número de quartos) e sem extras de animais numa
+ * casa que não os aceita. É o cálculo do createCardCharge. Quem mostra,
+ * valida ou devolve valores (emails, Klarna e PayPal, reembolsos por linha)
+ * tem de usar este: sem os quartos, as 20 casas fora da tabela de limpezas
+ * apareciam com o preço de 3 quartos, diferente do que o ecrã mostrou e do
+ * que o cartão cobrou. Fail-soft como o listingFacts (sem dados da casa,
+ * cai na tabela por omissão).
+ */
+export async function listingBreakdownFromIntent(m: any, opts: { at?: number; flexGift?: boolean } = {}) {
+  const { listingFacts } = await import("../routers/checkout");
+  const facts = await listingFacts(m?.listingId);
+  const safe = facts.pets
+    ? m
+    : { ...m, extras: ((m?.extras ?? []) as any[]).filter((e) => !PETS_ONLY_SKUS.includes(e?.sku)) };
+  return breakdownFromIntent(safe, facts.bedrooms, opts);
 }
 
 /**
@@ -134,6 +194,200 @@ export function resolveRatePlanId(intent: any, quote: any): string {
   return String(match?.ratePlanId ?? "").trim();
 }
 
+/**
+ * O que falta ao intent para a reserva poder ser criada: nome, email e telefone
+ * (o que o checkout exige no clique em Pagar e o que a folha do Apple Pay /
+ * Google Pay devolve). Devolve os campos em falta; vazio = pode avançar.
+ */
+export function assertGuestContact(guest: { firstName?: unknown; email?: unknown; phone?: unknown }): Array<"name" | "email" | "phone"> {
+  const missing: Array<"name" | "email" | "phone"> = [];
+  if (!String(guest.firstName ?? "").trim()) missing.push("name");
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(guest.email ?? "").trim())) missing.push("email");
+  if (!String(guest.phone ?? "").trim()) missing.push("phone");
+  return missing;
+}
+
+/** "28/06/2027" no calendário de Lisboa, para as notas do Guesty (ASCII). */
+function lisbonDayLabel(iso: string | undefined): string {
+  const d = iso ? new Date(iso) : null;
+  if (!d || !Number.isFinite(d.getTime())) return "data por confirmar";
+  return new Intl.DateTimeFormat("pt-PT", { timeZone: "Europe/Lisbon", day: "2-digit", month: "2-digit", year: "numeric" }).format(d);
+}
+
+function isoDate(raw: string | undefined, label: string): Date {
+  const d = raw ? new Date(raw) : null;
+  if (!d || !Number.isFinite(d.getTime())) throw new Error(`PI em duas partes sem ${label} valido`);
+  return d;
+}
+
+/**
+ * Grava a linha da 2.ª parte (checkout_scheduled_payments) para um depósito
+ * pago. Idempotente pelo UNIQUE(intent_id): uma 2.ª passagem devolve "exists".
+ * Datas, valores e cartão vêm do PI (o que foi autorizado e cobrado); o
+ * cartão lê-se com o payment_method expandido.
+ */
+async function recordTwoPartsSchedule(input: {
+  intentId: string;
+  intent: any;
+  pi: any;
+  reservationId: string;
+  confirmationCode: string;
+  depositStayCents: number;
+}): Promise<void> {
+  const { intentId, intent, reservationId, confirmationCode, depositStayCents } = input;
+  const pi = await getPaymentIntent(input.pi.id, undefined, { expand: ["payment_method"] });
+  const pm: any = pi.payment_method;
+  const paymentMethodId = typeof pm === "string" ? pm : pm?.id;
+  const customer = typeof pi.customer === "string" ? pi.customer : (pi.customer as any)?.id;
+  if (!paymentMethodId || !customer) {
+    throw new Error(`PI ${pi.id} em duas partes sem cartao guardado (pm=${paymentMethodId ?? "-"}, customer=${customer ?? "-"})`);
+  }
+  const meta = pi.metadata as Record<string, string>;
+  const balanceCents = Number(meta.balanceCents);
+  if (!Number.isSafeInteger(balanceCents) || balanceCents <= 0) throw new Error(`PI ${pi.id} em duas partes sem balanceCents valido`);
+  const chargeAt = isoDate(meta.chargeAt, "chargeAt");
+  const card = typeof pm === "object" && pm ? pm.card : null;
+  const { insertScheduledPayment, linkCardMandatesToSchedule, getScheduledPaymentByIntent } = await import("../db");
+  const { siteOriginForSchedule } = await import("./checkout-plan");
+  const id = randomUUID();
+  const outcome = await insertScheduledPayment({
+    id,
+    intentId,
+    livemode: !!pi.livemode,
+    siteOrigin: siteOriginForSchedule(),
+    reservationId,
+    confirmationCode: confirmationCode || null,
+    listingId: String(intent.listingId),
+    propertyName: intent.propertyName ?? null,
+    checkIn: String(intent.checkIn),
+    checkOut: String(intent.checkOut),
+    email: intent.email ?? null,
+    phone: intent.guestPhone ?? null,
+    locale: intent.locale ?? null,
+    currency: "EUR",
+    depositPaymentIntentId: pi.id,
+    depositCents: pi.amount,
+    depositStayCents,
+    balanceCents,
+    depositFiscalLines: { stayCents: depositStayCents, servicesCents: pi.amount - depositStayCents, lines: meta.lines ?? null },
+    stripeCustomerId: customer,
+    paymentMethodId,
+    cardBrand: card?.brand ?? null,
+    cardLast4: card?.last4 ?? null,
+    cardExpMonth: card?.exp_month ?? null,
+    cardExpYear: card?.exp_year ?? null,
+    policyCode: String(meta.policyCode),
+    freeCancelDeadline: isoDate(meta.freeCancelDeadlineAt, "freeCancelDeadlineAt"),
+    chargeAt,
+    hardStopAt: isoDate(meta.hardStopAt, "hardStopAt"),
+    nextAttemptAt: chargeAt,
+    status: "scheduled",
+  } as any);
+  const row = outcome === "exists" ? await getScheduledPaymentByIntent(intentId) : null;
+  const scheduledId = outcome === "inserted" ? id : (row as any)?.id;
+  if (scheduledId) await linkCardMandatesToSchedule(intentId, pi.id, scheduledId, paymentMethodId, card?.last4 ?? null);
+  // O cartão guardado pode ser mostrado na página do saldo ("••••1234"). Fail-soft.
+  const { allowPaymentMethodRedisplay } = await import("./stripe-klarna");
+  await allowPaymentMethodRedisplay(paymentMethodId).catch((e: any) =>
+    console.warn(`[TwoParts] allow_redisplay falhou pm=${paymentMethodId}: ${e?.message}`),
+  );
+  console.info(`[TwoParts] 2.a parte ${outcome === "inserted" ? "agendada" : "ja agendada"} intent=${intentId} reserva=${reservationId} em ${chargeAt.toISOString()}`);
+}
+
+/**
+ * O cupão da reserva tal como ficou carimbado no PI, para um settle retomado
+ * depois da criação (a quote já não se relê nesse passe).
+ */
+export function couponFromMetadata(meta: Record<string, string> | null | undefined): ReservationCouponOutcome | null {
+  const code = String(meta?.guestyCoupon ?? "").trim();
+  if (!code) return null;
+  if (meta?.guestyCouponStatus === "sent") return { code, status: "sent" };
+  if (meta?.guestyCouponStatus === "rejected") {
+    return { code, status: "rejected", error: String(meta?.guestyCouponError ?? "") };
+  }
+  return null;
+}
+
+/** Carimbo do cupão no PI (valores da metadata do Stripe: até 500 caracteres). */
+function couponMetadata(coupon: ReservationCouponOutcome | undefined): Record<string, string> {
+  if (!coupon) return {};
+  return {
+    guestyCoupon: coupon.code.slice(0, 100),
+    guestyCouponStatus: coupon.status,
+    ...(coupon.status === "rejected" ? { guestyCouponError: coupon.error.slice(0, 300) } : {}),
+  };
+}
+
+/** Texto da nota da reserva quando o folio ficou acima do vendido e o acerto
+ *  automático não entrou (ASCII). Com cupão diz o que lhe aconteceu. */
+export function couponGapNote(coupon: ReservationCouponOutcome | null, gap: number): string {
+  const what = !coupon
+    ? "Acerto automatico nao entrou"
+    : `Cupao ${coupon.code} ${coupon.status === "rejected" ? "recusado pelo Guesty" : "enviado ao Guesty mas sem desconto no folio"}`;
+  return ` ${what}: acertar em Guest folio > Adjust line item > Accommodation fare, menos ${gap.toFixed(2)} EUR.`;
+}
+
+function escapeAlertHtml(text: string): string {
+  return String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+/**
+ * O hóspede pagou com um cupão e o folio do Guesty ficou sem o desconto (o
+ * Guesty recusou o código, ou aceitou-o e não o aplicou). O CS acerta a
+ * tarifa de alojamento à mão, pelo valor exato da diferença. Nunca lança e
+ * nunca trava o settle: devolve se o email saiu.
+ */
+export async function alertCouponNotInFolio(input: {
+  reservationId: string;
+  confirmationCode: string;
+  propertyName?: string | null;
+  /** null: sem cupão (plano tarifário ou preço diferente no Guesty). */
+  coupon: ReservationCouponOutcome | null;
+  gap: number;
+  stayEur: number;
+  folioDueEur: number;
+  /** Porque é que o site não descontou sozinho (diferença grande, Guesty recusou…). */
+  autoFix?: string;
+}): Promise<boolean> {
+  try {
+    const { coupon, gap } = input;
+    const label = escapeAlertHtml(input.confirmationCode || input.reservationId);
+    const house = input.propertyName ? ` (${escapeAlertHtml(input.propertyName)})` : "";
+    const code = coupon ? escapeAlertHtml(coupon.code) : "";
+    const url = `https://app.guesty.com/reservations/${encodeURIComponent(input.reservationId)}/summary`;
+    const gapEur = gap.toFixed(2);
+    const why = !coupon
+      ? `o Guesty precificou a estadia acima do que o site vendeu`
+      : coupon.status === "rejected"
+        ? `o Guesty recusou o código e a reserva foi criada sem ele`
+        : `o código foi enviado ao Guesty sem erro, mas o folio não ficou com o desconto`;
+    const subject = coupon
+      ? `ACERTAR TARIFA NO GUESTY — cupão ${coupon.code} — ${input.confirmationCode || input.reservationId}`
+      : `ACERTAR TARIFA NO GUESTY — ${input.confirmationCode || input.reservationId}`;
+    const lines = [
+      `A reserva ${label}${house} foi paga no site${coupon ? ` com o cupão ${code}` : ""}, mas ${why}. ` +
+        `O site vendeu a estadia por ${input.stayEur.toFixed(2)} EUR e o Guesty pede ${input.folioDueEur.toFixed(2)} EUR: ` +
+        `${gapEur} EUR a mais.`,
+      ...(input.autoFix ? [`O site não fez o acerto sozinho: ${escapeAlertHtml(input.autoFix)}.`] : []),
+      coupon && coupon.status !== "rejected"
+        ? `<strong>A fazer no Guesty:</strong> abrir a reserva e ver o Guest folio. Se não houver linha de desconto do cupão ${code}: Adjust line item → Accommodation fare → menos ${gapEur} EUR, e o saldo deve ficar a 0. Se a linha de desconto lá estiver, a diferença é outra: não mexer e avisar a equipa técnica.`
+        : `<strong>A fazer no Guesty, hoje:</strong> abrir a reserva → Guest folio → Adjust line item → Accommodation fare → menos ${gapEur} EUR. Depois disso o saldo da reserva deve ficar a 0. A Hostkit emite a fatura de madrugada ao valor do folio.`,
+      `O hóspede não deve nada: não lhe pedir pagamento nem dados de cartão.`,
+      `Reserva: <a href="${url}">${url}</a>`,
+      ...(coupon && coupon.status === "rejected" && coupon.error
+        ? [`Resposta do Guesty ao código: ${escapeAlertHtml(coupon.error)}`]
+        : []),
+    ];
+    const { sendOpsAlert } = await import("./transactional-email");
+    const { FOLIO_ALERT_EMAIL } = await import("../config/alert-recipients");
+    // É o CS que acerta o folio: caixa do booking, sem cópia à gestão.
+    return await sendOpsAlert(subject, lines, { to: FOLIO_ALERT_EMAIL });
+  } catch (err: any) {
+    console.error(`[Card2b] alerta de cupao sem desconto nao saiu (${input.reservationId}): ${err?.message}`);
+    return false;
+  }
+}
+
 /** Cria a reserva Guesty (só estadia) para um PI card_v2 pago. Idempotente. */
 export function settleCardCharge(intentId: string, paymentIntentId: string) {
   return withCheckoutChargeLock(intentId, () => settleCardChargeUnlocked(intentId, paymentIntentId));
@@ -148,11 +402,37 @@ async function settleCardChargeUnlocked(intentId: string, paymentIntentId: strin
   if (pi.metadata?.flow !== "card_v2" || pi.metadata?.intentId !== intentId) {
     throw new Error("PI does not belong to this intent");
   }
+  // A 2.ª parte (Fase 2) nunca cria nem fecha a reserva: é um movimento à parte.
+  if (pi.metadata?.part === "balance") throw new Error("PI does not belong to this intent (2.a parte)");
   const m = await getBookingIntent(intentId);
   if (!m) throw new Error("intent not found");
+  // O plano é o que foi COBRADO: a metadata do PI só a escreve o servidor, no
+  // createCardCharge, junto com o valor. O intent diz o mesmo; se divergir,
+  // fica registado e manda o PI.
+  const twoParts = pi.metadata?.plan === "two_parts";
+  if (twoParts !== (intentPaymentPlan(m) === "two_parts")) {
+    console.error(`[TwoParts] plano do intent ${intentPaymentPlan(m)} difere do PI ${paymentIntentId} (${twoParts ? "two_parts" : "full"}) — segue o PI`);
+  }
+  const paidAt = typeof pi.created === "number" ? pi.created * 1000 : Date.now();
+  // O Flex oferecido decide-se pelo que foi COBRADO, confirmado pelo intent:
+  // - flexCents > 0 no PI: o Flex foi pago, nunca conta como oferecido (um PI
+  //   criado antes de uma oferta e pago depois de ela expirar continua certo);
+  // - flexCents 0: só é oferta se houve uma em vigor, no pagamento ou agora.
+  //   Um Flex ligado no intent depois de o PI existir, sem oferta nenhuma,
+  //   volta a dar diferença de valor e o settle pára (como sempre parou).
+  // Sem metadata (PIs antigos), a oferta lê-se no instante do pagamento.
+  const piFlexRaw = pi.metadata?.flexCents;
+  const piFlexCents = piFlexRaw != null && piFlexRaw !== "" ? Number(piFlexRaw) : NaN;
+  // `incentive: "flex"` só o servidor o escreve, quando ofereceu o Flex por
+  // pagamento integral nesse mesmo PI: é prova bastante, mesmo que a oferta
+  // tenha saído do intent depois (troca de tarifa, expiração).
+  const flexGiftAtPayment = Number.isFinite(piFlexCents)
+    ? piFlexCents === 0 && (pi.metadata?.incentive === "flex" || flexGiftActive(m, paidAt) || flexGiftActive(m))
+    : flexGiftActive(m, paidAt);
+  const breakdownOpts = { at: paidAt, flexGift: flexGiftAtPayment };
   const { listingFacts } = await import("../routers/checkout");
   const facts = await listingFacts((m as any).listingId);
-  let b = breakdownFromIntent(m, facts.bedrooms);
+  let b = breakdownFromIntent(m, facts.bedrooms, breakdownOpts);
 
   // Retomável: a reserva pode já existir de uma tentativa anterior (metadata do
   // PI, ou intent — inclui recuperação manual de um settle que morreu a meio).
@@ -160,22 +440,71 @@ async function settleCardChargeUnlocked(intentId: string, paymentIntentId: strin
     pi.metadata.guestyReservationId || (m as any).reservationId || null;
   let confirmationCode: string =
     pi.metadata.guestyConfirmationCode || (m as any).confirmationCode || "";
+  // Cupão com que a reserva foi pedida ao Guesty (carimbado no PI na criação).
+  let coupon: ReservationCouponOutcome | null = couponFromMetadata(pi.metadata as Record<string, string>);
 
   if (!reservationId) {
     if (pi.currency !== 'eur' || (m as any).paymentIntentId !== pi.id) throw new Error('Payment identity mismatch');
-    const trusted = await trustedStayQuote(m as any, typeof pi.created === 'number' ? pi.created * 1000 : Date.now());
+    const trusted = await trustedStayQuote(m as any, paidAt);
     assertQuotedTotal(m.quote, trusted.quote);
-    b = breakdownFromIntent({ ...m, quote: trusted.quote }, facts.bedrooms);
-    // Defesa central: o valor cobrado TEM de bater com a matemática do servidor
-    if (Math.abs(pi.amount - b.totalCents) > 1) {
-      console.error(`[Card2b] AMOUNT MISMATCH intent=${intentId} pi=${pi.amount}c expected=${b.totalCents}c — reserva NÃO criada`);
+    b = breakdownFromIntent({ ...m, quote: trusted.quote }, facts.bedrooms, breakdownOpts);
+    // Defesa central: o valor cobrado TEM de bater com a matemática do servidor.
+    // Em duas partes, com a primeira parte da divisão exata (spec 2.2), e a
+    // divisão gravada no PI tem de ser a mesma que o servidor recalcula.
+    const expected = twoParts ? splitTwoParts(b).depositCents : b.totalCents;
+    if (Math.abs(pi.amount - expected) > 1) {
+      console.error(`[Card2b] AMOUNT MISMATCH intent=${intentId} pi=${pi.amount}c expected=${expected}c — reserva NÃO criada`);
       throw new Error("charged amount does not match server pricing");
+    }
+    if (twoParts) {
+      const split = splitTwoParts(b);
+      if (
+        Number(pi.metadata.depositStayCents) !== split.depositStayCents ||
+        Number(pi.metadata.balanceCents) !== split.balanceCents ||
+        !pi.customer
+      ) {
+        console.error(
+          `[TwoParts] divisao do PI ${paymentIntentId} nao bate com o servidor (estadia ${pi.metadata.depositStayCents}/${split.depositStayCents}, ` +
+            `saldo ${pi.metadata.balanceCents}/${split.balanceCents}, customer ${pi.customer ? "sim" : "nao"}) — reserva NÃO criada`,
+        );
+        throw new Error("charged amount does not match server pricing");
+      }
+      // As datas autorizadas no mandato têm de ser as da política da tarifa
+      // que o hóspede está a pagar. Se o intent mudou de tarifa sem passar por
+      // nova cobrança, a 2.ª parte cairia noutra data: pára antes da reserva.
+      const schedule = twoPartsSchedule(intentPolicyCode(m), String((m as any).checkIn ?? ""));
+      const instants = schedule ? twoPartsInstants(schedule) : null;
+      if (
+        !schedule ||
+        !instants ||
+        pi.metadata.policyCode !== schedule.policyCode ||
+        pi.metadata.chargeAt !== instants.chargeAt.toISOString() ||
+        pi.metadata.hardStopAt !== instants.hardStopAt.toISOString() ||
+        pi.metadata.freeCancelDeadlineAt !== instants.freeCancelDeadlineAt.toISOString()
+      ) {
+        console.error(
+          `[TwoParts] datas do PI ${paymentIntentId} nao batem com a tarifa do intent ` +
+            `(${pi.metadata.policyCode}/${schedule?.policyCode ?? "-"}, C ${pi.metadata.chargeAt}/${instants?.chargeAt.toISOString() ?? "-"}) — reserva NÃO criada`,
+        );
+        throw new Error("charged amount does not match server pricing");
+      }
     }
     // O intent guarda o nome em guestFirstName/guestLastName (não existe
     // "guestName" em booking_intents — ler esse campo mandava "Guest -" para
     // o Guesty em todas as reservas 2b).
     const firstName = String((m as any).guestFirstName ?? "").trim();
     const lastName = String((m as any).guestLastName ?? "").trim();
+    // Nome, email e telefone têm de estar no intent antes da reserva: o cartão
+    // valida-os no clique e as wallets gravam os da folha antes da cobrança
+    // (flushPendingSaves). Sem eles não se cria uma reserva "Guest -" sem
+    // contacto: o settle pára aqui, o alerta de pago-sem-reserva avisa quem
+    // pode completar o intent, e o sweep volta a tentar (nada foi criado).
+    const missingContact = assertGuestContact({ firstName, email: (m as any).email, phone: (m as any).guestPhone });
+    if (missingContact.length) {
+      throw new Error(
+        `intent ${intentId} sem ${missingContact.join(", ")} — pagamento recebido, reserva NÃO criada até o intent ter nome, email e telefone`,
+      );
+    }
     const q = ((m as any).quote ?? {}) as any;
     const ratePlanId = resolveRatePlanId(m, q);
     if (!ratePlanId) {
@@ -184,6 +513,13 @@ async function settleCardChargeUnlocked(intentId: string, paymentIntentId: strin
           `e a reserva fica com preco e politica de cancelamento diferentes do que foi vendido`,
       );
     }
+    // O cupão vai na criação da reserva: o preço pago já tem o desconto, e sem
+    // ele o Guesty preçava a estadia cheia (Black Friday 2026: folio 15% das
+    // noites acima do pago, saldo aberto, Hostkit e proprietário sobre a tarifa
+    // sem desconto). Só o código que a quote do Guesty prova aplicado, relida
+    // agora mesmo (trustedStayQuote), nunca o do browser. Recusado, a reserva
+    // nasce sem ele e o acerto do folio abaixo avisa o CS.
+    const couponCode = trusted.reservationCouponCode;
     const res = await createReservationViaOpenApi({
       listingId: (m as any).listingId,
       checkIn: (m as any).checkIn,
@@ -196,14 +532,18 @@ async function settleCardChargeUnlocked(intentId: string, paymentIntentId: strin
       numberOfChildren: 0,
       numberOfInfants: 0,
       ...(ratePlanId ? { ratePlanId } : {}),
+      ...(couponCode ? { couponCode } : {}),
     } as any);
     reservationId = res.reservationId;
     confirmationCode = res.confirmationCode;
+    coupon = res.coupon ?? null;
     // Carimbo IMEDIATO, antes de qualquer passo falível (payment/nota): se o
     // resto falhar, o retry retoma ESTA reserva em vez de criar uma segunda.
+    // O cupão vai no mesmo carimbo: o passe retomado precisa dele para avisar.
     await updatePaymentIntentMetadata(paymentIntentId, {
       guestyReservationId: reservationId,
       guestyConfirmationCode: confirmationCode,
+      ...couponMetadata(res.coupon),
     }).catch((e: any) => console.error("[Card2b] stamp PI falhou:", e?.message));
     await updateBookingIntent(intentId, {
       reservationId,
@@ -212,6 +552,19 @@ async function settleCardChargeUnlocked(intentId: string, paymentIntentId: strin
   }
   if (!confirmationCode) {
     confirmationCode = (await fetchReservationConfirmationCode(reservationId)) ?? "";
+  }
+
+  // Duas partes: o que pagou hoje e o que fica agendado. A metade da estadia e
+  // o saldo vêm do PI (congelados na cobrança, validados acima na 1.ª passagem).
+  const depositStayCents = twoParts ? Number(pi.metadata.depositStayCents) : b.stayCents;
+  if (twoParts && !(Number.isSafeInteger(depositStayCents) && depositStayCents > 0)) {
+    throw new Error(`PI ${paymentIntentId} em duas partes sem depositStayCents valido`);
+  }
+  if (twoParts && pi.metadata.scheduleRecorded !== "1") {
+    // Logo a seguir ao carimbo da reserva (spec 5.5): sem esta linha ninguém
+    // cobraria a 2.ª parte. Falha → o settle lança e o sweep/webhook retoma.
+    await recordTwoPartsSchedule({ intentId, intent: m, pi, reservationId, confirmationCode, depositStayCents });
+    await updatePaymentIntentMetadata(paymentIntentId, { scheduleRecorded: "1" }).catch(() => {});
   }
 
   // O Guesty tem de receber o TOTAL da estadia do site (Ricardo, 21 ago): o
@@ -229,6 +582,8 @@ async function settleCardChargeUnlocked(intentId: string, paymentIntentId: strin
   // A divergência de um passe anterior sobrevive ao carimbo: sem isto, um
   // settle retomado escrevia a nota sem o aviso "não é dívida do hóspede".
   let priceGap = Number(pi.metadata.priceGap ?? 0) || 0;
+  // Desconto já feito no alojamento (deste passe ou de um anterior), para a nota.
+  let folioDiscounted = Number(pi.metadata.folioDiscounted ?? 0) || 0;
   if (pi.metadata.feeAdjusted !== "1") {
     const state = await getReservationSettlementState(reservationId);
     if (!state) {
@@ -267,22 +622,80 @@ async function settleCardChargeUnlocked(intentId: string, paymentIntentId: strin
         // "refused" (4xx): não se carimba. O registo abaixo capa no saldo do
         // Guesty e o próximo passe vê pagamentos no folio e já não mexe.
       } else if (decision.action === "price-gap") {
-        // Sentido contrário: o Guesty pede mais do que o site cobrou. NÃO se
-        // corrige o folio aqui — baixá-lo tira receita ao proprietário e isso é
-        // decisão comercial, não de código. Mas também não fica calado: o valor
-        // vai para o PI, para o log e para uma nota na própria reserva, para
-        // quem a abrir no Guesty ver que não há nada a cobrar ao hóspede.
-        priceGap = decision.gap;
-        console.error(
-          `[Card2b] PRECO DIVERGENTE reserva=${reservationId}: Guesty pede ${state.balanceDue} EUR, o site cobrou ${stayEur} EUR ` +
-            `(diferenca ${priceGap}) — o hospede NAO deve nada; nao lhe pedir pagamento`,
-        );
-        // Carimbado também aqui: era a falta deste carimbo que fazia o 2.º
-        // passe voltar a "acertar" o folio já pago (GY-Huf4Lp8L).
-        await updatePaymentIntentMetadata(paymentIntentId, {
-          feeAdjusted: "1",
-          priceGap: priceGap.toFixed(2),
-        }).catch(() => {});
+        // Sentido contrário: o Guesty pede mais do que o site cobrou (cupão que
+        // não passou, plano tarifário diferente). Decisão do Ricardo, 25 nov
+        // 2026: o que conta é o que foi vendido. O site desconta a diferença na
+        // tarifa de alojamento — o acerto que o CS fazia à mão em Adjust line
+        // item, partilhado com o owner — ANTES de registar o pagamento, para a
+        // reserva ficar paga, as mensagens do Guesty saírem, a Hostkit faturar
+        // o valor certo de madrugada e o owner ser calculado sobre o vendido.
+        // Uma diferença anormal (mais de 35% do folio) não se mexe sozinha.
+        const gap = decision.gap;
+        let autoFix: string | undefined;
+        let fixed = false;
+        if (!canAutoDiscountFare(gap, state.balanceDue)) {
+          autoFix = `diferença de ${gap.toFixed(2)} EUR é mais de ${Math.round(AUTO_FARE_DISCOUNT_MAX_SHARE * 100)}% do folio (${state.balanceDue.toFixed(2)} EUR) — confirmar antes de acertar`;
+        } else {
+          const outcome = await discountAccommodationFare(
+            reservationId,
+            gap,
+            paymentIntentId,
+            `Checkout do site: vendido por ${stayEur.toFixed(2)} EUR, o Guesty precava ${state.balanceDue.toFixed(2)} EUR. Acerto automatico do alojamento`,
+          );
+          if (outcome === "applied" || outcome === "already") {
+            fixed = true;
+            if (!(await waitForBalanceAtMost(reservationId, stayEur))) {
+              console.warn(`[Card2b] saldo ainda sem o desconto reserva=${reservationId} — o registo segue pelo valor vendido`);
+            }
+          } else if (outcome === "unknown") {
+            // 5xx/timeout: só o saldo diz se entrou. Entrou → segue. Não entrou
+            // (ou ainda invisível) → pára antes do registo; o próximo passe relê
+            // o folio, e a marca do PI na descrição impede um segundo desconto.
+            if (await waitForBalanceAtMost(reservationId, stayEur)) {
+              fixed = true;
+            } else {
+              throw new Error(`desconto no alojamento com resultado desconhecido reserva=${reservationId} — registo adiado`);
+            }
+          } else {
+            autoFix = "o Guesty recusou o acerto pela API";
+          }
+        }
+        if (fixed) {
+          priceGap = 0;
+          folioDiscounted = gap;
+          console.info(
+            `[Card2b] reserva=${reservationId}: Guesty pedia ${state.balanceDue} EUR, o site cobrou ${stayEur} EUR — ` +
+              `alojamento descontado em ${gap} EUR`,
+          );
+          await updatePaymentIntentMetadata(paymentIntentId, {
+            feeAdjusted: "1",
+            folioDiscounted: gap.toFixed(2),
+          }).catch(() => {});
+        } else {
+          priceGap = gap;
+          console.error(
+            `[Card2b] PRECO DIVERGENTE reserva=${reservationId}: Guesty pede ${state.balanceDue} EUR, o site cobrou ${stayEur} EUR ` +
+              `(diferenca ${priceGap}) — o hospede NAO deve nada; nao lhe pedir pagamento`,
+          );
+          // Carimbado também aqui: era a falta deste carimbo que fazia o 2.º
+          // passe voltar a "acertar" o folio já pago (GY-Huf4Lp8L).
+          await updatePaymentIntentMetadata(paymentIntentId, {
+            feeAdjusted: "1",
+            priceGap: priceGap.toFixed(2),
+          }).catch(() => {});
+          // O CS recebe o valor exato a tirar à Accommodation fare. Não se
+          // espera pelo email: o settle corre dentro do lock do intent.
+          void alertCouponNotInFolio({
+            reservationId,
+            confirmationCode,
+            propertyName: (m as any).propertyName ?? null,
+            coupon,
+            gap: priceGap,
+            stayEur,
+            folioDueEur: state.balanceDue,
+            autoFix,
+          });
+        }
       } else {
         await updatePaymentIntentMetadata(paymentIntentId, { feeAdjusted: "1" }).catch(() => {});
       }
@@ -292,7 +705,9 @@ async function settleCardChargeUnlocked(intentId: string, paymentIntentId: strin
   // Idempotente pelo carimbo no PI e, por baixo, pela nota com o id do PI no
   // próprio registo do Guesty (recordExternalPayment).
   if (pi.metadata.guestyPaymentRecorded !== "1") {
-    const outcome = await recordExternalPayment(reservationId, b.stayCents / 100, "EUR", paymentIntentId);
+    // Em duas partes só a metade da estadia paga hoje; o saldo regista-se
+    // quando for cobrado (Fase 2), nunca antes.
+    const outcome = await recordExternalPayment(reservationId, depositStayCents / 100, "EUR", paymentIntentId);
     if (outcome === "settled") {
       console.warn(
         `[Card2b] reserva=${reservationId}: saldo ja a zero sem registo visivel do PI ${paymentIntentId} — ` +
@@ -301,29 +716,70 @@ async function settleCardChargeUnlocked(intentId: string, paymentIntentId: strin
     }
     await updatePaymentIntentMetadata(paymentIntentId, { guestyPaymentRecorded: "1" }).catch(() => {});
   }
+  if (twoParts) {
+    // A partir daqui o total do folio serve de referência à reconciliação do
+    // motor (antes, o acerto do folio ainda podia mexer nele). Uma falha só
+    // atrasa essa referência; nunca trava o settle.
+    try {
+      const { markGuestyDepositRecordedByIntent } = await import("../db");
+      await markGuestyDepositRecordedByIntent(intentId, new Date());
+    } catch (err: any) {
+      console.warn(`[TwoParts] marca de 1.a parte registada nao gravada intent=${intentId}: ${err?.message}`);
+    }
+  }
   if (pi.metadata.splitNoteAdded !== "1") {
-    const noted = await appendReservationNote(
-      reservationId,
-      `Checkout 2.0: pagamento unico ${(pi.amount / 100).toFixed(2)} EUR na plataforma ` +
+    // Quem abrir a reserva vê "Pending payment collection" e nao tem como
+    // saber que o saldo nao e divida do hospede. Fica dito aqui, ao lado.
+    const gapWarning = priceGap > 0
+      ? ` ATENCAO: o Guesty preca esta estadia ${priceGap.toFixed(2)} EUR acima do que o site cobrou, ` +
+        `e esse saldo aparece como "pending payment collection". NAO e divida do hospede: ` +
+        (twoParts
+          ? `alem da 2.a parte agendada, nao ha nada a pedir-lhe. `
+          : `ele pagou por inteiro o preco que lhe foi apresentado. `) +
+        `Nao lhe pedir pagamento nem dados de cartao. Diferenca a resolver internamente.` +
+        couponGapNote(coupon, priceGap)
+      : folioDiscounted > 0
+        ? ` Folio acertado automaticamente: o Guesty precava esta estadia ${folioDiscounted.toFixed(2)} EUR ` +
+          `acima do que o site cobrou; a diferenca foi descontada na tarifa de alojamento (partilhada com o owner).`
+        : "";
+    // O NIF da fatura não vai aqui: vai no topo da nota, escrito pelo
+    // fireCheckoutPaidEmails, o ponto por onde passam todos os métodos (no fim
+    // desta nota só o cartão o levava, e era a primeira coisa a cair num corte).
+    const servicesEur = ((pi.amount - depositStayCents) / 100).toFixed(2);
+    const noteText = twoParts
+      ? `Checkout 2.0 em duas partes: 1.a parte ${(depositStayCents / 100).toFixed(2)} EUR registada (PI ${paymentIntentId}); ` +
+        `2.a parte ${(Number(pi.metadata.balanceCents) / 100).toFixed(2)} EUR agendada para ${lisbonDayLabel(pi.metadata.chargeAt)}, ` +
+        `cobrada AUTOMATICAMENTE pela plataforma. NAO cobrar no Guesty, NAO criar payment link, NAO pedir cartao ao hospede, ` +
+        `NAO alterar datas aqui (alterar pelo site/admin). Servicos ${servicesEur} EUR faturados pela Portugal Active.` +
+        gapWarning
+      : `Checkout 2.0: pagamento unico ${(pi.amount / 100).toFixed(2)} EUR na plataforma ` +
         `(estadia ${(b.stayCents / 100).toFixed(2)} registada aqui; servicos ${((pi.amount - b.stayCents) / 100).toFixed(2)} faturados pela Portugal Active). PI ${paymentIntentId}.` +
-        // Quem abrir a reserva vê "Pending payment collection" e nao tem como
-        // saber que o saldo nao e divida do hospede. Fica dito aqui, ao lado.
-        (priceGap > 0
-          ? ` ATENCAO: o Guesty preca esta estadia ${priceGap.toFixed(2)} EUR acima do que o site cobrou, ` +
-            `e esse saldo aparece como "pending payment collection". NAO e divida do hospede: ele pagou ` +
-            `por inteiro o preco que lhe foi apresentado. Nao lhe pedir pagamento nem dados de cartao. ` +
-            `Diferenca a resolver internamente.`
-          : ""),
-    ).catch(() => false);
+        gapWarning;
+    const noted = await appendReservationNote(reservationId, noteText).catch(() => false);
     if (noted) {
       await updatePaymentIntentMetadata(paymentIntentId, { splitNoteAdded: "1" }).catch(() => {});
     }
   }
+  // Base do folio para a vigilância (services/folio-guard.ts): o folio tal
+  // como fica depois do acerto e do registo do pagamento. Uma edição que o
+  // faça recalcular depois disto (GY-Huf4Lp8L) dá alerta. Fail-soft e fora
+  // do caminho crítico; só corre no serviço de produção.
+  void import("./folio-guard")
+    .then(({ captureFolioBaselineAfterSettle }) => captureFolioBaselineAfterSettle(reservationId))
+    .catch(() => {});
   // Cartao na carteira do Guesty. Sem isto o Guesty fica sem forma de cobrar
   // caucao, danos, noites extra ou saldos — capacidade que o fluxo antigo
   // (BE instant com ccToken) tinha e o checkout 2.0 perdeu. Idempotente pelo
   // carimbo cardOnFile; fail-soft, nunca trava a reserva.
-  if (pi.metadata.cardOnFile !== "1") {
+  if (twoParts) {
+    // A plataforma é dona do cartão nas duas partes (spec 5.1): o cartão nunca
+    // entra na carteira do Guesty, nem depois do saldo. Um pm_ só pode estar
+    // num Customer, e no Guesty ficaria ao alcance da Auto-Payment com saldo
+    // aberto (o padrão do GY-WRBPgyUu).
+    if (pi.metadata.cardOnFile !== "platform") {
+      await updatePaymentIntentMetadata(paymentIntentId, { cardOnFile: "platform" }).catch(() => {});
+    }
+  } else if (pi.metadata.cardOnFile !== "1") {
     // GY-WRBPgyUu, 2 set 2026: o cartao entrou na carteira 60 segundos depois
     // do recordExternalPayment, e a politica de Auto-Payment da listagem — a
     // do fluxo antigo, nunca desligada — viu um cartao numa reserva cujo saldo
@@ -361,7 +817,9 @@ async function settleCardChargeUnlocked(intentId: string, paymentIntentId: strin
     reservationId,
     confirmationCode,
   } as any);
-  await completeCheckoutIntent(intentId, reservationId, confirmationCode);
+  // Os emails e o manifesto mostram o Flex como foi cobrado, não como a
+  // oferta estaria agora (pode ter expirado desde o pagamento).
+  await completeCheckoutIntent(intentId, reservationId, confirmationCode, { flexGift: flexGiftAtPayment, at: paidAt });
   return { reservationId, confirmationCode };
 }
 
@@ -476,7 +934,8 @@ export async function refundCheckoutLine(
   if (!lines.length || !Number.isFinite(receptionCents) || !Number.isFinite(flexCents)) {
     const m = await getBookingIntent(intentId);
     if (m) {
-      const b = breakdownFromIntent(m);
+      // Os mesmos valores que foram cobrados: limpeza pelos quartos da casa.
+      const b = await listingBreakdownFromIntent(m);
       if (!lines.length) lines = b.lines;
       if (!Number.isFinite(receptionCents)) receptionCents = b.receptionCents;
       if (!Number.isFinite(flexCents)) flexCents = b.flexCents;
@@ -632,7 +1091,26 @@ export async function alertFailedSettle(
     const step = kind === "final" ? "ÚLTIMO AVISO" : `aviso ${sent + 1} de ${SETTLE_ALERT_SCHEDULE_MS.length}`;
     const verify = pi ? "" : "VERIFICAR NO STRIPE · ";
     const guestLine = `Hóspede: ${[m.guestFirstName, m.guestLastName].filter(Boolean).join(" ") || "?"} · ${m.email || "?"} · ${m.guestPhone || "?"}`;
-    const stayLine = `Estadia: ${m.checkIn || "?"} → ${m.checkOut || "?"} · ${m.guests ?? "?"} hóspedes · estadia ${m.quote?.total ?? "?"} EUR`;
+    // Em duas partes, só a metade da estadia foi paga hoje: é esse o valor a
+    // registar à mão, nunca a estadia inteira (o saldo é cobrado mais tarde).
+    // Com o PI ilegível, o plano lê-se no intent: nunca mandar registar a
+    // estadia inteira numa reserva em que só se pagou metade.
+    const twoPartsPlan = meta ? meta.plan === "two_parts" : m.paymentPlan === "two_parts";
+    const twoPartsDeposit = twoPartsPlan && meta && Number(meta.depositStayCents) > 0
+      ? (Number(meta.depositStayCents) / 100).toFixed(2)
+      : null;
+    const twoPartsLine = !twoPartsPlan
+      ? ""
+      : twoPartsDeposit
+        ? ` · PAGAMENTO EM DUAS PARTES: pago hoje ${twoPartsDeposit} EUR da estadia; 2.ª parte ${(Number(meta!.balanceCents) / 100).toFixed(2)} EUR ` +
+          (meta!.scheduleRecorded === "1"
+            ? "agendada"
+            : "AINDA NÃO AGENDADA (sem esta linha ninguém a cobra; o settle grava-a quando voltar a correr)")
+        : " · PAGAMENTO EM DUAS PARTES: confirmar no Stripe quanto foi pago (metadata depositStayCents) antes de registar o que quer que seja";
+    const stayLine = `Estadia: ${m.checkIn || "?"} → ${m.checkOut || "?"} · ${m.guests ?? "?"} hóspedes · estadia ${m.quote?.total ?? "?"} EUR` + twoPartsLine;
+    const stayToRecord = twoPartsPlan
+      ? twoPartsDeposit ?? "a 1.ª parte da estadia indicada no Stripe (depositStayCents, nunca a estadia inteira)"
+      : (m.quote?.total ?? "a estadia");
     const unknownPi = pi
       ? []
       : [`Não foi possível ler este pagamento no Stripe agora: confirmar no Stripe que está pago antes de fazer o que quer que seja.`];
@@ -651,7 +1129,7 @@ export async function alertFailedSettle(
           `Intent ${intentId} · PI ${paymentIntentId}`,
           `Erro: ${reason}`,
           kind === "final"
-            ? `O sweep automático deixa de tentar dentro de 1 hora. Resolver hoje: abrir a reserva no Guesty e, só se não existir um pagamento com "PaymentIntent: ${paymentIntentId}" na nota, registar ${m.quote?.total ?? "a estadia"} EUR como pagamento externo com essa nota.`
+            ? `O sweep automático deixa de tentar dentro de 1 hora. Resolver hoje: abrir a reserva no Guesty e, só se não existir um pagamento com "PaymentIntent: ${paymentIntentId}" na nota, registar ${stayToRecord} EUR como pagamento externo com essa nota.`
             : `O sweep automático continua a tentar de 10 em 10 minutos; nada a fazer por agora. Próximo aviso só se continuar a falhar.`,
         ]
       : [

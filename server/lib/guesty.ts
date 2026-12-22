@@ -271,12 +271,17 @@ function daysBetween(checkIn: string, checkOut: string): number {
   );
 }
 
-function buildUrl(path: string, query?: Record<string, string | number | boolean | undefined>): string {
+function buildUrl(path: string, query?: Record<string, string | number | boolean | string[] | undefined>): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const url = new URL(`${GUESTY_BASE_URL}${normalizedPath}`);
   if (query) {
     for (const [key, value] of Object.entries(query)) {
       if (value === undefined) continue;
+      // Um array repete a chave (reservationIds[]=a&reservationIds[]=b).
+      if (Array.isArray(value)) {
+        for (const v of value) url.searchParams.append(key, String(v));
+        continue;
+      }
       url.searchParams.set(key, String(value));
     }
   }
@@ -497,7 +502,7 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
 
 export interface GuestyRequestOptions {
   body?: unknown;
-  query?: Record<string, string | number | boolean | undefined>;
+  query?: Record<string, string | number | boolean | string[] | undefined>;
   /**
    * Pedido com efeito financeiro que o Guesty NÃO deduplica: registar um
    * pagamento, lançar um invoice item, ajustar o folio. Uma falha de rede, um
@@ -962,7 +967,7 @@ export const guestyBEClient = {
   async request<T>(
     method: GuestyMethod,
     endpoint: string,
-    options?: { body?: unknown; query?: Record<string, string | number | boolean | undefined> }
+    options?: { body?: unknown; query?: Record<string, string | number | boolean | string[] | undefined> }
   ): Promise<T> {
     const normalizedPath = endpoint.startsWith("/") ? endpoint : `/${endpoint}`;
     const url = new URL(`${GUESTY_BE_BASE_URL}${normalizedPath}`);

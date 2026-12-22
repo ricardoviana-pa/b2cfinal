@@ -1,5 +1,6 @@
 import { getBookingIntent } from '../db';
 import { createBEQuote } from './guesty-booking';
+import { blackFridayPublicQuote } from './black-friday-quote';
 import { trustedStayQuote, assertQuotedTotal } from './trusted-checkout-quote';
 import { breakdownFromIntent } from './checkout-card-charge';
 import { PETS_ONLY_SKUS } from '../config/checkout-extras';
@@ -24,11 +25,19 @@ export async function trustedWalletPrice(input: WalletSelection) {
     const { listingFacts } = await import('../routers/checkout');
     const facts = await listingFacts(m.listingId);
     const safe = { ...m, quote: trusted.quote, extras: facts.pets ? m.extras : ((m.extras as any[]) || []).filter(e => !PETS_ONLY_SKUS.includes(e.sku)) };
-    amount = breakdownFromIntent(safe).totalCents;
+    // Com os quartos da casa, como o ecrã (getExtras) e o cartão: sem eles, uma
+    // limpeza numa casa fora da tabela valia o preço de 3 quartos e o valor do
+    // browser era recusado como "o preço mudou", sem saída para o hóspede.
+    amount = breakdownFromIntent(safe, facts.bedrooms).totalCents;
     ratePlanId = trusted.ratePlanId;
   } else {
-    const quote = await createBEQuote({ listingId: input.listingId, checkIn: input.checkIn, checkOut: input.checkOut, guests });
-    ratePlanId = input.ratePlanId || quote.ratePlanId;
+    // Legacy wallet flow has no booking intent. During Black Friday use the
+    // exact same supplier-verified public discount as the booking widget.
+    // The fresh quote has the coupon attached; never synthesize 15% locally.
+    const quote = await blackFridayPublicQuote({
+      listingId: input.listingId, checkIn: input.checkIn, checkOut: input.checkOut, guests,
+    }) ?? await createBEQuote({ listingId: input.listingId, checkIn: input.checkIn, checkOut: input.checkOut, guests });
+    ratePlanId = input.ratePlanId || quote.ratePlanId || "";
     const plan = quote.ratePlanOptions?.find(p => p.ratePlanId === ratePlanId);
     if (!plan || quote.currency !== 'EUR') throw changed();
     amount = Math.round(plan.total * 100);

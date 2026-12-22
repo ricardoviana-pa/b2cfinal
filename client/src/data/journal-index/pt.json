@@ -1,8 +1,8 @@
 {
   "complete-guide-north-portugal": {
     "slug": "complete-guide-north-portugal",
-    "title": "Norte de Portugal: praias, natureza e onde ficar",
-    "excerpt": "Escolha a base para umas férias no Norte: Viana do Castelo, Caminha ou Esposende, com praias atlânticas, natureza, sugestões de passeios e casas para comparar.",
+    "title": "Norte de Portugal: escolha a base, da costa à montanha",
+    "excerpt": "Escolha onde ficar no Norte: compare a costa do Minho, o vale do Lima e a montanha, com casas reais e sugestões para três ou sete noites.",
     "coverImage": "https://assets.guesty.com/image/upload/v1776950966/production/6957de4388cba42d9e7a905e/gbu3pgilt9l7nmkakdvy.jpg",
     "publishedAt": "2026-03-30"
   },
@@ -16,7 +16,7 @@
   "viana-do-castelo-guide": {
     "slug": "viana-do-castelo-guide",
     "title": "O que fazer em Viana do Castelo: dois dias entre a cidade e o mar",
-    "excerpt": "Descubra Viana entre Santa Luzia, o centro histórico, o Cabedelo e experiências locais. Um roteiro de dois dias com zonas para ficar e transportes.",
+    "excerpt": "Planeie dois dias em Viana do Castelo: Santa Luzia, centro histórico e Cabedelo, com alternativa para a chuva, transportes e casas onde ficar.",
     "coverImage": "https://images.pexels.com/photos/33812433/pexels-photo-33812433.jpeg?auto=compress&cs=tinysrgb&w=1200",
     "publishedAt": "2026-03-30"
   },
@@ -36,8 +36,8 @@
   },
   "minho-vs-algarve": {
     "slug": "minho-vs-algarve",
-    "title": "Costa do Minho ou Algarve: que região portuguesa deve escolher?",
-    "excerpt": "Costa do Minho ou Algarve? Compare clima, praias, gastronomia, multidões, preços e atividades para escolher a região portuguesa certa para as suas férias.",
+    "title": "Minho ou Algarve: escolha a base para as suas férias",
+    "excerpt": "Compare Minho e Algarve pelo tipo de dias que procura: praias, gastronomia, atividades, deslocações e o total de uma casa para as suas datas.",
     "coverImage": "https://assets.guesty.com/image/upload/v1775836139/production/6957de4388cba42d9e7a905e/t9bypvxhuteudud8imje.jpg",
     "publishedAt": "2026-03-30"
   },
@@ -68,5 +68,16 @@
     "excerpt": "Prepare uma refeição com chef privado nas suas férias: escolha a ocasião, compare propostas e confirme ementa, inclusões e condições da casa.",
     "coverImage": "/experiences/private-chef-dinner.webp",
     "publishedAt": "2026-03-30"
+  },
+  "esposende-guide": {
+    "slug": "esposende-guide",
+    "title": "Guia de Esposende: praias, passeios e três noites junto ao mar",
+    "excerpt": "Prepare uma estadia em Esposende: compare centro, Ofir e Apúlia, organize dois dias de passeios e encontre a casa para as suas datas.",
+    "coverImage": "/destinations/esposende-litoral-norte.jpg",
+    "publishedAt": "2026-11-04",
+    "publishedLocales": [
+      "en",
+      "pt"
+    ]
   }
 }

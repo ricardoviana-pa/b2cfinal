@@ -3,6 +3,7 @@ import { z } from "zod";
 import { router, publicProcedure, adminProcedure } from "../_core/trpc";
 import * as db from "../db";
 import { getPropertiesForSite, getSiteLocalities, getPropertiesForDestination, catalogProperties } from "../services/properties-store";
+import { getPropertyGroupUnits } from '../services/property-group-units';
 
 const propertyInput = z.object({
   name: z.string().min(1),
@@ -49,10 +50,21 @@ export const propertiesRouter = router({
     return catalogProperties(await getPropertiesForSite()).map(toCatalogCard);
   }),
 
-  guestFeedback: publicProcedure.query(async ({ ctx }) => {
-    ctx.res.setHeader("Cache-Control", "public, max-age=0, s-maxage=14400, stale-while-revalidate=3600");
-    return recentGuestFeedback(catalogProperties(await getPropertiesForSite()));
-  }),
+  /** Small multi-unit section, also present in the group's server-rendered page. */
+  groupUnits: publicProcedure
+    .input(z.object({ parentGuestyId: z.string().min(1).max(80) }))
+    .query(async ({ ctx, input }) => {
+      ctx.res.setHeader("Cache-Control", "public, max-age=0, s-maxage=14400, stale-while-revalidate=3600");
+      return getPropertyGroupUnits(input.parentGuestyId);
+    }),
+
+  /** Homepage reviews; with `locale`, the page's language first (ux-home-plp-07). */
+  guestFeedback: publicProcedure
+    .input(z.object({ locale: z.string().regex(/^[a-z]{2}$/) }).optional())
+    .query(async ({ ctx, input }) => {
+      ctx.res.setHeader("Cache-Control", "public, max-age=0, s-maxage=14400, stale-while-revalidate=3600");
+      return recentGuestFeedback(catalogProperties(await getPropertiesForSite()), input?.locale);
+    }),
 
   /** Destination options for the search dropdowns — ~15 entries (<1 KB), so it
    *  can be SSR-prefetched and the picker works on first paint instead of
@@ -75,11 +87,11 @@ export const propertiesRouter = router({
    *  listForSite this CAN be SSR-prefetched — which is the point: the links
    *  must exist in the article's HTML, not appear after hydration. */
   relatedHomes: publicProcedure
-    .input(z.object({ destinationTag: z.string().nullable().optional(), limit: z.number().int().min(1).max(12).optional() }))
+    .input(z.object({ destinationTag: z.string().nullable().optional(), limit: z.number().int().min(1).max(12).optional(), articleSlug: z.string().min(1).max(160).optional() }))
     .query(async ({ ctx, input }) => {
       ctx.res.setHeader("Cache-Control", "public, max-age=0, s-maxage=14400, stale-while-revalidate=3600");
       const { getRelatedHomes } = await import("../services/related-homes");
-      return getRelatedHomes(input.destinationTag ?? null, input.limit ?? 4);
+      return getRelatedHomes(input.destinationTag ?? null, input.limit ?? 4, input.articleSlug);
     }),
 
   getBySlugForSite: publicProcedure
@@ -87,6 +99,20 @@ export const propertiesRouter = router({
     .query(async ({ input }) => {
       const list = await getPropertiesForSite();
       return list.find((p: any) => p.slug === input.slug) ?? null;
+    }),
+
+  /** The first photo of a home, by its listing id. The thank-you page asks
+   *  for this instead of bundling the whole catalogue file, which put every
+   *  home's street address in a public script (auditoria 14 nov 2026). */
+  coverForListing: publicProcedure
+    .input(z.object({ listingId: z.string().min(1).max(80) }))
+    .query(async ({ ctx, input }) => {
+      ctx.res.setHeader("Cache-Control", "public, max-age=0, s-maxage=14400, stale-while-revalidate=3600");
+      const list = await getPropertiesForSite();
+      const home = list.find((p: any) => (p.guestyId || String(p.id ?? "").replace(/^guesty-/, "")) === input.listingId);
+      const first = Array.isArray(home?.images) ? home.images[0] : null;
+      const url = typeof first === "string" ? first : first?.url;
+      return { image: typeof url === "string" && url ? url : null };
     }),
 
   list: publicProcedure

@@ -27,7 +27,10 @@ async function main() {
       status: bookingIntents.status,
       stage: bookingIntents.recoveryStage,
       flexGiftUntil: bookingIntents.flexGiftUntil,
+      flexGiftReason: bookingIntents.flexGiftReason,
       flex: bookingIntents.flex,
+      discountGiftUntil: bookingIntents.discountGiftUntil,
+      quote: bookingIntents.quote,
       createdAt: bookingIntents.createdAt,
     })
     .from(bookingIntents)
@@ -52,8 +55,13 @@ async function main() {
     const xs = treat.filter((r) => (r.stage ?? 0) === st);
     console.log(`  contacto ${st}: ${xs.length} checkouts · ${xs.filter((r) => r.status === "paid").length} reservas`);
   }
-  const gifted = treat.filter((r) => r.flexGiftUntil);
+  // Só as ofertas do funil: o Flex oferecido a quem paga tudo agora (pagamento
+  // em duas partes) usa a mesma coluna e mede-se no relatório desse projeto.
+  const gifted = treat.filter((r) => r.flexGiftUntil && r.flexGiftReason !== "full_payment");
   console.log(`\nFlex oferecido: ${gifted.length} ofertas · ${gifted.filter((r) => r.status === "paid").length} reservas com a oferta`);
+  const couponOffers = treat.filter((r) => r.discountGiftUntil);
+  const recoveredWithCoupon = couponOffers.filter((r) => r.status === "paid" && r.quote?.recoveryDiscountApplied && r.quote.couponCode);
+  console.log(`Desconto do contacto 3: ${couponOffers.length} ofertas · ${recoveredWithCoupon.length} reservas pagas com o desconto do funil`);
   process.exit(0);
 }
 

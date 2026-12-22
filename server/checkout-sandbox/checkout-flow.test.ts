@@ -58,6 +58,8 @@ async function draft(origin?: unknown) {
     ...(origin === undefined ? {} : { origin }) });
   return result.intentId!;
 }
+/** O que o checkout grava antes de qualquer cobrança (campos validados no clique, ou a folha da wallet). */
+const CONTACT = { guestFirstName: 'Synthetic', guestLastName: 'Guest', guestPhone: '+000000000' };
 function savedPayment(intentId: string, overrides: Record<string, unknown> = {}) {
   const pi = { id: 'pi_synthetic_saved', client_secret: 'synthetic_secret', amount: 214700,
     currency: 'eur', status: 'requires_payment_method', metadata: { flow: 'card_v2', intentId }, ...overrides };
@@ -75,7 +77,8 @@ beforeEach(() => {
   fake.intents.clear(); fake.payments.clear(); fake.keys.clear(); fake.origins.clear();
   fake.saveOrigin.mockImplementation(async (id, origin) => { fake.origins.set(id, structuredClone(origin)); return true; });
   fake.getOrigin.mockImplementation(async id => structuredClone(fake.origins.get(id) ?? null));
-  fake.createIntent.mockImplementation(async (data) => { fake.intents.set(data.id, structuredClone(data)); return data.id; });
+  // Como a BD (createdAt DEFAULT now()): o getIntent só mostra os dados do hóspede a um checkout recente.
+  fake.createIntent.mockImplementation(async (data) => { fake.intents.set(data.id, { ...structuredClone(data), createdAt: new Date() }); return data.id; });
   fake.markPaid.mockImplementation(async (id, reservationId, confirmationCode) => {
     const m = fake.intents.get(id); if (!m || m.status === 'paid') return false;
     Object.assign(m, {status:'paid', reservationId, confirmationCode}); return true;
@@ -140,7 +143,11 @@ describe('synthetic checkout integration — real router and settlement, no prov
       email: 'guest@checkout.invalid', canonical: expect.objectContaining({ totalCents: 252700 }),
       viewUrl: 'https://www.portugalactive.com/pt/booking/thank-you/synthetic-reservation?method=card',
     }));
-    expect((await caller().getIntent({ intentId: id })).intent?.status).toBe('paid');
+    // Pago: o link já não devolve o intent (nem o hóspede), só o código e a reserva.
+    expect(await caller().getIntent({ intentId: id })).toEqual({
+      intent: null, expired: false, paymentPlan: null, newsletterOptIn: null,
+      paid: { reservationId: 'synthetic-reservation', confirmationCode: 'SYNTHETIC-BOOKING', propertySlug: 'synthetic-home' },
+    });
     expect(await caller().updateIntent({ intentId: id, patch: { email: 'changed@checkout.invalid' } })).toEqual({ ok: false });
     expect(fake.guestEmail).toHaveBeenCalledOnce();
   });
@@ -249,9 +256,30 @@ describe('synthetic checkout integration — real router and settlement, no prov
 
   it('sequential settlement retries reuse the existing reservation', async () => {
     const id = await draft(); const pi = savedPayment(id, { status: 'succeeded' });
+    Object.assign(fake.intents.get(id), { email: 'guest@checkout.invalid', ...CONTACT });
     const first = await caller().finalizeCardCharge({ intentId: id, paymentIntentId: pi.id });
     expect(await caller().finalizeCardCharge({ intentId: id, paymentIntentId: pi.id })).toEqual(first);
     expect(fake.reserve).toHaveBeenCalledOnce();
+  });
+
+  // Apple Pay / Google Pay à cabeça (29 out 2026): o createCardCharge não exige
+  // os dados do hóspede (a folha da wallet dá-os e o checkout grava-os antes
+  // da cobrança); é o fecho que garante que nenhuma reserva nasce sem eles.
+  it('does not create a reservation for a paid intent without name, email and phone; settles once they are saved', async () => {
+    const id = await draft(); const pi = savedPayment(id, { status: 'succeeded' });
+    await expect(caller().finalizeCardCharge({ intentId: id, paymentIntentId: pi.id })).rejects.toThrow(/sem name, email, phone/);
+    expect(fake.reserve).not.toHaveBeenCalled(); expect(fake.guestEmail).not.toHaveBeenCalled();
+    // o telefone sozinho em falta também chumba (a folha da wallet pede-o)
+    await caller().captureLead({ intentId: id, email: 'guest@checkout.invalid', consent: false, locale: 'pt' });
+    await caller().updateIntent({ intentId: id, patch: { guestFirstName: 'Synthetic', guestLastName: 'Guest' } });
+    await expect(caller().finalizeCardCharge({ intentId: id, paymentIntentId: pi.id })).rejects.toThrow(/sem phone/);
+    expect(fake.reserve).not.toHaveBeenCalled();
+    // com os três (o que a folha devolve), o mesmo pagamento fecha
+    await caller().updateIntent({ intentId: id, patch: { guestPhone: '+000000000' } });
+    const done = await caller().finalizeCardCharge({ intentId: id, paymentIntentId: pi.id });
+    expect(done.reservationId).toBe('synthetic-reservation');
+    expect(fake.reserve).toHaveBeenCalledOnce();
+    expect(fake.reserve.mock.calls[0][0]).toMatchObject({ guestFirstName: 'Synthetic', guestLastName: 'Guest', guestEmail: 'guest@checkout.invalid', guestPhone: '+000000000' });
   });
 });
 
@@ -288,6 +316,7 @@ describe('provider callbacks and server confirmation', () => {
   it('concurrent settlement callbacks create one reservation and one confirmation', async () => {
     const id = await draft();
     await caller().captureLead({ intentId: id, email: 'guest@checkout.invalid', consent: false, locale: 'pt' });
+    await caller().updateIntent({ intentId: id, patch: CONTACT });
     const payment = await caller().createCardCharge({intentId:id});
     fake.payments.get(payment.paymentIntentId).status='succeeded';
     const results=await Promise.all(Array.from({length:4},()=>caller().finalizeCardCharge({intentId:id,paymentIntentId:payment.paymentIntentId})));
@@ -336,7 +365,7 @@ describe('visit origin on the reservation note (UTM, click type, referrer)', () 
   };
   async function payCard(id: string) {
     await caller().captureLead({ intentId: id, email: 'guest@checkout.invalid', consent: false, locale: 'pt' });
-    await caller().updateIntent({ intentId: id, patch: { guestFirstName: 'Synthetic', guestLastName: 'Guest', reception: { type: 'self' } } });
+    await caller().updateIntent({ intentId: id, patch: { ...CONTACT, reception: { type: 'self' } } });
     const payment = await caller().createCardCharge({ intentId: id });
     fake.payments.get(payment.paymentIntentId).status = 'succeeded';
     await caller().finalizeCardCharge({ intentId: id, paymentIntentId: payment.paymentIntentId });
@@ -434,5 +463,63 @@ describe('visit origin on the reservation note (UTM, click type, referrer)', () 
     const before = structuredClone(fake.origins.get(id));
     expect(await caller().setOrigin({ intentId: id, origin: campaignOrigin })).toEqual({ ok: false });
     expect(fake.origins.get(id)).toEqual(before);
+  });
+});
+
+describe('invoice NIF reaches the team for every payment method', () => {
+  const NIF_LINE = 'FATURA COM NIF PT 123 456 789 (pedido pelo hospede no checkout do site)';
+  async function readyIntent(nif?: string) {
+    const id = await draft();
+    await caller().captureLead({ intentId: id, email: 'guest@checkout.invalid', consent: false, locale: 'pt' });
+    await caller().updateIntent({ intentId: id, patch: {
+      guestFirstName: 'Synthetic', guestLastName: 'Guest', guestPhone: '+000000000', reception: { type: 'self' },
+      ...(nif === undefined ? {} : { nif }),
+    } });
+    return id;
+  }
+  async function payCard(id: string) {
+    const payment = await caller().createCardCharge({ intentId: id });
+    fake.payments.get(payment.paymentIntentId).status = 'succeeded';
+    await caller().finalizeCardCharge({ intentId: id, paymentIntentId: payment.paymentIntentId });
+  }
+  const servicesNote = () => fake.note.mock.calls.find(([, note]) => String(note).includes('SERVICOS DO CHECKOUT'));
+
+  it('card and wallets: the NIF opens the reservation note and the CS email, and is no longer at the end of the payment note', async () => {
+    const id = await readyIntent(' pt 123 456 789 ');
+    await payCard(id);
+    await vi.waitFor(() => expect(servicesNote()).toBeTruthy());
+    // Uma só escrita: NIF no topo do campo, serviços no fim.
+    expect(servicesNote()![0]).toBe('synthetic-reservation');
+    expect(servicesNote()![2]).toEqual({ prepend: NIF_LINE });
+    const paymentNote = fake.note.mock.calls.map(([, note]) => String(note)).find((note) => note.startsWith('Checkout 2.0: pagamento unico'));
+    expect(paymentNote).toBeTruthy();
+    expect(paymentNote).not.toContain('NIF');
+    await vi.waitFor(() => expect(fake.opsEmail).toHaveBeenCalledOnce());
+    expect(fake.opsEmail.mock.calls[0][0]).toMatchObject({ nif: ' pt 123 456 789 ', reservationId: 'synthetic-reservation' });
+  });
+
+  it('PayPal and Klarna: the server confirmation (no card settle) writes the NIF too', async () => {
+    const id = await readyIntent('PT 123 456 789');
+    const { completeCheckoutIntent } = await import('../services/checkout-confirmation');
+    // O que o router e os webhooks do PayPal e do Klarna chamam depois de criar a reserva.
+    await completeCheckoutIntent(id, 'synthetic-wallet-reservation', 'SYNTHETIC-WALLET');
+    await vi.waitFor(() => expect(servicesNote()).toBeTruthy());
+    expect(fake.note).toHaveBeenCalledOnce(); // sem settle de cartão, é a única nota
+    expect(servicesNote()![0]).toBe('synthetic-wallet-reservation');
+    expect(servicesNote()![2]).toEqual({ prepend: NIF_LINE });
+    await vi.waitFor(() => expect(fake.opsEmail).toHaveBeenCalledOnce());
+    expect(fake.opsEmail.mock.calls[0][0]).toMatchObject({ nif: 'PT 123 456 789', reservationId: 'synthetic-wallet-reservation' });
+    // Uma segunda confirmação (o webhook depois do router) não repete nada.
+    await completeCheckoutIntent(id, 'synthetic-wallet-reservation', 'SYNTHETIC-WALLET');
+    expect(fake.note).toHaveBeenCalledOnce();
+  });
+
+  it('without a NIF the note and the CS email are written as before', async () => {
+    const id = await readyIntent();
+    await payCard(id);
+    await vi.waitFor(() => expect(servicesNote()).toBeTruthy());
+    expect(servicesNote()).toHaveLength(2);
+    await vi.waitFor(() => expect(fake.opsEmail).toHaveBeenCalledOnce());
+    expect(fake.opsEmail.mock.calls[0][0].nif).toBeNull();
   });
 });

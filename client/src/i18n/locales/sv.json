@@ -1,8 +1,4 @@
 {
-  "securityDeposit": {
-    "title": "Deposition",
-    "notice": "En deposition kan krävas för din vistelse. I så fall informerar vår concierge dig om alla detaljer före ankomst."
-  },
   "nav": {
     "properties": "Hus",
     "destinations": "Destinationer",
@@ -34,6 +30,13 @@
     "menuLabel": "Webbplatsnavigering",
     "conciergeExclusive": "Exklusivt för våra gäster",
     "office": "Kontor"
+  },
+  "promoBar": {
+    "defaultText": "Använd koden {code} i kassan",
+    "copied": "Koden har kopierats",
+    "ariaLabel": "Aktuellt erbjudande",
+    "copyAria": "kopiera koden",
+    "dismiss": "Stäng"
   },
   "destinations": {
     "minho": "Norra Portugal · Minho",
@@ -103,7 +106,7 @@
     "price600Plus": "€600+"
   },
   "homes": {
-    "title": "Våra hem.",
+    "title": "Lyxvillor i Portugal",
     "subtitle": "Privata hem med hotellstandard. Varje hem utvalt, förberett och förvaltat av vårt eget team.",
     "available_one": "{{count}} hem tillgängligt",
     "available_other": "{{count}} hem tillgängliga",
@@ -179,7 +182,28 @@
     "showAll": "Visa alla hem",
     "moreHomesIndex": "Fler hus",
     "unavailableSection": "Inte tillgängliga för valda datum",
-    "unavailableHint": "Dessa hem kan vara tillgängliga andra datum. Kontakta vår concierge för alternativ."
+    "unavailableHint": "Dessa hem kan vara tillgängliga andra datum. Kontakta vår concierge för alternativ.",
+    "fromTotal": "Från {{price}} för vistelsen",
+    "metaTitle": "Lyxvillor i Portugal",
+    "metaDescription": "Upptäck lyxvillor och exklusiva semesterhus i Portugal. Jämför resmål, faciliteter och tillgänglighet. Boka med Portugal Active.",
+    "showMore": "Visa fler",
+    "seo": {
+      "intro": "Upptäck lyxvillor och privata semesterhus i Portugal. Jämför läge, faciliteter och utrymme för din vistelse.",
+      "regions": "Hitta din villa efter resmål",
+      "faq": "Planera en semester i en lyxvilla i Portugal",
+      "minho": "Minho",
+      "porto": "Porto",
+      "douro": "Dourodalen",
+      "lisbon": "Lissabon",
+      "alentejo": "Alentejo",
+      "algarve": "Algarve",
+      "whereQuestion": "Var kan jag hyra lyxvillor i Portugal?",
+      "whereAnswer": "Portugal Active erbjuder ett urval av villor och semesterhus i Minho, Porto, Dourodalen, Lissabon, Alentejo och Algarve. Utforska de olika resmålen för att jämföra boenden och planera vistelsen.",
+      "chooseQuestion": "Hur väljer jag rätt privat villa?",
+      "chooseAnswer": "Välj datum, resmål och antal gäster. Jämför sovrum, kapacitet och faciliteter. Varje boendesida beskriver faciliteter, tillgänglighet och bokningsvillkor; kontrollera om pool och andra faciliteter är privata eller gemensamma.",
+      "servicesQuestion": "Kan jag boka en privat kock eller andra tjänster?",
+      "servicesAnswer": "Vårt conciergeteam hjälper till att ordna en privat kock och andra upplevelser i mån av tillgänglighet. Tjänsterna varierar mellan boendena och kan kosta extra; kontakta oss i förväg."
+    }
   },
   "property": {
     "bedrooms": "Sovrum",
@@ -226,6 +250,10 @@
     "unitsInPropertyTitle_other": "{{count}} enheter i denna bostad",
     "unitsHint": "Varje enhet kan bokas separat",
     "wholeProperty": "Hela bostaden",
+    "unitOnly": "Bokningen gäller endast {{name}} ({{facts}}), inte hela egendomen.",
+    "viewWholeProperty": "Se hela egendomen",
+    "unitOnlyShort": "{{facts}}. Resten av egendomen ({{group}}) ingår inte.",
+    "noticeThirdPartyEvents": "Fastigheten kan även användas för evenemang som arrangeras av tredje part. Även om områdena är separerade kan visst ljud emellanåt höras.",
     "viewUnit": "Visa enhet",
     "saveAria": "Spara bostad",
     "removeSaveAria": "Ta bort från sparade",
@@ -390,6 +418,10 @@
     "clearDates": "Rensa",
     "availableLabel": "Tillgänglig",
     "unavailableLabel": "Ej tillgänglig",
+    "onRequestLabel": "På förfrågan",
+    "onRequestNote": "För datum på förfrågan kan vi inte visa tillgänglighet och pris online. Det går ändå att efterfråga dem: vår concierge bekräftar tillgänglighet och pris.",
+    "onRequestAll": "Just nu kan vi inte visa tillgänglighet och priser för det här huset online. Det går att efterfråga vilka datum som helst: vår concierge bekräftar tillgänglighet och pris.",
+    "calendarLoadError": "Vi kunde inte ladda tillgängligheten just nu. Det går ändå att efterfråga vilka datum som helst: vår concierge bekräftar tillgänglighet och pris.",
     "confirmDates": "Bekräfta",
     "tariffInCheckout": "Två priser tillgängliga. Välj ditt i nästa steg.",
     "reserve": "RESERVERA",
@@ -397,7 +429,17 @@
     "nextArrivals": "Nästa lediga datum",
     "tryAgain": "Försök igen",
     "requestOnlyTitle": "För dessa datum bokas detta hem på förfrågan.",
-    "requestOnlyBody": "Skicka din förfrågan till vår concierge så bekräftar vi tillgänglighet och pris personligen."
+    "requestOnlyBody": "Skicka din förfrågan till vår concierge så bekräftar vi tillgänglighet och pris personligen.",
+    "twoPartsHint": "Du kan betala i två delar: halva i dag och resten den {{date}}. Eller allt nu, med Flex inkluderat.",
+    "twoPartsHintPlain": "Du kan betala i två delar: halva i dag och resten den {{date}}.",
+    "phoneErrors": {
+      "digits": "Ett nummer med {{dialCode}} har {{digits}} siffror efter landsnumret. Kontrollera numret och landet.",
+      "digitsRange": "Ett nummer med {{dialCode}} har {{min}} till {{max}} siffror efter landsnumret. Kontrollera numret och landet.",
+      "leadingZero": "Ta bort nollan efter {{dialCode}}.",
+      "tooShort": "Numret verkar för kort. Kontrollera det, med landsnummer.",
+      "tooLong": "Numret verkar för långt. Kontrollera det, med landsnummer.",
+      "countryCode": "Börja numret med + och landsnumret."
+    }
   },
   "common": {
     "loading": "Laddar…",
@@ -554,7 +596,13 @@
     "allDestHomes": "Alla hem i {{destination}}",
     "ownershipTitle": "Mer än en vistelse.",
     "ownershipBody": "Det här huset ingår också i vårt fastighetsutbud. Utforska möjligheten att köpa det med teamet som känner det.",
-    "ownershipAction": "Upptäck det här huset till salu"
+    "ownershipAction": "Upptäck det här huset till salu",
+    "showAllAmenitiesCount": "Visa alla {{count}} bekvämligheter",
+    "showAllPhotos": "Visa alla {{count}} foton",
+    "bedTotal_one": "{{count}} säng",
+    "bedTotal_other": "{{count}} sängar",
+    "availabilityTitle": "Tillgänglighet",
+    "availabilityHint": "Välj in- och utcheckning: priset för din vistelse visas i bokningsrutan."
   },
   "priceBreakdown": {
     "title": "Prissammanfattning",
@@ -576,21 +624,40 @@
   },
   "cookieBanner": {
     "title": "COOKIEINSTÄLLNINGAR",
-    "description": "Nödvändiga cookies gör det möjligt att använda webbplatsen och boka. Med ditt samtycke använder vi även cookies för analys och annonsering.",
+    "description": "Vi använder cookies för analys och annonsering, inklusive OpenAI Ads. Du kan stänga av dem under ”Anpassa”.",
     "essential": "Nödvändiga cookies",
     "essentialDesc": "Krävs för grundläggande webbplatsfunktionalitet och säkerhet. Kan inte inaktiveras.",
     "analytics": "Analyticscookies",
     "analyticsDesc": "Hjälper oss förstå hur du använder vår webbplats så att vi kan förbättra din upplevelse.",
     "learnMore": "Läs mer i vår",
     "policyLink": "cookiepolicy",
-    "acceptAll": "ACCEPTERA ALLA",
-    "essentialOnly": "ENDAST NÖDVÄNDIGA",
+    "acceptAll": "Acceptera alla",
+    "essentialOnly": "Endast nödvändiga",
+    "customize": "Anpassa",
+    "save": "Spara",
+    "categoryEssential": "Nödvändiga",
+    "categoryEssentialNote": "alltid på",
+    "categoryAnalytics": "Analys",
+    "categoryAnalyticsNote": "Google Analytics, Clarity",
+    "categoryMarketing": "Annonsering",
+    "categoryMarketingNote": "Google Ads, Meta, OpenAI",
     "message": "Vi använder cookies för att förbättra din upplevelse. Genom att fortsätta godkänner du våra",
     "accept": "Acceptera",
     "managePreferences": "Cookieinställningar",
     "reloadNotice": "Om du väljer endast nödvändiga cookies laddas sidan om för att stoppa valfri spårning. Spara eventuella ofärdiga formulär innan du ändrar inställningen."
   },
   "home": {
+    "blackFriday": {
+      "overline": "Black Friday · 24 till 30 november",
+      "title": "Din nästa vistelse med 15 % rabatt.",
+      "description": "Boka senast den 30 november och ange koden när du slutför bokningen.",
+      "codeLabel": "Rabattkod",
+      "copyCode": "Kopiera kod",
+      "copied": "Koden har kopierats",
+      "copyFailed": "Markera och kopiera koden.",
+      "terms": "15 % rabatt på boendet för vistelser som uppfyller villkoren. Rabatten förutsätter att koden godkänns.",
+      "explore": "Utforska husen"
+    },
     "loading": "Laddar Portugal Active",
     "loadingBody": "Hämtar hem och tillgänglighet.",
     "errorTitle": "Kunde inte ladda startsidans data",
@@ -598,13 +665,12 @@
     "heroOverline": "Lyxvillor & Semesterhus i Portugal",
     "heroTitle": "Hemmets integritet. Hotellets service.",
     "heroBody": "Handplockade hem över hela Portugal, vart och ett drivet från början till slut av vårt eget team. Din privata kock är redo. Din concierge är lokal. Du behöver bara anlända.",
-    "heroCta": "UTFORSKA VÅRA HEM",
+    "heroCta": "Utforska våra hem",
     "heroCtaConcierge": "PRATA MED VÅR CONCIERGE",
     "heroGuarantee": "Inga bokningsavgifter. Bästa pris garanterat. Concierge-svar inom 2 timmar.",
     "proofHotels": "{{homes}} villor och semesterhus",
     "proofRating": "4.8★ gästbetyg",
-    "proofManaged": "Drivna av vårt eget team",
-    "heroAlt": "Privat tennisbana och villa vid Mirante 1, ovanför Albufeira i Algarve",
+    "heroAlt": "Pool, trädgård och herrgård vid Carcavelos Manor House i Vila Verde i Minho",
     "searchDestination": "Destination",
     "searchMinhoCoast": "Minho-kusten",
     "searchPortoDouro": "Porto och Douro",
@@ -637,14 +703,14 @@
     "howItWorksOverline": "SÅ FUNGERAR DET",
     "howItWorksTitle": "Tre steg till din villa.",
     "step1Title": "Välj ditt hem",
-    "step1Body": "Bläddra i vår kollektion. Filtrera efter destination, storlek och stil. Varje hem uppfyller samma driftsstandard.",
+    "step1Body": "Jämför läge, utrymme och bekvämligheter. Hitta rätt hus för din nästa vistelse.",
     "step2Title": "Berätta vad du behöver",
     "step2Body": "Privat kock? Flygplatstransfer? Surfkurser för barnen? Vår concierge planerar allt innan du anländer.",
     "step3Title": "Vi hanterar varje detalj",
     "step3Body": "Från det ögonblick du landar till det ögonblick du lämnar är vårt lokala team på plats. Du behöver bara njuta.",
     "conceptOverline": "KONCEPTET",
     "conceptTitle": "Inte ett hotell. Inte en uthyrning. Något bättre.",
-    "conceptBody": "Varje hem i vår kollektion drivs som ett privat hotell. Ett dedikerat lokalt team hanterar allt, från välkomstkorgen vid ankomst till en privat kock som lagar mat med ingredienser från morgonens marknad. Inga receptionsdisar. Inga delade lobbyer. Bara ditt hem, din takt, dina regler.",
+    "conceptBody": "Från val av hus till resans detaljer hjälper vår concierge till att samordna vistelsen. Fråga om tjänster och tillgänglighet för detta hus.",
     "conceptPoint1": "Hemmets integritet",
     "conceptPoint1Body": "Inga delade utrymmen, inga scheman. Hela bostaden är uteslutande din.",
     "conceptPoint2": "Femstjärnigt hotells service",
@@ -654,7 +720,7 @@
     "conceptCta": "Upptäck vårt tillvägagångssätt",
     "destOverline": "VÅR GEOGRAFI",
     "destTitle": "Portugal, från kust till kust.",
-    "destBody": "Från Minhos vilda Atlantkuster till Algarves soldränkta klippor — med Douro-dalen, Lissabon och Alentejo däremellan. Varje hem uppfyller samma standard för kvalitet, service och omsorg.",
+    "destBody": "Från Minhos vilda Atlantkuster till Algarves soldränkta klippor — med Douro-dalen, Lissabon och Alentejo däremellan.",
     "destComingSoon": "Kommer snart",
     "destNowOperating": "Nu i drift",
     "destHome_one": "{{count}} hem",
@@ -672,7 +738,7 @@
     "pressOverline": "I MEDIA",
     "ownersOverline": "FÖR FASTIGHETSÄGARE",
     "ownersTitle": "Äger du en anmärkningsvärd fastighet i Portugal?",
-    "ownersBody": "Vi samarbetar med fastighetsägare som delar vår vision om gästfrihet. Vår förvaltningsmodell levererar exceptionell avkastning utan operativt engagemang från dig. Egna team, hotellstandarder och ett varumärke som attraherar premiumgäster året runt.",
+    "ownersBody": "Äger du en anmärkningsvärd fastighet i Portugal?",
     "ownersCta": "LÄR DIG OM VÅR MODELL",
     "ownersNote": "Konfidentiell bedömning. Svar inom 2 timmar.",
     "newsletterOverline": "HÅLL DIG INSPIRERAD",
@@ -683,7 +749,9 @@
     "searchCheckin": "Incheckning",
     "searchCheckout": "Utcheckning",
     "decreaseGuests": "Färre gäster",
-    "increaseGuests": "Fler gäster"
+    "increaseGuests": "Fler gäster",
+    "metaTitle": "Lyxvillor & Semesterhus i Portugal",
+    "metaDescription": "{{homes}} lyxvillor och semesterhus i Minho, Porto, Douro, Lissabon, Alentejo och Algarve. Ett hems avskildhet, ett hotells service. Boka direkt."
   },
   "bookingDetails": {
     "overline": "Bokning",
@@ -773,7 +841,21 @@
       "alreadyPaidShort": "Denna bokning är redan betald. Kolla din e-post för bekräftelsen.",
       "saveFailed": "Vi kunde inte spara dina senaste ändringar. Kontrollera din anslutning och försök igen.",
       "network": "Anslutningsproblem. Kontrollera ditt internet och försök igen.",
-      "genericRetry": "Betalningen kunde inte slutföras. Försök igen — eller kontakta oss så slutför vi din bokning personligen."
+      "genericRetry": "Betalningen kunde inte slutföras. Försök igen — eller kontakta oss så slutför vi din bokning personligen.",
+      "declinedLimit": "Betalningen nekades, ofta på grund av kortets gräns för det här beloppet. Använd ett annat kort eller betalsätt.",
+      "declinedGeneric": "Betalningen nekades. Använd ett annat kort eller betalsätt.",
+      "cardExpired": "Kortet har gått ut. Använd ett annat kort eller betalsätt.",
+      "cardNotSupported": "Kortet godtar inte den här betalningen. Använd ett annat kort eller betalsätt.",
+      "klarnaUnavailable": "Klarna är inte tillgängligt för ditt land eller för det här beloppet. Välj ett annat betalsätt.",
+      "incorrectCvc": "Säkerhetskoden (CVC) är inte korrekt. Kontrollera den och försök igen.",
+      "incorrectNumber": "Kortnumret är inte korrekt. Kontrollera det och försök igen.",
+      "cardDetails": "Vissa kortuppgifter är inte korrekta. Kontrollera numret, utgångsdatumet och säkerhetskoden och försök igen.",
+      "bankUnavailable": "Banken kunde inte behandla betalningen just nu. Ingenting har dragits. Försök igen om en stund.",
+      "authenticationFailed": "Bekräftelsen hos din bank slutfördes inte, så ingenting har dragits. Försök igen och bekräfta i bankens app.",
+      "twoPartsUnavailable": "Betalning i två delar är inte längre tillgänglig för den här bokningen. Ingenting har dragits: du kan betala hela beloppet nu.",
+      "prepareFailed": "Vi kunde inte förbereda betalningen. Ingenting har dragits. Försök igen.",
+      "priceChanged": "Priset eller uppgifterna för den här bokningen har ändrats under tiden. Uppdatera priset för att fortsätta.",
+      "duplicateTransaction": "Nyss gjordes en betalning med det här kortet och det här beloppet. Kontrollera din e-post och din bankapp innan du betalar igen."
     },
     "payButton": "Betala {{amount}}",
     "cancelButton": "Avbryt",
@@ -784,7 +866,22 @@
     "preparingKlarna": "Förbereder Klarna-betalning…",
     "preparingPaypal": "Förbereder PayPal-betalning…",
     "redirecting": "Omdirigerar…",
-    "unavailableFallback": "Onlinebetalning är tillfälligt otillgänglig. Försök igen om några minuter, eller kontakta vår concierge så slutför vi din bokning personligen."
+    "unavailableFallback": "Onlinebetalning är tillfälligt otillgänglig. Försök igen om några minuter, eller kontakta vår concierge så slutför vi din bokning personligen.",
+    "payNowButton": "Betala {{amountNow}} nu",
+    "payNowAfter": "Sedan {{amountLater}} den {{date}}.",
+    "processingFirst": "Första delen behandlas…",
+    "mandateMissing": "Kryssa i godkännandet ovan för att fortsätta.",
+    "termsHint": "Kryssa i rutan för att betala.",
+    "walletsAcceptPrefix": "Genom att betala godkänner du",
+    "errorActions": {
+      "twoParts": "Betala i två delar i stället ({{amountNow}} i dag)",
+      "otherMethod": "Använd ett annat kort eller betalsätt",
+      "otherCard": "Använd ett annat kort",
+      "concierge": "Prata med conciergen",
+      "whatsappMessage": "Hej, jag behöver hjälp med min bokning: {{property}}, {{checkIn}} till {{checkOut}}, gäster: {{guests}}. Betalningen gick inte igenom."
+    },
+    "methodsAccepted": "Betalningssätt som accepteras",
+    "notChargedYet": "Du debiteras inte än."
   },
   "contact": {
     "heroAlt": "Kontakta Portugal Active",
@@ -846,16 +943,16 @@
   },
   "about": {
     "heroAlt": "Portugal Active-teamet",
-    "heroTitle": "Vi hyr inte bara ut villor. Vi driver var och en som ett hotell.",
+    "heroTitle": "Vi hyr inte bara ut villor. Vi driver hem som ett hotell.",
     "storyOverline": "VÅR HISTORIA",
     "storyTitle": "Född ur en enkel övertygelse: Portugal förtjänar bättre gästfrihet.",
     "storyP1": "Portugal Active startade 2017 som ett äventyrsturismföretag i Viana do Castelo, grundat av Ricardo Viana — en idrottsvetare som lämnade akademin för att bygga något på kusten där han växte upp. Cykelturer, ridning, canyoning, surfskola. Sedan förändrade en enda fastighet allt. Vi tog över ett lodge och drev det som våra äventyr: med besatt förberedelse, personlig uppmärksamhet och ett team närvarande från första till sista stund. Gästerna märkte det.",
-    "storyP2": "Vi tittade på hur semesterhus hyrdes ut i Portugal och såg samma mönster överallt: vackra fastigheter, överlämnade med nycklar och ett telefonnummer. Inget team på plats. Ingen bakom upplevelsen efter incheckningen. Så vi designade om allt — ett heltidsanställt städteam, underhållspersonal, en concierge som bor i regionen, en {{points}}-punktschecklista inför varje ankomst. Inte en uthyrning med tillägg. En helt ny modell: det privata hotellet.",
-    "storyP3": "Från en fastighet till över femtio, var och en hanterad från början till slut av vårt eget team. Forbes, The Times och The Guardian har skrivit om vad vi bygger. Vi finns fortfarande i Viana do Castelo. Oberoende. Växer med över 100% per år. Och drivna av samma övertygelse: sättet människor upplever ett semesterhus på är trasigt, och vi är de som fixar det.",
+    "storyP2": "Vi tittade på hur semesterhus hyrdes ut i Portugal och såg samma mönster överallt: vackra fastigheter, överlämnade med nycklar och ett telefonnummer. Inget team på plats. Ingen bakom upplevelsen efter incheckningen. Så vi designade om allt — ett heltidsanställt städteam, underhållspersonal, en concierge som bor i regionen, en {{points}}-punktschecklista inför varje ankomst. Inte en uthyrning med tillägg. En helt ny modell: ett privat hem, drivet med ett hotells service.",
+    "storyP3": "Från ett hus till en kollektion med {{count}}. Forbes, The Times och The Guardian har skrivit om vårt arbete. Vi är fortfarande oberoende och har vår bas i Viana do Castelo, med personlig omsorg om varje del av din vistelse.",
     "modelOverline": "VÅR MODELL",
     "modelTitle": "Privat gästfrihet. Inte en marknadsplats.",
-    "modelP1": "Vi listar inte hem på en plattform och väntar. Vi driver varje fastighet som ett privat hotell, med egen personal, dagliga inspektioner, professionell städning och ett concierge-team som känner varje gäst vid namn innan de anländer.",
-    "modelP2": "Det innebär att hemmet alltid är redo. Trädgården är alltid skött. Poolen är alltid ren. Lakanen är alltid hotellkvalitet. När en gäst anländer känns huset som om det har väntat på dem. För det har det.",
+    "modelP1": "Din vistelse börjar i ett omsorgsfullt utvalt hus och med ett team som hjälper dig. Från val av datum till resans detaljer är vår concierge din kontaktperson.",
+    "modelP2": "Från val av hus till resans detaljer hjälper vår concierge till att samordna vistelsen. Fråga om tjänster och tillgänglighet för detta hus.",
     "valuesOverline": "VAD VI TROR PÅ",
     "valuesTitle": "Fyra principer. Inga undantag.",
     "value1Title": "Besatt kuratering",
@@ -872,7 +969,7 @@
     "ctaExplore": "UTFORSKA VÅRA HEM",
     "ctaContact": "KONTAKTA OSS",
     "heroOverline": "Lyxvillor & Semesterhus i Portugal",
-    "heroSubtitle": "Ett team. En standard. Femtio hem över hela Portugal, vart och ett förvaltat från början till slut av våra egna medarbetare.",
+    "heroSubtitle": "{{count}} villor och semesterhus i Portugal. Upptäck din nästa vistelse.",
     "founderCaption": "Ricardo Viana, grundare. Viana do Castelo.",
     "pressOverline": "I media",
     "modelP3": "Det är detta \"ett hems avskildhet, ett hotells service\" betyder i praktiken. Hemmets integritet och utrymme, med ett hotells tillförlitlighet och servicedjup. Ett varumärke. En driftstandard. Oavsett vilken fastighet du väljer.",
@@ -881,20 +978,19 @@
     "standard1Title": "Lakan av hotellkvalitet",
     "standard1Body": "Bomullslakan med över 300 trådar, premiumtäcken och fullstora badhanddukar. Byts ut enligt schema.",
     "standard2Title": "Professionell städning",
-    "standard2Body": "Vårt utbildade team förbereder varje hem före ankomst. Inte en annan städare varje vecka. Våra egna medarbetare.",
+    "standard2Body": "Omsorgsfullt förberedda rum, fräscha sängkläder och detaljer som får dig att känna dig hemma.",
     "standard3Title": "Privat kock på begäran",
     "standard3Body": "Professionella kockar som handlar på morgonmarknaden och lagar mat i ditt kök. Från frukost till flergångsmiddagar.",
     "standard4Title": "Concierge från dag ett",
     "standard4Body": "Din concierge kontaktar dig före ankomst. Restauranger, transferer, surfkurser, vinprovningar. Ett meddelande.",
     "standard5Title": "{{points}}-punkts förberedelse",
-    "standard5Body": "Varje hem kontrolleras mot vår förberedelsechecklista före varje enskild ankomst. Varje apparat, varje rum, varje detalj.",
+    "standard5Body": "Vår checklista ger struktur åt detaljerna, från apparater till sängkläder.",
     "standard6Title": "Välkomstkorg",
     "standard6Body": "Lokalt vin, vatten, säsongens frukt och regionala produkter. Placeras i varje hem på ankomstdagen.",
     "discoverExperiences": "UTFORSKA VÅRA UPPLEVELSER",
-    "socialProofQuote": "Från flygplatstransfern till den sista morgonen var allt sömlöst. Conciergen arrangerade upplevelser vi aldrig hade hittat på egen hand. Genuin lokal kunskap.",
     "socialProofAttribution": "Verifierat gästomdöme",
     "ownersTitle": "Äger du en fastighet i Portugal?",
-    "ownersBody": "Vi samarbetar med husägare som vill att deras fastighet förvaltas på högsta nivå. Full drift, inget engagemang och avkastning som återspeglar kvaliteten på ditt hem. Om du är nyfiken på vad vi gör för ägare tar vi gärna en pratstund.",
+    "ownersBody": "Äger du en anmärkningsvärd fastighet i Portugal?",
     "ownersCta": "LÄS OM FASTIGHETSFÖRVALTNING",
     "behindScenesWatch": "Se filmen",
     "statFounded": "Grundat",
@@ -903,8 +999,9 @@
     "statConcierge": "Concierge",
     "behindScenesOverline": "BAKOM KULISSERNA",
     "behindScenesTitle": "Checklistan med {{points}} punkter",
-    "behindScenesP1": "Före varje ankomst går vårt eget team igenom en checklista med {{points}} punkter. Struket linne, påfyllda förnödenheter, varje yta inspekterad. Så ser hotellservice ut när den tillämpas på ett privat hem.",
-    "behindScenesP2": "Inga externa städteam. Inga genvägar. Vårt team sköter varje hem personligen, så att standarden aldrig sviktar."
+    "behindScenesP1": "En inblick i teamets checklista med {{points}} punkter: pressade sängkläder, påfyllda bekvämligheter och noggrant kontrollerade utrymmen.",
+    "behindScenesP2": "Omsorgsfull förberedelse hör till vår syn på gästfrihet. Vårt team arbetar med omsorg och konsekvens bakom din vistelse.",
+    "storyCta": "Vår historia"
   },
   "services": {
     "heroAlt": "Portugal Active-upplevelser",
@@ -979,7 +1076,7 @@
     "venueBullet1": "15+ inspekterade fastigheter i Minho, Porto, Lissabon, Alentejo och Algarve",
     "venueBullet2": "Egen privat kock, städning och dedikerad evenemangskoordinator",
     "venueBullet3": "Full produktion: belysning, ljud, blommor, fotografi, transport",
-    "venueBullet4": "Gästboende på plats eller hos närliggande partnerfastigheter",
+    "venueBullet4": "Boende för gäster på plats eller i närheten",
     "venueLabel": "privata lokaler",
     "venueRegions": "I 5 regioner i Portugal",
     "processOverline": "SÅ ARBETAR VI",
@@ -1143,7 +1240,7 @@
     "title": "Tjänstevillkor",
     "lastUpdated": "Senast uppdaterad: mars 2026",
     "s1Title": "1. Om Portugal Active",
-    "s1Body": "Portugal Active verkar som ett fastighetsförvaltnings- och gästfrihetsföretag. Vi förvaltar privata hem åt fastighetsägare och tillhandahåller boknings-, concierge- och upplevelse­tjänster till gäster.",
+    "s1Body": "Portugal Active erbjuder tjänster inom gästfrihet, boendebokning, concierge och upplevelser. Parter, inkluderade tjänster och särskilda villkor anges i bokningsbekräftelsen.",
     "s2Title": "2. Bokningar",
     "s2Body": "Alla bokningar är föremål för tillgänglighet och bekräftelse. Priser som visas på vår webbplats är indikativa och kan variera beroende på säsong, längd och begärda tjänster. Slutgiltig prissättning bekräftas vid bokningstillfället.",
     "s3Title": "3. Avbokningspolicy",
@@ -1157,13 +1254,15 @@
   "privacy": {
     "overline": "JURIDIK",
     "title": "Integritetspolicy",
-    "lastUpdated": "Senast uppdaterad: september 2026",
+    "lastUpdated": "Senast uppdaterad: december 2026",
     "s1Title": "1. Information vi samlar in",
     "s1Body": "Vi samlar in information som du lämnar direkt till oss, till exempel när du gör en bokningsförfrågan, prenumererar på vårt nyhetsbrev eller kontaktar oss. Detta kan inkludera ditt namn, e-postadress, telefonnummer och resepreferenser.",
     "s2Title": "2. Hur vi använder din information",
     "s2Body": "Vi använder informationen vi samlar in för att bearbeta dina bokningar, kommunicera med dig om din vistelse, skicka marknadsföringskommunikation (med ditt samtycke) och förbättra våra tjänster.",
+    "s2OriginBody": "Om du inte väljer Endast nödvändiga i cookiemeddelandet sparar vi även, tillsammans med din bokningsförfrågan, varifrån ditt besök på vår webbplats kom: kampanjen, annonsen eller webbplatsen du kom ifrån. Vi använder denna information endast internt, för att se vilka marknadsföringsåtgärder som fungerar, och delar den inte med tredje part. Om du väljer Endast nödvändiga sparar vi inte varifrån ditt besök kom.",
     "s3Title": "3. Datadelning",
     "s3Body": "Vi säljer inte din personliga information. Vi kan dela dina uppgifter med fastighetsägare och tjänsteleverantörer för att uppfylla din bokning och leverera de tjänster du har begärt. Om du har bott hos oss eller gett oss din e-postadress kan vi också skicka den, alltid hashad och därmed oläslig, till annonsplattformar som Meta (Facebook och Instagram) och Google, för att visa dig våra erbjudanden där. Du kan när som helst be om att bli borttagen från dessa listor genom att skriva till info@portugalactive.com.",
+    "s3AdsBody": "Om du inte väljer Endast nödvändiga i cookiemeddelandet skickar vi, när du påbörjar eller slutför en bokning på vår webbplats, även till Meta (Facebook och Instagram) från vår server bokningens värde och kod, det boende du valt, din e-postadress och ditt telefonnummer i hashad form, identifierarna från Metas cookies, din IP-adress och din webbläsartyp. Så ser vi vilka annonser som ger bokningar. Vi sparar dessa identifierare i 31 dagar. Om du väljer Endast nödvändiga skickar vi inga av dessa bokningsuppgifter till Meta. Om du inte nekar använder vi även OpenAI Ads för att mäta besök, interaktioner och bokningar som genereras av annonsering i ChatGPT. Webbläsarpixeln kan automatiskt upptäcka och hasha kontaktuppgifter för matchning; när serverintegrationen är aktiv skickar vi bokningens värde, identifierare, boende och OpenAI:s klick- eller webbläsarreferenser, inte kontaktuppgifter i klartext eller Metas cookies. Vi sparar dessa serverreferenser i upp till 31 dagar. Du kan när som helst neka via Cookieinställningar.",
     "s4Title": "4. Dina rättigheter",
     "s4Body": "Enligt GDPR har du rätt att få tillgång till, korrigera, radera eller överföra dina personuppgifter. Du kan också när som helst dra tillbaka samtycke för marknadsföringskommunikation, inklusive personanpassade annonser. Kontakta oss på info@portugalactive.com för att utöva dessa rättigheter.",
     "s5Title": "5. Kontakt",
@@ -1171,7 +1270,7 @@
   },
   "cookiesPage": {
     "title": "Cookiepolicy",
-    "lastUpdated": "Senast uppdaterad: mars 2026",
+    "lastUpdated": "Senast uppdaterad: december 2026",
     "whatTitle": "Vad är cookies?",
     "whatBody": "Cookies är små textfiler som placeras på din enhet när du besöker vår webbplats. De hjälper oss att ge dig en bättre upplevelse genom att komma ihåg dina preferenser, förstå hur du använder vår webbplats och förbättra våra tjänster.",
     "howTitle": "Hur vi använder cookies",
@@ -1179,19 +1278,25 @@
     "essentialTitle": "Nödvändiga cookies",
     "essentialBody": "Dessa cookies är nödvändiga för att webbplatsen ska fungera korrekt. De möjliggör grundläggande funktioner som sidnavigering, åtkomst till säkra områden och programfunktionalitet. Webbplatsen kan inte fungera korrekt utan dessa cookies.",
     "analyticsTitle": "Analyticscookies",
-    "analyticsBody": "Med ditt samtycke hjälper Google Analytics och Microsoft Clarity oss att förstå hur webbplatsen används. Verktygen kan behandla onlineidentifierare och interaktioner; uppgifterna är inte nödvändigtvis anonyma.",
+    "analyticsBody": "Google Analytics och Microsoft Clarity hjälper oss att förstå hur webbplatsen används. De är aktiva om du inte väljer Endast nödvändiga i cookiemeddelandet. Dessa verktyg kan behandla onlineidentifierare och interaktioner; uppgifterna är inte nödvändigtvis anonyma.",
+    "originBody": "pa-origin. En liten post som sparas i din webbläsare med besökets ursprung: kampanjen, annonsen eller webbplatsen du kom ifrån, sidan du kom in på och datum och tid för det första och det senaste besöket. Den är inte avsedd att spara ditt namn, din e-postadress eller ditt telefonnummer. Så vet vi vilka marknadsföringsinsatser som fungerar; om du gör en bokning sparar vi ursprunget tillsammans med din bokningsförfrågan, endast för internt bruk. Den skapas om du inte väljer Endast nödvändiga och raderas så snart du väljer Endast nödvändiga, i cookiemeddelandet eller i Cookieinställningar. Varje registrerat besök räknas i 30 dagar och raderas första gången du återvänder till webbplatsen efter den perioden. Du kan också radera den när som helst genom att rensa webbplatsens data i din webbläsare.",
     "functionalTitle": "Funktionella cookies",
     "functionalBody": "Dessa cookies gör det möjligt för webbplatsen att komma ihåg val du gör (som ditt föredragna språk eller region) och tillhandahålla förbättrade, personaliserade funktioner. De kan också användas för att komma ihåg ändringar du har gjort i textstorlek, teckensnitt och andra anpassningsbara element.",
     "marketingTitle": "Marknadsföringscookies",
-    "marketingBody": "Vi kan använda marknadsföringscookies för att leverera annonser som är relevanta för dig. Dessa cookies spårar dina surfvanor och hjälper oss att visa dig innehåll och erbjudanden som matchar dina intressen. Vi använder dessa endast med ditt uttryckliga samtycke.",
+    "marketingBody": "Vi använder marknadsföringscookies för att mäta vår annonsering och visa dig relevanta annonser. Dessa cookies följer dina surfvanor och hjälper oss att visa innehåll och erbjudanden som passar dina intressen. De är aktiva om du inte väljer Endast nödvändiga. OpenAI Ads använder __oppref (30 dagar) för att koppla ett annonsklick till senare åtgärder och __obref (365 dagar) för att känna igen en webbläsare för mätning. Dessa valfria cookies tas bort när du väljer Endast nödvändiga.",
     "managingTitle": "Hantera cookies",
-    "managingBody": "Du kan ändra ditt val när som helst via Cookieinställningar i sidfoten. Valfri mätning börjar först när du accepterar alla cookies. Om du återkallar samtycket laddas den aktuella sidan om.",
+    "managingBody": "Cookies för analys och annonsering är aktiva från ditt första besök. Du kan när som helst neka dem med Endast nödvändiga, i cookiemeddelandet eller via Cookieinställningar i sidfoten; ditt val sparas på den här enheten och respekteras från och med då. Att neka laddar om den aktuella sidan och tar bort de valfria cookiesarna.",
     "thirdPartyTitle": "Tredjepartscookies",
     "thirdPartyBody": "Vissa cookies på vår webbplats sätts av tredjepartstjänster som visas på våra sidor. Dessa inkluderar analysleverantörer och sociala medieplattformar. Vi kontrollerar inte dessa cookies och rekommenderar att granska respektive tredjepartens integritetspolicyer.",
     "updatesTitle": "Uppdateringar av denna policy",
     "updatesBody": "Vi kan uppdatera denna cookiepolicy från tid till annan för att återspegla förändringar i teknik, lagstiftning eller våra datapraxis. Vi uppmuntrar dig att granska denna sida regelbundet.",
     "contactTitle": "Kontakta oss",
     "contactBody": "Om du har frågor om vår användning av cookies, kontakta oss på info@portugalactive.com."
+  },
+  "legalFooter": {
+    "complaintsBook": "Klagobok",
+    "complaintsBookAria": "Livro de Reclamações, Portugals officiella elektroniska klagobok (öppnas i en ny flik)",
+    "operatedBy": "Portugal Active drivs av {{company}} · NIPC {{nipc}}"
   },
   "blog": {
     "overline": "JOURNAL",
@@ -1223,7 +1328,7 @@
     "ctaConcierge": "Prata med vår concierge",
     "relatedStories": "Relaterade berättelser",
     "relatedHomes": "Bo i närheten",
-    "relatedHomesSub": "Boenden vi sköter i den här delen av landet.",
+    "relatedHomesSub": "Boenden för din vistelse i den här regionen.",
     "bedroomCount_one": "{{count}} sovrum",
     "bedroomCount_other": "{{count}} sovrum"
   },
@@ -1244,8 +1349,6 @@
     "watchVideo": "Se video",
     "share": "Dela",
     "save": "Spara",
-    "bookingsLastMonth": "{{count}} bokningar förra månaden",
-    "bookedInAdvance": "Vanligtvis bokad {{days}} dagar i förväg",
     "difficulty": "Svårighetsgrad",
     "highlights": "Höjdpunkter",
     "whatToExpect": "Vad du kan förvänta dig",
@@ -1322,7 +1425,9 @@
     "verifiedGuest": "Verifierad gäst",
     "verifiedNote": "Alla omdömen kommer från genomförda vistelser, insamlade via våra bokningskanaler.",
     "previous": "Föregående omdömen",
-    "next": "Nästa omdömen"
+    "next": "Nästa omdömen",
+    "readAll_one": "Läs recensionen",
+    "readAll_other": "Läs alla {{count}} recensioner"
   },
   "amenity": {
     "outdoorPool": "Utomhus & Pool",
@@ -1337,7 +1442,9 @@
     "bathroom": "Badrum",
     "familyFriendly": "Barnvänligt",
     "safety": "Säkerhet",
-    "other": "Övrigt"
+    "other": "Övrigt",
+    "accessibility": "Tillgänglighet",
+    "nearby": "Aktiviteter i närheten"
   },
   "experience": {
     "from": "Från",
@@ -1462,7 +1569,16 @@
     "mailBody": "Hej,\n\njag har en fråga om min bokning {{code}} ({{property}}, {{checkIn}} – {{checkOut}}).\n\n",
     "trustFees": "Inga bokningsavgifter",
     "paidCard": "Betalat i sin helhet med kort",
-    "cardSub": "Säker kortbetalning"
+    "cardSub": "Säker kortbetalning",
+    "paidCardFirst": "Första delen betald med kort",
+    "plan": {
+      "title": "Din betalningsplan",
+      "paidToday": "Betalt i dag",
+      "scheduled": "Den {{date}}",
+      "scheduledSubNoCard": "Dras automatiskt från samma kort. Du behöver inte göra något.",
+      "reminder": "Vi påminner dig via e-post en vecka innan och dagen före.",
+      "manageInEmail": "För att betala tidigare, byta kort eller avboka, använd \"Hantera betalningen\" i ditt bekräftelsemejl."
+    }
   },
   "bedType": {
     "KingBed": "King-säng",
@@ -1513,7 +1629,8 @@
     "bestRateTeeth": "Bästa pris online — hittar ni dessa datum billigare på Airbnb eller Booking.com matchar vi priset",
     "noServiceFees": "Offerten för dina datum visar totalpriset med obligatoriska avgifter specificerade före betalning.",
     "conciergeWhatsapp": "WhatsApp-concierge före, under och efter er vistelse",
-    "guaranteeTerms": "Så fungerar garantin"
+    "guaranteeTerms": "Så fungerar garantin",
+    "compactLine": "Bästa pris garanterat · inga bokningsavgifter · concierge via WhatsApp."
   },
   "bookingStatus": {
     "confirmed": "Bekräftad",
@@ -1545,11 +1662,12 @@
     "emailLabel": "Din e-post",
     "emailPh": "namn@email.com",
     "emailSupport": "Vi håller ditt pris i 24 timmar och mejlar offerten. Datumen säkras först efter betalning. Ingen skräppost.",
-    "newsletterOptIn": "Jag godkänner att min bokning skickas och framtida kontakt.",
+    "newsletterOptIn": "Jag vill få nyheter och erbjudanden från Portugal Active (valfritt).",
     "backToStay": "Tillbaka till vistelsen",
     "payTitle": "Betalning",
     "paySubtitle": "Dina uppgifter, sedan en säker betalning.",
-    "nifPh": "Skattenummer eller momsnummer, valfritt, för din faktura",
+    "nifPh": "Skatte- eller momsnr (valfritt)",
+    "nifNote": "Endast om du vill ha det på fakturan.",
     "directTitle": "Boka direkt hos Portugal Active",
     "refreshBeforePay": "Uppdatera priset ovan innan du betalar.",
     "secureNote": "Krypterad, säker betalning",
@@ -1770,13 +1888,13 @@
       "afterLate": "Efter kl {{hour}}",
       "self": {
         "name": "Self check-in",
-        "desc": "Självständig entré med kod, instruktioner skickade dagen innan, WhatsApp-support när som helst."
+        "desc": "Självständig entré med kod, instruktioner skickade före ankomst, WhatsApp-support när som helst."
       },
       "hosted": {
         "name": "Personlig mottagning",
         "desc": "En värd tar emot dig, visar huset och får allt att fungera."
       },
-      "lateNote": "Efter kl {{hour}}: {{price}}."
+      "lateNote": "Efter kl {{hour}}: {{price}}."
     },
     "seeAll": "Se alla tjänster",
     "seeAllExperiences": "Se alla upplevelser",
@@ -1813,6 +1931,13 @@
     "perPersonDay": "per person · dag",
     "allDays": "Varje dag",
     "airport": "Flygplats",
+    "sections": {
+      "noExtras": "Inga tillägg",
+      "extrasCount_one": "{{count}} tillägg",
+      "extrasCount_other": "{{count}} tillägg"
+    },
+    "airportPorto": "Porto",
+    "airportLisbon": "Lissabon",
     "confirm24hNote": "Om vi inte kan garantera det återbetalas raden automatiskt.",
     "noChargeNow": "ingen debitering nu",
     "perPersonHour": "per barn · timme",
@@ -1836,14 +1961,65 @@
       "quote": "ett bekräftat pris (uppdatera ovan)"
     },
     "emailNeededHint": "Ange din e-post ovan för att fortsätta.",
-    "emailInvalidHint": "Den e-postadressen ser inte rätt ut. Kontrollera den för att fortsätta."
+    "emailInvalidHint": "Den e-postadressen ser inte rätt ut. Kontrollera den för att fortsätta.",
+    "payPlan": {
+      "title": "När vill du betala?",
+      "full": {
+        "label": "Betala allt nu",
+        "sub": "{{total}} i dag · Flex ingår: boka om när du vill",
+        "subPlain": "{{total}} i dag",
+        "flexNote": "Det du har betalat går aldrig förlorat. Samma avbokningsregler."
+      },
+      "split": {
+        "label": "Betala i två delar",
+        "sub": "{{amountNow}} i dag · {{amountLater}} den {{date}}, med samma kort",
+        "noFees": "Till det visade priset, utan extra kostnad.",
+        "whatToday": "I dag betalar du halva vistelsen, plus eventuella tillägg och Flex.",
+        "walletNote": "Apple Pay och Google Pay betalar hela vistelsen i dag. För att betala i två delar, använd ditt kort."
+      }
+    },
+    "summary": {
+      "flexIncluded": "Flex · ingår",
+      "flexIncludedShort": "Ingår",
+      "total": "Totalt",
+      "today": "I dag",
+      "later": "Den {{date}}",
+      "sameCard": "samma kort"
+    },
+    "bar": {
+      "todayLabel": "I dag {{amountNow}}",
+      "laterLabel": "+ {{amountLater}} den {{date}}"
+    },
+    "rate": {
+      "twoPartsLine": "Du kan också betala i två delar: {{amountNow}} i dag och {{amountLater}} den {{date}}.",
+      "twoPartsLinePlain": "Du kan också betala i två delar: {{amountNow}} i dag och {{amountLater}} den {{date}}."
+    },
+    "legal": {
+      "operator": "Portugal Active drivs av {{company}} · NIPC {{nipc}}",
+      "total": "Totalt {{total}}",
+      "payFull": "{{amount}} i dag",
+      "paySplit": "{{amountNow}} i dag · {{amountLater}} den {{date}}",
+      "noWithdrawal": "Boende med fasta datum: den 14 dagar långa ångerrätten gäller inte; avbokningsvillkoren för ditt prisalternativ gäller."
+    },
+    "rateCard": {
+      "noRefund": "Ingen återbetalning vid avbokning"
+    },
+    "emailLineLabel": "Bekräftelse till",
+    "emailChange": "ändra",
+    "fieldErrors": {
+      "firstName": "Ange ditt förnamn.",
+      "lastName": "Ange ditt efternamn."
+    },
+    "nifInvalid": "Det här portugisiska NIF-numret ser inte rätt ut: kontrollera de 9 siffrorna. För ett momsnummer från ett annat land, börja med landskoden (till exempel ES).",
+    "emailHoldNote": "Vi håller det här priset till {{date}}, {{time}}. Om du inte slutför nu kan vi skicka dig en eller två påminnelser via e-post. Ingen spam.",
+    "emailReminderNote": "Om du inte slutför nu kan vi skicka dig en eller två påminnelser via e-post. Ingen spam.",
+    "conciergeMessage": "Hej, jag har en fråga om min bokning: {{property}}, {{checkIn}} till {{checkOut}}, gäster: {{guests}}.",
+    "quoteRefreshFailed": "Vi kunde inte uppdatera priset just nu. Försök igen — dina uppgifter sparas.",
+    "refreshingPrice": "Uppdaterar priset…"
   },
   "host": {
-    "hostedBy": "Värdar: Ricardo & Portugal Active-teamet",
-    "basedIn": "Lokalt team i Viana do Castelo",
-    "meetUs": "Lär känna oss",
-    "hostedByName": "Dina värdar: {{name}} & Portugal Active-teamet",
-    "basedInCity": "Lokalt team i {{city}}"
+    "hostedBy": "Värd: Portugal Active",
+    "meetUs": "Lär känna oss"
   },
   "location": {
     "title": "Läge",
@@ -1863,7 +2039,19 @@
     "qPets": "Kan jag ta med mitt husdjur?",
     "aPets": "Ja — {{name}} välkomnar husdjur. Meddela oss vid bokningen; en mindre avgift kan tillkomma."
   },
+  "seoMeta": {
+    "photoAlt": "{{name}} – {{kind}}, Portugal – foto {{n}}",
+    "photoAltHero": "{{name}} – {{kind}}, Portugal",
+    "photoAltOf": "{{name}} – {{place}} – foto {{n}} av {{total}}",
+    "guestCount_one": "{{num}} Gäst",
+    "guestCount_other": "{{num}} Gäster",
+    "bedroomCount_one": "{{num}} Sovrum",
+    "bedroomCount_other": "{{num}} Sovrum",
+    "bathroomCount_one": "{{num}} Badrum",
+    "bathroomCount_other": "{{num}} Badrum"
+  },
   "collections": {
+    "checkAvailability": "Se tillgänglighet",
     "eyebrow": "Kurerad kollektion",
     "count": "{{count}} hus i denna kollektion",
     "more": "Fler kollektioner"
@@ -1900,15 +2088,16 @@
   "partnerBooking": {
     "sentTitle": "Förfrågan mottagen",
     "requestDetails": "Uppgifter om förfrågan",
-    "sentBody": "Din förfrågan har registrerats. Vårt team kontrollerar tillgängligheten och slutpriset med boendet. Bokningen är ännu inte bekräftad och ingen betalning har gjorts.",
+    "sentBody": "Din förfrågan har registrerats. Vårt team kontrollerar tillgängligheten och slutpriset. Bokningen är ännu inte bekräftad och ingen betalning har gjorts.",
     "soFarLabel": "hittills",
     "perNight": "per natt",
     "pickDates": "Välj dina datum för exakt totalsumma",
+    "onRequestHint": "Vår concierge bekräftar tillgänglighet och pris för dina datum",
     "minNights": "Detta hus kräver minst {{min}} nätter.",
     "quoteError": "Vi kunde inte prissätta dessa datum just nu. Skicka förfrågan så bekräftar vår concierge totalen.",
+    "onRequestDates": "Vi kan inte visa något pris online för dessa datum. Skicka förfrågan så bekräftar vår concierge tillgänglighet och totalsumma.",
     "total": "Totalt",
     "totalSoFar": "Totalt hittills",
-    "vatIncluded": "Moms ingår.",
     "accommodationLabel": "Boende",
     "feesPendingShort": "Övriga avgifter bekräftas senare.",
     "depositNote": "Huset håller en återbetalningsbar deposition på {{amount}}.",
@@ -1922,7 +2111,21 @@
     "submitError": "Vi kunde inte skicka din förfrågan. Försök igen eller skriv till vår concierge.",
     "sending": "Skickar…",
     "submit": "Efterfråga dessa datum",
-    "noCharge": "Ingen betalning nu — vår concierge bekräftar först tillgänglighet och sluttotal."
+    "noCharge": "Ingen betalning nu — vår concierge bekräftar först tillgänglighet och sluttotal.",
+    "pickDatesFirst": "Välj dina datum ovan och dela sedan dina uppgifter med vår concierge.",
+    "payCta": "Boka nu · {{amount}}",
+    "paying": "Öppnar säker betalning…",
+    "payNote": "Beloppet dras inte nu. Det reserveras på ditt kort, på en säker Stripe-sida, och dras först när vi bekräftar huset, inom 48 timmar. Går det inte att bekräfta hävs reservationen på kortet och inget dras.",
+    "payFeesPending": "Beloppet täcker din vistelse. Om huset har städavgift eller en återbetalningsbar deposition meddelar vi beloppet när vi bekräftar huset, före din ankomst.",
+    "paidTitle": "Betalningen är dragen",
+    "paidBody": "Vi har dragit {{amount}} från ditt kort för din vistelse. Vårt team skickar bekräftelsen med detaljerna.",
+    "payChecking": "Kontrollerar din betalning…",
+    "payNotConfirmed": "Vi kunde inte bekräfta din betalning på den här sidan. Om du slutförde den får du snart ett mejl: betala inte igen. Kommer inget mejl, skriv till conciergen.",
+    "payPriceChanged": "Priset för dessa datum har just uppdaterats. Kontrollera den nya summan ovan och fortsätt.",
+    "payUnavailable": "Onlinebetalning är inte tillgänglig för dessa datum just nu. Du kan skicka förfrågan i stället så svarar vi via mejl.",
+    "payError": "Det gick inte att öppna betalningssidan. Inget har dragits. Försök igen eller skriv till conciergen.",
+    "heldTitle": "Beloppet är reserverat på ditt kort",
+    "heldBody": "Vi har reserverat {{amount}} på ditt kort. Inget har dragits ännu. Vi bekräftar din vistelse med huset och svarar inom 48 timmar. Om vi bekräftar dras beloppet; annars hävs reservationen på kortet och inget dras."
   },
   "login": {
     "benefitTrips": "Hantera dina resor",
@@ -2042,6 +2245,50 @@
     "results": "{{count}} boenden",
     "sort": "Sortera boenden"
   },
+  "destinationSearch": {
+    "regions": "Regioner",
+    "regionWithCount": "{{region}} ({{count}})",
+    "regionNames": {
+      "douro": "Dourodalen",
+      "silver-coast": "Silverkusten"
+    }
+  },
+  "listingRail": {
+    "homes_one": "{{count}} boende",
+    "homes_other": "{{count}} boenden",
+    "available_one": "{{count}} tillgänglig",
+    "available_other": "{{count}} tillgängliga",
+    "toConfirm_one": "varav {{count}} att bekräfta",
+    "toConfirm_other": "varav {{count}} att bekräfta",
+    "unavailable_one": "{{count}} inte tillgänglig",
+    "unavailable_other": "{{count}} inte tillgängliga",
+    "showHomes_one": "Visa {{count}} boende",
+    "showHomes_other": "Visa {{count}} boenden"
+  },
+  "listingWhatsApp": {
+    "intro": "Hej! Jag tittar på boenden på Portugal Actives webbplats och skulle gärna vilja ha hjälp att välja.",
+    "introNoMatch": "Hej! Jag hittade inget boende på Portugal Actives webbplats som passar det jag söker. Kan ni hjälpa mig?",
+    "introNoAvailability": "Hej! Jag hittade inget ledigt boende för mina datum på Portugal Actives webbplats. Kan ni hjälpa mig?",
+    "destination": "Resmål: {{place}}",
+    "collection": "Kollektion: {{name}}",
+    "dates": "Datum: {{from}} → {{to}}",
+    "guests": "Gäster: {{count}}",
+    "aria": "Skriv till vår concierge på WhatsApp"
+  },
+  "listingReassurance": {
+    "cancellation": "Kostnadsfri avbokning med återbetalningsbara prisalternativ som betalas online, fram till datumet som visas innan du betalar",
+    "whatsapp": "Frågor? Skriv till vår concierge på WhatsApp"
+  },
+  "destinationStrip": {
+    "kicker_one": "{{name}} · {{count}} boende",
+    "kicker_other": "{{name}} · {{count}} boenden",
+    "title": "Välj ditt boende",
+    "viewAll_one": "Se {{count}} boende",
+    "viewAll_other": "Se alla {{count}} boenden"
+  },
+  "reviewLanguage": {
+    "writtenIn": "Skrivet på {{language}}"
+  },
   "pdpUx": {
     "navigation": "Utforska boendet",
     "bedrooms": "Sovrum"
@@ -2129,7 +2376,7 @@
     "prefill": "Förfrågan om företagsevenemang\nDatum eller önskad månad:\nDeltagare och övernattande gäster:\nBudgetintervall:\nHuvudsyfte:"
   },
   "editorial": {
-    "addDates": "Lägg till datum",
+    "addDates": "Välj datum",
     "searchExperiences": "Sök upplevelser",
     "noExperiences": "Inga upplevelser matchar filtren. Rensa dem för att se alla aktiviteter.",
     "step1Title": "Välj ditt hus",
@@ -2151,5 +2398,160 @@
     "towns": "Kustorter i Minho",
     "updated": "Uppdaterad",
     "inThisGuide": "I den här guiden"
+  },
+  "payPlanPage": {
+    "title": "Andra delen av din vistelse",
+    "secure": "Krypterad anslutning",
+    "loading": "Din vistelse laddas…",
+    "houseFallback": "Din vistelse",
+    "stay": "{{house}}, {{checkIn}} till {{checkOut}}.",
+    "intro": "{{house}}, {{checkIn}} till {{checkOut}}. Kvar att betala: {{amountLater}}, planerat till den {{date}} med kort ••••{{last4}}.",
+    "introNoCard": "{{house}}, {{checkIn}} till {{checkOut}}. Kvar att betala: {{amountLater}}, planerat till den {{date}}.",
+    "introDue": "{{house}}, {{checkIn}} till {{checkOut}}. Kvar att betala: {{amountLater}}.",
+    "deadline": "{{date}} kl. {{time}} (Lissabontid)",
+    "deadlineAt1": "{{date}} kl. {{time}} (Lissabontid)",
+    "labels": {
+      "amountLater": "Andra delen",
+      "chargeDate": "Dragningsdatum",
+      "payBy": "Betala senast",
+      "card": "Kort",
+      "freeCancel": "Gratis avbokning fram till",
+      "amountPaid": "Första delen, betald"
+    },
+    "payNow": "Betala {{amountLater}} nu",
+    "changeCard": "Använd ett annat kort",
+    "confirmSameCard": "Bekräfta med kort ••••{{last4}}",
+    "confirmSameCardNoLast4": "Bekräfta med samma kort",
+    "payNowNote": "Vi använder kort ••••{{last4}}, som redan är sparat: du behöver inte skriva in något. Om banken ber om en bekräftelse visas den på den här sidan.",
+    "working": "Ett ögonblick…",
+    "preparing": "Betalningen förbereds…",
+    "failedBanner": "Dragningen den {{date}} godkändes inte av din bank. Betala senast den {{deadline}} för att behålla bokningen.",
+    "authBanner": "Din bank ber om en bekräftelse för den här dragningen. Bekräfta bara med samma kort. Det tar en minut.",
+    "actionBanner": "För att behålla bokningen måste betalningen vara gjord senast den {{deadline}}.",
+    "hardHint": "Använd ett annat kort för att slutföra.",
+    "processing": "Andra delen behandlas…",
+    "processingSlow": "Din bank har godkänt betalningen. Vi registrerar den nu och du får bekräftelsen via mejl inom några minuter. Betala inte igen.",
+    "charging": "Andra delen dras just nu. Vänta ett ögonblick…",
+    "chargingSlow": "Vi väntar fortfarande på bankens svar. Öppna den här sidan igen om några minuter. Du behöver inte betala igen.",
+    "refresh": "Uppdatera",
+    "cancelling": "Vi slutför avbokningen. Du får bekräftelsen via mejl.",
+    "paid": "Allt är betalt. Vi ses den {{checkIn}}.",
+    "paidNote": "Fram till dess är din concierge bara ett meddelande bort.",
+    "cancelled": "Den här bokningen avbokades den {{date}}. {{refund}} har betalats tillbaka till kort ••••{{last4}}. Det finns inget mer att betala.",
+    "cancelledTwoCards": "Den här bokningen avbokades den {{date}}. {{refund}} har betalats tillbaka till korten ••••{{last4}} och ••••{{last4b}}, varje betalning till kortet den gjordes med. Det finns inget mer att betala.",
+    "cancelledNoCard": "Den här bokningen avbokades den {{date}}. {{refund}} har betalats tillbaka till kortet du använde. Det finns inget mer att betala.",
+    "cancelledNoRefund": "Den här bokningen avbokades den {{date}}. Det finns inget mer att betala.",
+    "cancelledNoDate": "Den här bokningen har avbokats. Det finns inget mer att betala.",
+    "refundTiming": "Återbetalningen når ditt kort inom 5 till 10 bankdagar, beroende på din bank.",
+    "refundTimingTwoCards": "Återbetalningen når dina kort inom 5 till 10 bankdagar, beroende på din bank.",
+    "cancel": "Avboka",
+    "cancelFree": "Du är fortfarande inom perioden för gratis avbokning. Om du avbokar nu betalar vi tillbaka {{refund}} till kort ••••{{last4}} inom 5 till 10 bankdagar.",
+    "cancelFreeTwoCards": "Du är fortfarande inom perioden för gratis avbokning. Om du avbokar nu betalar vi tillbaka {{refund}} till korten ••••{{last4}} och ••••{{last4b}}, varje betalning till kortet den gjordes med, inom 5 till 10 bankdagar.",
+    "cancelFreeNoAmount": "Du är fortfarande inom perioden för gratis avbokning. Om du avbokar nu betalar vi tillbaka det du har betalat till kort ••••{{last4}} inom 5 till 10 bankdagar.",
+    "cancelFreeNoAmountTwoCards": "Du är fortfarande inom perioden för gratis avbokning. Om du avbokar nu betalar vi tillbaka det du har betalat till korten ••••{{last4}} och ••••{{last4b}}, varje betalning till kortet den gjordes med, inom 5 till 10 bankdagar.",
+    "cancelFreeNoCard": "Du är fortfarande inom perioden för gratis avbokning. Om du avbokar nu betalar vi tillbaka {{refund}} till kortet du använde inom 5 till 10 bankdagar.",
+    "cancelFreeMinimal": "Du är fortfarande inom perioden för gratis avbokning. Om du avbokar nu betalar vi tillbaka det du har betalat inom 5 till 10 bankdagar.",
+    "cancelConfirmTitle": "Vill du verkligen avboka?",
+    "cancelConfirmBody": "Din bokning på {{house}} avbokas direkt och det går inte att ångra. Vi skickar bekräftelsen via mejl.",
+    "cancelConfirmYes": "Ja, avboka",
+    "cancelConfirmNo": "Behåll bokningen",
+    "cancelLate": "Gratis avbokning upphörde den {{deadline}}. Med det här priset ger avbokning efter tidsfristen ingen återbetalning. Om du vill prata med oss kan du lämna ditt meddelande här.",
+    "help": "Jag behöver hjälp",
+    "helpIntro": "Berätta vad som har hänt. När du skickar pausar vi de automatiska dragningarna medan en concierge pratar med dig.",
+    "helpNote": "Vi pausar de automatiska dragningarna fram till {{pauseUntil}} och en concierge hör av sig.",
+    "helpNoteNoPause": "Vi har fått ditt meddelande. En concierge hör av sig.",
+    "review": "En concierge följer den här bokningen och hör av sig. Du behöver inte göra något just nu.",
+    "reviewPaused": "De automatiska dragningarna är pausade fram till {{pauseUntil}}.",
+    "messageLabel": "Ditt meddelande",
+    "messagePlaceholder": "Skriv här vad du behöver.",
+    "messageSafety": "Skriv för din säkerhet aldrig kortuppgifter här.",
+    "sendMessage": "Skicka meddelande",
+    "sending": "Skickar…",
+    "back": "Tillbaka",
+    "changeCardIntro": "Det nya kortet blir kortet för andra delen, {{amountLater}}. Det tidigare kortet används inte längre.",
+    "changeCardSubmit": "Spara det här kortet",
+    "saving": "Kortet sparas…",
+    "consentHint": "Kryssa i rutan ovan för att fortsätta.",
+    "cardUpdated": "Kortet är uppdaterat. Andra delen dras från kort ••••{{last4}} den {{date}}.",
+    "cardUpdatedNow": "Kortet är uppdaterat. Du kan nu betala andra delen med kort ••••{{last4}}.",
+    "cardUpdatedShort": "Kortet är uppdaterat.",
+    "expiredAsk": "Den här länken har gått ut. Be av säkerhetsskäl om en ny: vi skickar den till bokningens mejladress.",
+    "expired": "Den här länken har gått ut. Vi har skickat en ny till {{email}}.",
+    "expiredNoEmail": "Den här länken har gått ut. Vi har skickat en ny till bokningens mejladress.",
+    "resend": "Skicka en ny länk",
+    "resendHint": "Har den inte kommit inom några minuter? Titta i skräpposten eller prata med din concierge.",
+    "notFoundTitle": "Vi hittade inte den här betalningen",
+    "notFoundBody": "Länken kan vara ofullständig. Öppna den igen från mejlet eller prata med din concierge, som löser det tillsammans med dig.",
+    "loadErrorTitle": "Vi kunde inte öppna den här sidan",
+    "loadErrorBody": "Det ser ut som ett anslutningsproblem, inte ett problem med din bokning. Kontrollera internetanslutningen och försök igen.",
+    "tryAgain": "Försök igen",
+    "concierge": "Prata med din concierge",
+    "whatsapp": "WhatsApp {{number}}",
+    "neverCardDetails": "Skicka för din säkerhet aldrig kortuppgifter via mejl eller meddelande.",
+    "errors": {
+      "declined": "Din bank godkände inte den här betalningen.",
+      "declinedHint": "Du kan försöka igen eller använda ett annat kort.",
+      "authFailed": "Bankens bekräftelse slutfördes inte. Du kan försöka igen.",
+      "processing": "En tidigare betalning behandlas fortfarande. Vänta en stund och betala inte igen.",
+      "notPayable": "Det går inte längre att betala här. Vi har uppdaterat sidan med bokningens status.",
+      "notChangeable": "Det går inte längre att byta kort här. Vi har uppdaterat sidan med bokningens status.",
+      "notCancellable": "Den här bokningen kan inte längre avbokas här. Prata med din concierge.",
+      "guesty": "Vi kan inte slutföra betalningen här just nu. Använd ”Jag behöver hjälp” eller prata med din concierge.",
+      "stripeUnavailable": "Onlinebetalning är inte tillgänglig just nu. Försök igen om några minuter eller prata med din concierge.",
+      "cardChangeFailed": "Vi kunde inte spara det nya kortet. Försök igen; inget har dragits.",
+      "cancelFailed": "Vi kunde inte slutföra avbokningen här. Om sidan inte visar den inom några minuter, prata med din concierge.",
+      "helpFailed": "Vi kunde inte skicka ditt meddelande. Försök igen eller prata med din concierge.",
+      "network": "Anslutningsproblem. Kontrollera internetanslutningen och försök igen.",
+      "generic": "Det gick inte att slutföra. Försök igen eller prata med din concierge."
+    }
+  },
+  "amenityHighlight": {
+    "privatePool": "Privat pool",
+    "swimmingPool": "Pool",
+    "heatedPool": "Uppvärmd pool",
+    "seaView": "Havsutsikt",
+    "nearOcean": "Nära havet",
+    "mountainView": "Bergsutsikt",
+    "riverView": "Utsikt över flod eller sjö",
+    "jacuzzi": "Jacuzzi",
+    "sauna": "Bastu",
+    "fireplace": "Öppen spis",
+    "bbq": "Grill",
+    "garden": "Trädgård",
+    "terrace": "Terrass",
+    "airConditioning": "Luftkonditionering",
+    "heating": "Uppvärmning",
+    "wifi": "Wifi",
+    "workspace": "Arbetsplats",
+    "kitchen": "Kök",
+    "dishwasher": "Diskmaskin",
+    "washer": "Tvättmaskin",
+    "tv": "TV",
+    "crib": "Spjälsäng",
+    "gym": "Gym",
+    "evCharging": "Elbilsladdning",
+    "parking": "Gratis parkering"
+  },
+  "beds": {
+    "king_one": "{{count}} king-säng",
+    "king_other": "{{count}} king-sängar",
+    "queen_one": "{{count}} queen-säng",
+    "queen_other": "{{count}} queen-sängar",
+    "double_one": "{{count}} dubbelsäng",
+    "double_other": "{{count}} dubbelsängar",
+    "single_one": "{{count}} enkelsäng",
+    "single_other": "{{count}} enkelsängar",
+    "sofa_one": "{{count}} bäddsoffa",
+    "sofa_other": "{{count}} bäddsoffor",
+    "bunk_one": "{{count}} våningssäng",
+    "bunk_other": "{{count}} våningssängar",
+    "air_one": "{{count}} luftmadrass",
+    "air_other": "{{count}} luftmadrasser",
+    "floor_one": "{{count}} golvmadrass",
+    "floor_other": "{{count}} golvmadrasser",
+    "crib_one": "{{count}} spjälsäng",
+    "crib_other": "{{count}} spjälsängar",
+    "toddler_one": "{{count}} juniorsäng",
+    "toddler_other": "{{count}} juniorsängar"
   }
 }

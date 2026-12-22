@@ -10,6 +10,11 @@
  * da tarifa rege o cancelamento com reembolso em dinheiro; o Flex acrescenta o
  * direito de remarcar com crédito para lá dessa janela — e o copy muda com a
  * tarifa selecionada para tornar isso explícito.
+ *
+ * Onde não acrescenta nenhum dia (tarifa moderate: cancelamento gratuito até
+ * 7 dias antes, o mesmo prazo do Flex; ou chegada a menos de 7 dias) o
+ * CheckoutPage não monta este bloco (shared/flexValue.ts, auditoria do funil
+ * de 29 out 2026, n.º 14).
  */
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -21,6 +26,8 @@ import { pushDL } from "@/lib/datalayer";
 
 export interface FlexConfig {
   price: number;
+  /** % das noites da tarifa escolhida (server/config/checkout-extras.ts FLEX_CONFIG). */
+  pricePercent?: number;
   minTotal: number;
   rescheduleDaysBefore: number;
   creditMonths: number;
@@ -119,15 +126,17 @@ export default function FlexBlock({
     <div
       ref={rootRef}
       className={cn(
-        "rounded-lg border bg-pa-warm p-5 transition-all",
-        selected ? "border-pa-gold ring-1 ring-pa-gold" : "border-pa-gold/50",
+        // Areia só quando escolhido (29 out 2026): em repouso é um cartão branco
+        // como os outros; o dourado do ícone e do botão continua a distingui-lo.
+        "rounded-lg border p-5 transition-all",
+        selected ? "border-pa-gold ring-1 ring-pa-gold bg-pa-warm" : "border-pa-gold/50 bg-white",
       )}
     >
       <div className="flex items-start gap-3">
         <span
           className={cn(
             "shrink-0 w-10 h-10 rounded-md flex items-center justify-center transition-colors",
-            selected ? "bg-pa-gold text-white" : "bg-pa-warm text-pa-gold",
+            selected ? "bg-pa-gold text-white" : "bg-pa-warm text-pa-gold-aa",
           )}
         >
           <CalendarClock className="w-5 h-5" strokeWidth={1.8} />
@@ -136,13 +145,16 @@ export default function FlexBlock({
           <p className="font-display text-[22px] text-pa-dark leading-snug">
             {t("checkout.flex.title", "Flex — guaranteed rebooking")}
           </p>
+          {/* A frase aprovada na spec §6 (validada pelo André). Uma versão com a
+              condição ("até 7 dias antes da chegada", auditoria do funil, n.º 14 b)
+              espera o OK dele; a condição já está no 1.º benefício, logo abaixo. */}
           <p className="body-sm text-pa-earth mt-0.5">
             {t("checkout.flex.tagline", "Rebook whenever you need. The amount you paid is never lost.")}
           </p>
         </div>
         <div className="text-right shrink-0 hidden sm:block max-w-[150px]">
           {gifted ? (
-            <p className="body-sm font-medium tabular-nums"><s className="text-pa-stone-aa">{formatEur(config.price, lang)}</s> <span className="text-pa-gold">{t("checkout.flex.gifted", "Offered")}</span></p>
+            <p className="body-sm font-medium tabular-nums"><s className="text-pa-stone-aa">{formatEur(config.price, lang)}</s> <span className="text-pa-gold-aa">{t("checkout.flex.gifted", "Offered")}</span></p>
           ) : (
             <p className="body-sm text-pa-dark font-medium tabular-nums">{formatEur(config.price, lang)}</p>
           )}
@@ -153,7 +165,7 @@ export default function FlexBlock({
       {/* Mobile: preço numa linha própria — à direita do título fazia cascata */}
       <p className="sm:hidden mt-2 body-sm text-pa-dark tabular-nums">
         {gifted ? (
-          <span className="font-medium"><s className="text-pa-stone-aa">{formatEur(config.price, lang)}</s> <span className="text-pa-gold">{t("checkout.flex.gifted", "Offered")}</span></span>
+          <span className="font-medium"><s className="text-pa-stone-aa">{formatEur(config.price, lang)}</s> <span className="text-pa-gold-aa">{t("checkout.flex.gifted", "Offered")}</span></span>
         ) : (
           <span className="font-medium">{formatEur(config.price, lang)}</span>
         )}
@@ -163,14 +175,14 @@ export default function FlexBlock({
       <div className="mt-4 space-y-2">
         {benefits.map(({ icon: Icon, text }, i) => (
           <div key={i} className="flex items-center gap-2 body-sm text-pa-earth">
-            <Icon className="w-3.5 h-3.5 text-pa-gold shrink-0" strokeWidth={1.8} />
+            <Icon className="w-3.5 h-3.5 text-pa-gold-aa shrink-0" strokeWidth={1.8} />
             {text}
           </div>
         ))}
       </div>
 
       {/* Contextual coherence line — changes with the selected rate plan */}
-      <p className="mt-3 caption leading-relaxed text-pa-dark bg-pa-warm border border-pa-sand rounded-md px-3 py-2.5">
+      <p className="mt-3 caption leading-relaxed text-pa-dark border border-pa-sand rounded-md px-3 py-2.5">
         {contextualCopy}
       </p>
 
@@ -178,7 +190,7 @@ export default function FlexBlock({
         <button
           type="button"
           onClick={() => setRulesOpen(true)}
-          className="inline-flex items-center gap-0.5 caption text-pa-gold hover:text-pa-dark transition-colors underline underline-offset-2"
+          className="inline-flex items-center gap-0.5 caption text-pa-gold-aa hover:text-pa-dark transition-colors underline underline-offset-2"
         >
           {t("checkout.flex.howItWorks", "How it works")}
           <ChevronRight className="w-3 h-3" />
@@ -197,7 +209,7 @@ export default function FlexBlock({
             "pa-action min-h-[40px] px-5 rounded-full border eyebrow text-inherit font-medium tracking-[0.08em] uppercase transition-colors",
             selected
               ? "bg-pa-gold border-pa-gold text-white"
-              : "border-pa-gold text-pa-gold hover:bg-pa-gold hover:text-white",
+              : "border-pa-gold text-pa-gold-aa hover:bg-pa-gold hover:text-white",
           )}
         >
           {selected ? (
@@ -225,7 +237,7 @@ export default function FlexBlock({
             <ol className="space-y-2.5">
               {rules.map((rule, i) => (
                 <li key={i} className="flex gap-2.5 body-sm leading-relaxed text-pa-earth">
-                  <span className="shrink-0 w-4 h-4 rounded-full bg-pa-warm text-pa-gold caption flex items-center justify-center mt-0.5">
+                  <span className="shrink-0 w-4 h-4 rounded-full bg-pa-warm text-pa-gold-aa caption flex items-center justify-center mt-0.5">
                     {i + 1}
                   </span>
                   {rule}

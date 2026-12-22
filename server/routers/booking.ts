@@ -1,6 +1,9 @@
 import { trustedWalletPrice, assertWalletConfirmation } from "../services/wallet-price-validation";
+import { isPartnerHome } from '../../shared/partnerHome';
 import { z } from "zod";
+import { TRPCError } from "@trpc/server";
 import { router, publicProcedure } from "../_core/trpc";
+import { KLARNA_DEFAULT_COUNTRY, isKlarnaCountry, klarnaAvailable, klarnaPreferredLocale, normalizeCountry } from "@shared/klarna";
 import { checkAvailability, getQuoteWithDeadline, type QuoteResult } from "../services/guesty";
 import {
   isBEApiConfigured,
@@ -13,8 +16,12 @@ import { guestyBEClient, type BEListingWithPrice } from "../lib/guesty";
 import { getSearchHint, type SearchHint } from "../services/search-hint";
 import { getDisplayedLowestNightly, getLowestNightlyBatch } from "../services/lowest-nightly";
 import * as db from "../db";
+import { partnerFeesOf } from "../services/tripwix";
 import { sendBookingConfirmation, sendBookingFailureAlert } from "../services/transactional-email";
 import { ratePlanPolicyFor, withTimeout } from "../services/rate-plan-policy";
+import { recoveryDiscountCoupon, recoveryQuoteProof } from "../services/recovery-funnel";
+import { blackFridayPublicCoupon, blackFridayPublicCodeValid, blackFridayVipActive, BLACK_FRIDAY_2026_VIP_CODE, BLACK_FRIDAY_2026_GENERAL_CODE } from "../services/black-friday-2026";
+import { blackFridayPublicQuote, isBlackFridayDirectListing } from "../services/black-friday-quote";
 import { planPolicyCode } from "@shared/cancellationPolicy";
 
 /** Policy of the rate booked, from the listing's rate plan in Guesty — for
@@ -33,15 +40,62 @@ async function bookedRateCancellation(listingId?: string | null, ratePlanId?: st
   return plan ? { policy: planPolicyCode(plan) } : null;
 }
 
+/**
+ * PayPal e Klarna, depois de a reserva existir: UMA confirmação por reserva.
+ *
+ * Checkout 2.0 (intentId no PI): a confirmação do hóspede é a do checkout
+ * (9 línguas, resumo, política da tarifa), e sai uma só vez do
+ * completeCheckoutIntent, daqui ou do webhook, conforme quem marcar o intent
+ * como pago primeiro. A confirmação antiga (sem língua, sai em inglês) saía
+ * também, sempre: o hóspede recebia duas.
+ *
+ * A antiga fica para o fluxo sem intent e para quando o checkout não fecha
+ * (intent ilegível, BD em baixo, reserva que não bate certo): quem pagou
+ * recebe sempre uma confirmação, e o erro continua a subir como antes.
+ *
+ * Vai para o email com que o hóspede pagou (`payment.guestEmail`, a metadata
+ * do PI, já igual à do regresso ao site): o PayPal e o Klarna não gravam no
+ * intent o email corrigido no passo 3, e a confirmação ia para o do passo 1.
+ */
+export async function confirmWalletBooking(
+  payment: { intentId?: string | null; guestEmail?: string | null },
+  reservation: { reservationId: string; confirmationCode: string },
+  sendLegacyConfirmation: () => void,
+): Promise<void> {
+  if (!payment.intentId) {
+    sendLegacyConfirmation();
+    return;
+  }
+  const { completeCheckoutIntent } = await import("../services/checkout-confirmation");
+  try {
+    await completeCheckoutIntent(payment.intentId, reservation.reservationId, reservation.confirmationCode, undefined, {
+      email: payment.guestEmail,
+    });
+  } catch (err) {
+    sendLegacyConfirmation();
+    throw err;
+  }
+}
+
 async function partnerProperty(uid: string) {
   const { getPropertiesForSite } = await import('../services/properties-store');
-  return (await getPropertiesForSite()).find((p: any) => p.source === 'tripwix' && p.isActive !== false && p.supplierUid === uid) as any;
+  return (await getPropertiesForSite()).find((p: any) => isPartnerHome(p) && p.isActive !== false && p.supplierUid === uid) as any;
 }
-function partnerFees(p: any, guests?: number) {
-  const positive = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : undefined;
-  return { cleaningFee: positive(p?.cleaningFee), securityDeposit: positive(p?.securityDeposit),
-    minNights: positive(p?.minNights), maxGuests: positive(p?.maxGuests), guests };
-}
+const partnerFees = partnerFeesOf;
+
+/**
+ * The uid of a partner home in a public request. The field is `partnerUid`
+ * (Ricardo, 14 nov 2026: the supplier's name is not part of anything the
+ * browser sends or receives). `tripwixUid` is the same value under its old
+ * name: a page loaded before that deploy keeps working until it is reloaded.
+ * Remove the old name once those pages are gone (early 2027).
+ */
+const partnerUidInput = {
+  partnerUid: z.string().uuid().optional(),
+  tripwixUid: z.string().uuid().optional(),
+};
+const hasPartnerUid = (v: { partnerUid?: string; tripwixUid?: string }) => Boolean(v.partnerUid || v.tripwixUid);
+const partnerUidOf = (v: { partnerUid?: string; tripwixUid?: string }) => (v.partnerUid ?? v.tripwixUid) as string;
 
 /**
  * Save a trip to the customer's account and award loyalty points.
@@ -158,20 +212,23 @@ export const bookingRouter = router({
     .input(z.object({
       listingId: z.string().min(1),
       basePrice: z.number().optional(),
-      /** Tripwix property uid — set instead of a Guesty listingId on partner
+      /** Partner home uid — set instead of a Guesty listingId on partner
        *  inventory, which is priced off their calendar rather than Guesty. */
+      partnerUid: z.string().optional(),
+      /** The same uid under its old name: pages loaded before 14 nov 2026 still send it. */
       tripwixUid: z.string().optional(),
     }))
     .query(async ({ input, ctx }) => {
       ctx.res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60, stale-while-revalidate=300");
 
-      if (input.tripwixUid) {
+      const partnerUid = input.partnerUid ?? input.tripwixUid;
+      if (partnerUid) {
         const { getTripwixLowestNightly } = await import("../services/tripwix");
         // No catalogue fallback: the imported rate is the cheapest night of the
         // year and is not bookable on most dates. Same rule as our own homes —
         // a real price or none at all.
-        const prop = await partnerProperty(input.tripwixUid);
-        const from = prop ? await getTripwixLowestNightly(input.tripwixUid, prop.minNights) : null;
+        const prop = await partnerProperty(partnerUid);
+        const from = prop ? await getTripwixLowestNightly(partnerUid, prop.minNights) : null;
         return {
           from,
           source: from !== null ? ("calendar" as const) : ("none" as const),
@@ -191,35 +248,91 @@ export const bookingRouter = router({
    */
   partnerQuote: publicProcedure
     .input(z.object({
-      tripwixUid: z.string().uuid(),
+      ...partnerUidInput,
       guests: z.number().int().min(1).max(100).optional(),
       checkIn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       checkOut: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    }))
+      /** O painel manda-o depois de o pagamento recusar um preço antigo: passa ao lado da cache da edge. */
+      fresh: z.number().optional(),
+    }).refine(hasPartnerUid, 'partnerUid is required'))
     .query(async ({ input, ctx }) => {
-      ctx.res.setHeader("Cache-Control", "public, max-age=0, s-maxage=900, stale-while-revalidate=60");
+      ctx.res.setHeader("Cache-Control", input.fresh ? "private, no-store" : "public, max-age=0, s-maxage=900, stale-while-revalidate=60");
       const { getPartnerQuote } = await import("../services/tripwix");
 
-      const prop = await partnerProperty(input.tripwixUid);
+      const uid = partnerUidOf(input);
+      const prop = await partnerProperty(uid);
       if (!prop) return null;
-      return getPartnerQuote(input.tripwixUid, input.checkIn, input.checkOut, partnerFees(prop, input.guests));
+      const quote = await getPartnerQuote(uid, input.checkIn, input.checkOut, partnerFees(prop, input.guests));
+      // Sem cotação (casa que o job ainda não leu, por exemplo logo depois de
+      // um deploy): cache curta, para o preço aparecer assim que houver
+      // calendário (revisão do PR #173, P173-R2).
+      if (!quote && !input.fresh) ctx.res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60");
+      if (!quote) return quote;
+      // Cobrável já (partner-pay.ts): o painel troca o pedido pelo pagamento.
+      const { partnerQuotePayable } = await import("../services/partner-pay");
+      // payMode "hold": o valor fica retido no cartão e só é cobrado na captura.
+      // payVersion sobe quando a sessão do Stripe muda: diz que versão está em produção.
+      return { ...quote, payable: partnerQuotePayable(quote), payMode: "hold" as const, payVersion: 2 };
+    }),
+
+  /** Casa parceira: abre o pagamento de 100% da estadia (Stripe Checkout). */
+  partnerPayStart: publicProcedure
+    .input(z.object({
+      email: z.string().email().max(320),
+      name: z.string().trim().min(1).max(255),
+      phone: z.string().max(50).optional(),
+      message: z.string().max(5000).optional(),
+      property: z.string().min(1).max(200),
+      checkin: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      checkout: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      guests: z.number().int().min(1).max(100),
+      shownTotal: z.number().positive(),
+      locale: z.string().max(10).optional(),
+      returnPath: z.string().max(300),
+    }))
+    .mutation(async ({ input }) => {
+      const { startPartnerPayment } = await import("../services/partner-pay");
+      const { url } = await startPartnerPayment(input);
+      return { url };
+    }),
+
+  /** O hóspede voltou do Stripe: a sessão ficou paga? */
+  partnerPayStatus: publicProcedure
+    .input(z.object({ sessionId: z.string().min(10).max(260) }))
+    .query(async ({ input, ctx }) => {
+      ctx.res.setHeader("Cache-Control", "private, no-store");
+      const { partnerPaymentStatus } = await import("../services/partner-pay");
+      return partnerPaymentStatus(input.sessionId);
     }),
 
   /**
    * Day-by-day availability for a partner home, so its panel can show the same
    * calendar as the rest of the portfolio instead of native date inputs.
+   *
+   * null = availability not known yet (the background job has not read this
+   * home, or its last good read is older than 48 h). It used to be [], which
+   * the calendar draws as every date free (revisão do PR #173, P173-R2); the
+   * panel now draws every date "on request".
+   *
+   * Otherwise every date of the window, and a date Tripwix did not return
+   * (after the last day it publishes — nine homes stop on 2027-03-04) comes
+   * as status "unknown" with no price: "on request", never free (verificação
+   * de 29 out 2026, Tripwix P1).
    */
   partnerCalendar: publicProcedure
     .input(z.object({
-      tripwixUid: z.string().uuid(),
+      ...partnerUidInput,
       startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-    }))
+    }).refine(hasPartnerUid, 'partnerUid is required'))
     .query(async ({ input, ctx }) => {
       ctx.res.setHeader("Cache-Control", "public, max-age=0, s-maxage=900, stale-while-revalidate=60");
       const { getPartnerCalendar } = await import("../services/tripwix");
-      if (!await partnerProperty(input.tripwixUid)) return [];
-      return (await getPartnerCalendar(input.tripwixUid, input.startDate, input.endDate)) ?? [];
+      const uid = partnerUidOf(input);
+      if (!await partnerProperty(uid)) return [];
+      const days = await getPartnerCalendar(uid, input.startDate, input.endDate);
+      if (!days) ctx.res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60");
+      return days;
     }),
 
   /** Public catalogue pricing; published partner IDs only, bounded concurrency. */
@@ -233,9 +346,13 @@ export const bookingRouter = router({
     .query(async ({ input, ctx }) => {
       ctx.res.setHeader('Cache-Control', 'public, max-age=0, s-maxage=300');
       const { getPartnerQuote, getTripwixLowestNightly } = await import('../services/tripwix');
+      const { hydrateTripwixCalendars } = await import('../services/tripwix-calendar');
       const { getPropertiesForSite } = await import('../services/properties-store');
       const wanted = new Set(input.uids);
-      const properties = (await getPropertiesForSite()).filter((p: any) => p.source === 'tripwix' && p.isActive !== false && wanted.has(p.supplierUid)) as any[];
+      const properties = (await getPropertiesForSite()).filter((p: any) => isPartnerHome(p) && p.isActive !== false && wanted.has(p.supplierUid)) as any[];
+      // Calendários em memória (o job refresca-os); a BD é lida numa só consulta
+      // para as casas que este processo ainda não leu, nunca uma por casa.
+      await hydrateTripwixCalendars(properties.map((p) => p.supplierUid));
       const result: Record<string, { from: number | null; quote: Awaited<ReturnType<typeof getPartnerQuote>> }> = {};
       let next = 0;
       await Promise.all(Array.from({ length: Math.min(4, properties.length) }, async () => {
@@ -255,6 +372,44 @@ export const bookingRouter = router({
     .query(async ({ input, ctx }) => {
       ctx.res.setHeader("Cache-Control", "public, max-age=0, s-maxage=300, stale-while-revalidate=3600");
       return getLowestNightlyBatch(input.listingIds);
+    }),
+
+  /**
+   * Pagamento em duas partes, antes do checkout (spec 4.1, pontos 1 e 2): a
+   * página da casa e o passo 1 dizem logo que a estadia pode ir em duas
+   * partes, com os valores e a data. As mesmas regras do checkout (flag,
+   * tarifa, antecedência, mínimo); sem grupo de controlo, que só existe
+   * depois de haver um checkout. Só a estadia: extras e Flex vão na 1.ª parte.
+   */
+  twoPartsPreview: publicProcedure
+    .input(z.object({
+      checkIn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      policyCode: z.string().max(40),
+      stayCents: z.number().int().min(0).max(100_000_000),
+    }))
+    .query(async ({ input, ctx }) => {
+      ctx.res.setHeader("Cache-Control", "public, max-age=0, s-maxage=600");
+      const { computePaymentOffer } = await import("../services/checkout-pricing");
+      const { readTwoPartsConfig } = await import("../services/payment-plan");
+      const { lisbonToday } = await import("@shared/cancellationPolicy");
+      const config = { ...readTwoPartsConfig(), holdout: 0 };
+      const offer = computePaymentOffer({
+        breakdown: { stayCents: input.stayCents, receptionCents: 0, extrasCents: 0, flexCents: 0 },
+        policy: input.policyCode,
+        checkIn: input.checkIn,
+        bookingDate: lisbonToday(new Date()),
+        intentId: "preview",
+        currency: "EUR",
+        config,
+      });
+      if (!offer.available) return { available: false as const };
+      return {
+        available: true as const,
+        amountNowCents: offer.split.depositCents,
+        amountLaterCents: offer.split.balanceCents,
+        chargeAt: offer.instants.chargeAt.toISOString(),
+        incentive: offer.incentive,
+      };
     }),
 
   /** Why a dated search found nothing, and the nearest dates that work.
@@ -308,7 +463,17 @@ export const bookingRouter = router({
       }),
     )
     .mutation(async ({ input }) => {
-      const coupons = input.coupon.trim() ? [input.coupon.trim().toUpperCase()] : [];
+      // During the campaign, removing a manual code returns to the public 15%,
+      // not an undiscounted quote. The BE POST replaces the existing code.
+      const entered = input.coupon.trim().toUpperCase();
+      if ((entered === BLACK_FRIDAY_2026_VIP_CODE && !blackFridayVipActive())
+        || (entered === BLACK_FRIDAY_2026_GENERAL_CODE && !blackFridayPublicCodeValid())) {
+        return { ok: false as const, reason: "invalid" as const };
+      }
+      const publicCode = blackFridayPublicCoupon() && await isBlackFridayDirectListing(input.listingId)
+        ? blackFridayPublicCoupon() : null;
+      const effectiveCode = publicCode && (!entered || entered === recoveryDiscountCoupon()) ? publicCode : entered;
+      const coupons = effectiveCode ? [effectiveCode] : [];
       try {
         const r = await applyCouponToBEQuote({
           quoteId: input.quoteId,
@@ -317,6 +482,9 @@ export const bookingRouter = router({
           checkIn: input.checkIn,
           checkOut: input.checkOut,
         });
+        if (coupons.length && !r.coupons.some((c) => c.code.toUpperCase() === coupons[0])) {
+          return { ok: false as const, reason: "invalid" as const };
+        }
         return {
           ok: true as const,
           quoteId: r.quoteId,
@@ -325,7 +493,7 @@ export const bookingRouter = router({
           pricing: r.pricing,
           total: r.total,
           ratePlanOptions: r.ratePlanOptions,
-          coupons: r.coupons,
+          coupons: r.coupons.map(({supplierReference: _supplierReference, ...coupon}) => coupon),
         };
       } catch (error: any) {
         if (error?.message === "INVALID_COUPON") return { ok: false as const, reason: "invalid" as const };
@@ -340,10 +508,41 @@ export const bookingRouter = router({
         checkIn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         checkOut: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         guests: z.number().int().min(1).max(30).default(2),
+        recoveryIntentId: z.string().uuid().optional(),
       })
     )
     .query(async ({ input }) => {
       try {
+        // Public 15% outranks abandoned-cart 5% while active. Always obtain
+        // a private quote to prevent mutating a quote shared in the BE cache.
+        // VIP/manual discounts may replace the public offer in checkout.
+        if (blackFridayPublicCoupon()) {
+          const campaign = await blackFridayPublicQuote(input);
+          if (campaign) return campaign;
+        }
+        const coupon = input.recoveryIntentId ? recoveryDiscountCoupon() : null;
+        if (coupon && input.recoveryIntentId) {
+          const intent = await db.getBookingIntent(input.recoveryIntentId);
+          if (intent && ["draft", "contact_captured", "payment_pending"].includes(intent.status) &&
+              !intent.reservationId && intent.discountGiftUntil && intent.discountGiftUntil.getTime() > Date.now() &&
+              intent.listingId === input.listingId && intent.checkIn === input.checkIn &&
+              intent.checkOut === input.checkOut && intent.guests === input.guests) {
+            const fresh = await createBEQuote({ ...input, fresh: true });
+            const discounted = await applyCouponToBEQuote({ ...input, quoteId: fresh.quoteId, coupons: [coupon] });
+            const planId = intent.ratePlanId ?? fresh.ratePlanId;
+            const original = fresh.ratePlanOptions?.find(p => p.ratePlanId === planId);
+            const updated = discounted.ratePlanOptions?.find(p => p.ratePlanId === planId);
+            const applied = discounted.coupons.find(c => c.code.toUpperCase() === coupon);
+            if (!applied ||
+                !original || !updated || updated.total <= 0 || updated.total >= original.total) {
+              throw new Error("Could not refresh the recovery offer.");
+            }
+            const { coupons: _coupons, ...quote } = discounted;
+            return { ...quote, recoveryProof: recoveryQuoteProof(intent.id, quote.quoteId, intent.discountGiftUntil, applied.supplierReference ?? applied.code), available: true, source: "live", pricing: {
+              ...quote.pricing, subtotal: quote.total, total: quote.total,
+            } } satisfies QuoteResult & { recoveryProof: string };
+          }
+        }
         return await getQuoteWithDeadline(input.listingId, input.checkIn, input.checkOut, input.guests, 20_000);
       } catch (error: any) {
         throw new Error(error.message || "Failed to get quote");
@@ -860,26 +1059,25 @@ export const bookingRouter = router({
         status: "upcoming",
       });
 
-      // Fire-and-forget: the rate's policy is read first (cached, bounded), then the email goes
-      void bookedRateCancellation(input.listingId, input.ratePlanId).then((cancellation) => sendBookingConfirmation({
-        guestName: `${input.guestFirstName} ${input.guestLastName}`,
-        guestEmail: input.guestEmail,
-        propertyName: input.propertyName || "Portugal Active Home",
-        destination: input.destination,
-        checkIn: input.checkIn,
-        checkOut: input.checkOut,
-        guests: input.numberOfAdults + input.numberOfChildren,
-        totalPrice: input.totalAmount,
-        confirmationCode: reservation.confirmationCode,
-        cancellation,
-      })).catch((err: any) => {
-        console.warn(`[PayPal] Confirmation email failed (non-blocking): ${err.message}`);
+      // Uma confirmação por reserva (confirmWalletBooking). A antiga, quando sai,
+      // é fire-and-forget: a política da tarifa lê-se primeiro (cache, com
+      // limite de tempo) e depois o email segue.
+      await confirmWalletBooking(pi.metadata ?? {}, reservation, () => {
+        void bookedRateCancellation(input.listingId, input.ratePlanId).then((cancellation) => sendBookingConfirmation({
+          guestName: `${input.guestFirstName} ${input.guestLastName}`,
+          guestEmail: input.guestEmail,
+          propertyName: input.propertyName || "Portugal Active Home",
+          destination: input.destination,
+          checkIn: input.checkIn,
+          checkOut: input.checkOut,
+          guests: input.numberOfAdults + input.numberOfChildren,
+          totalPrice: input.totalAmount,
+          confirmationCode: reservation.confirmationCode,
+          cancellation,
+        })).catch((err: any) => {
+          console.warn(`[PayPal] Confirmation email failed (non-blocking): ${err.message}`);
+        });
       });
-
-      if (pi.metadata?.intentId) {
-        const { completeCheckoutIntent } = await import('../services/checkout-confirmation');
-        await completeCheckoutIntent(pi.metadata.intentId, reservation.reservationId, reservation.confirmationCode);
-      }
       return {
         reservationId: reservation.reservationId,
         confirmationCode: reservation.confirmationCode,
@@ -904,15 +1102,34 @@ export const bookingRouter = router({
         ratePlanId: z.string().optional(),
         /** Checkout 2.0: quando presente, o amount é validado e substituído pelo total canónico do servidor */
         intentId: z.string().max(64).optional(),
+        /** País de faturação lido do telefone do hóspede (shared/klarna.ts).
+         *  Validado aqui; clientes antigos sem o campo ficam em PT. */
+        billingCountry: z.string().regex(/^[A-Za-z]{2}$/).optional(),
+        /** Língua do site, para a página da Klarna sair na língua do hóspede. */
+        locale: z.string().max(12).optional(),
       })
     )
     .mutation(async ({ input }) => {
       const trusted = await trustedWalletPrice(input);
       const amountCents = trusted.amount;
+      // O servidor decide o país de faturação: o do checkout, validado contra
+      // os países e tectos em que a Klarna se oferece em EUR; "PT" para
+      // clientes antigos e com o interruptor de emergência ligado. A resposta
+      // devolve o país decidido e o browser confirma com ESSE.
+      const { klarnaBillingCountryForcedPt } = await import("../services/recovery-funnel");
+      const requested = normalizeCountry(input.billingCountry);
+      const billingCountry = klarnaBillingCountryForcedPt() || !requested ? KLARNA_DEFAULT_COUNTRY : requested;
+      if (!isKlarnaCountry(billingCountry)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Klarna is not available for billing country ${billingCountry}` });
+      }
+      if (!klarnaAvailable(billingCountry, amountCents)) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: `Klarna is not available for this amount in ${billingCountry}` });
+      }
       const { createKlarnaPaymentIntent } = await import("../services/stripe-klarna");
       const pi = await createKlarnaPaymentIntent({
         amount: amountCents,
         currency: input.currency,
+        preferredLocale: klarnaPreferredLocale(input.locale, billingCountry),
         metadata: {
           source: "website-klarna",
           listingId: input.listingId,
@@ -928,11 +1145,13 @@ export const bookingRouter = router({
           // re-priced, and the payment record is rejected ("Not paid").
           ratePlanId: trusted.ratePlanId,
           ...(input.intentId ? { intentId: input.intentId } : {}),
+          billingCountry,
         },
       });
       return {
         clientSecret: pi.client_secret!,
         paymentIntentId: pi.id,
+        billingCountry,
       };
     }),
 
@@ -1055,26 +1274,23 @@ export const bookingRouter = router({
         status: "upcoming",
       });
 
-      // Fire-and-forget: the rate's policy is read first (cached, bounded), then the email goes
-      void bookedRateCancellation(input.listingId, input.ratePlanId).then((cancellation) => sendBookingConfirmation({
-        guestName: `${input.guestFirstName} ${input.guestLastName}`,
-        guestEmail: input.guestEmail,
-        propertyName: input.propertyName || "Portugal Active Home",
-        destination: input.destination,
-        checkIn: input.checkIn,
-        checkOut: input.checkOut,
-        guests: input.numberOfAdults + input.numberOfChildren,
-        totalPrice: input.totalAmount,
-        confirmationCode: reservation.confirmationCode,
-        cancellation,
-      })).catch((err: any) => {
-        console.warn(`[Klarna] Confirmation email failed (non-blocking): ${err.message}`);
+      // Uma confirmação por reserva (confirmWalletBooking), como no PayPal.
+      await confirmWalletBooking(pi.metadata ?? {}, reservation, () => {
+        void bookedRateCancellation(input.listingId, input.ratePlanId).then((cancellation) => sendBookingConfirmation({
+          guestName: `${input.guestFirstName} ${input.guestLastName}`,
+          guestEmail: input.guestEmail,
+          propertyName: input.propertyName || "Portugal Active Home",
+          destination: input.destination,
+          checkIn: input.checkIn,
+          checkOut: input.checkOut,
+          guests: input.numberOfAdults + input.numberOfChildren,
+          totalPrice: input.totalAmount,
+          confirmationCode: reservation.confirmationCode,
+          cancellation,
+        })).catch((err: any) => {
+          console.warn(`[Klarna] Confirmation email failed (non-blocking): ${err.message}`);
+        });
       });
-
-      if (pi.metadata?.intentId) {
-        const { completeCheckoutIntent } = await import('../services/checkout-confirmation');
-        await completeCheckoutIntent(pi.metadata.intentId, reservation.reservationId, reservation.confirmationCode);
-      }
       return {
         reservationId: reservation.reservationId,
         confirmationCode: reservation.confirmationCode,

@@ -8,6 +8,7 @@ import { updateTripStatusByReservationId } from "../db";
 import { sendBookingFailureAlert } from "../services/transactional-email";
 import { reservationBreakdown, reservationTotalCents } from "../lib/reservation-money";
 import { readReservationPaidCents } from "../services/reservation-receipt";
+import { parseGuestyWebhook } from "../services/guesty-webhook";
 import { isNonRefundablePlan, planPolicyCode, policyGenerosity } from "@shared/cancellationPolicy";
 import {
   policyToStrings,
@@ -23,6 +24,8 @@ const RATE_PLAN_LOOKUP_TIMEOUT_MS = 2500;
 
 const TTL_LISTING_MS = 6 * 60 * 60 * 1000;
 const TTL_CALENDAR_MS = 60 * 1000;
+/** Intervalo máximo de /api/listings/:id/calendar (rota pública; o site usa calendar-window). */
+const CALENDAR_MAX_SPAN_DAYS = 400;
 
 function toIsoDate(input: string): string {
   const d = new Date(input);
@@ -159,6 +162,19 @@ async function getListingCached(listingId: string): Promise<any> {
   return listing;
 }
 
+/** "ana.silva@gmail.com" → "a•••@gmail.com" (recibo público). */
+export function maskEmail(email: string): string {
+  const at = email.indexOf("@");
+  if (at < 1) return email ? "•••" : "";
+  return `${email[0]}•••${email.slice(at)}`;
+}
+
+/** "+351 912 345 678" → "••• 678" (recibo público). */
+export function maskPhone(phone: string): string {
+  const digits = phone.replace(/\D/g, "");
+  return digits.length >= 3 ? `••• ${digits.slice(-3)}` : "";
+}
+
 export function registerGuestyWebhookRoute(app: Express): void {
   app.post("/api/webhooks/guesty", express.raw({ type: "*/*" }), (req: Request, res: Response) => {
     const signatureHeader = String(req.header("X-Guesty-Signature") || "");
@@ -192,11 +208,7 @@ export function registerGuestyWebhookRoute(app: Express): void {
     res.status(200).json({ ok: true });
 
     setImmediate(async () => {
-      const eventType = String(payload?.event || payload?.type || "unknown");
-      const reservation = payload?.data?.reservation || payload?.data || payload;
-      const listingId = reservation?.listingId || payload?.listingId || "";
-      const reservationId = reservation?._id || payload?.data?._id || "";
-      const guestyStatus = String(reservation?.status || "").toLowerCase();
+      const { eventType, listingId, reservationId, guestyStatus, reservation } = parseGuestyWebhook(payload);
 
       console.info(JSON.stringify({
         source: "guesty.webhook",
@@ -250,6 +262,19 @@ export function registerGuestyWebhookRoute(app: Express): void {
         }
       }
 
+      // ── Vigilância do folio (services/folio-guard.ts) ──
+      // Editar uma reserva de venda direta faz o Guesty recalcular o folio
+      // (GY-Huf4Lp8L, 20 nov 2026). Cada update agenda uma verificação com
+      // espera; o módulo ignora OTA e só corre no serviço de produção.
+      const folioReservationId =
+        reservationId || payload?.reservation?._id || payload?.reservationId || "";
+      const folioSource = reservation?.source || payload?.reservation?.source || null;
+      if (folioReservationId && /^reservation\.(new|created|updated)$/.test(eventType)) {
+        import("../services/folio-guard")
+          .then(({ scheduleFolioCheck }) => scheduleFolioCheck(String(folioReservationId), folioSource))
+          .catch((e: any) => console.warn(`[FolioGuard] webhook: ${e?.message ?? e}`));
+      }
+
       // ── Log reservation.created for monitoring ──
       if (eventType === "reservation.created") {
         console.info(JSON.stringify({
@@ -294,6 +319,46 @@ export function registerBookingRoutes(app: Express): void {
     res.json({ ok: true, message: "Guesty OAuth cooldowns cleared. Retry quotes." });
   });
 
+  /**
+   * Relatório dos folios de venda direta (services/folio-guard.ts), a pedido.
+   * Corre no servidor de produção com o token que ele já tem: não gasta a
+   * quota de OAuth e não escreve nada (nem no Guesty, nem na BD, nem email).
+   *   ?from=AAAA-MM-DD   saídas a partir desta data (por omissão: há 45 dias)
+   *   ?days=N            em alternativa ao from
+   *   ?all=1             inclui as reservas sem problemas
+   * Header x-guesty-debug-secret = GUESTY_DEBUG_SECRET; sem ele, 404.
+   */
+  app.get("/api/admin/folio-guard/report", async (req: Request, res: Response) => {
+    const secret = process.env.GUESTY_DEBUG_SECRET || "";
+    const given = String(req.headers["x-guesty-debug-secret"] || "");
+    const authorized =
+      !!secret &&
+      given.length === secret.length &&
+      crypto.timingSafeEqual(Buffer.from(given), Buffer.from(secret));
+    if (!authorized) {
+      res.status(404).json({ message: "Not found" });
+      return;
+    }
+    try {
+      const { canRunFolioGuard, runFolioSweep, productionFolioGuardDeps } = await import("../services/folio-guard");
+      if (!canRunFolioGuard()) {
+        res.status(404).json({ message: "Not found" });
+        return;
+      }
+      const from = String(req.query.from || "");
+      const days = Math.min(730, Math.max(1, Number(req.query.days) || 45));
+      const report = await runFolioSweep(productionFolioGuardDeps(), {
+        checkOutFrom: /^\d{4}-\d{2}-\d{2}$/.test(from) ? from : undefined,
+        daysBack: days,
+        dryRun: true,
+        includeOk: req.query.all === "1",
+      });
+      res.json(report);
+    } catch (err: any) {
+      res.status(500).json({ status: "error", message: err?.message || "folio report failed" });
+    }
+  });
+
   app.get("/api/listings/:id", async (req: Request, res: Response) => {
     try {
       const listing = await getListingCached(req.params.id);
@@ -308,7 +373,9 @@ export function registerBookingRoutes(app: Express): void {
         locality: listing?.address?.city || listing?.address?.region || fallbackProperty?.locality || "",
         maxGuests: listing?.accommodates || fallbackProperty?.maxGuests || 0,
         minNights: listing?.terms?.minNights ?? listing?.terms?.minNight ?? 1,
-        checkInInstructions: listing?.checkInInstructions || "",
+        // Nunca as instruções de entrada do Guesty: esta rota é pública e
+        // qualquer id de casa está no site; as notas podem ter códigos de
+        // porta e de caixa de chaves (auditoria de 29 out 2026).
       });
     } catch (err) {
       mapGuestyError(err, res);
@@ -347,6 +414,13 @@ export function registerBookingRoutes(app: Express): void {
 
     if (!from || !to) {
       res.status(400).json({ message: "Invalid from/to date params" });
+      return;
+    }
+    // Rota pública: o intervalo vem do pedido e entra na chave da cache e no
+    // pedido ao Guesty. Um intervalo de anos pesava MB e enchia a memória.
+    const spanDays = (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000;
+    if (!(spanDays >= 0 && spanDays <= CALENDAR_MAX_SPAN_DAYS)) {
+      res.status(400).json({ message: `from/to must span 0-${CALENDAR_MAX_SPAN_DAYS} days` });
       return;
     }
 
@@ -469,14 +543,12 @@ export function registerBookingRoutes(app: Express): void {
       const reservation = await guestyClient.getReservation(req.params.id);
       const listingId = reservation?.listingId || reservation?.listing?._id || reservation?.listing?._idStr || "";
       let listingName = "";
-      let checkInInstructions = "";
       let listingAddress: any = reservation?.listing?.address || null;
 
       if (listingId) {
         try {
           const listing = await getListingCached(String(listingId));
           listingName = listing?.title || "";
-          checkInInstructions = listing?.checkInInstructions || "";
           listingAddress = listing?.address || listingAddress;
         } catch {
           /* non-blocking */
@@ -566,9 +638,12 @@ export function registerBookingRoutes(app: Express): void {
         checkIn: checkIn || reservation?.checkInDateLocalized || "",
         checkOut: checkOut || reservation?.checkOutDateLocalized || "",
         guestsCount: reservation?.guestsCount || reservation?.guests || 0,
+        // O recibo abre só com o id da reserva (link do email): os contactos
+        // vão mascarados e as instruções de entrada nunca vão (a equipa
+        // envia-as por email antes da chegada).
         guestName,
-        guestEmail,
-        guestPhone,
+        guestEmail: maskEmail(guestEmail),
+        guestPhone: maskPhone(guestPhone),
         totalCents: reservationTotalCents(money),
         totalPaidCents,
         accommodationCents,
@@ -578,7 +653,6 @@ export function registerBookingRoutes(app: Express): void {
         currency: reservation?.money?.currency || "EUR",
         cancellationPolicy: guestPolicy ? [guestPolicy] : [],
         ratePlanId: ratePlan.ratePlanId,
-        checkInInstructions,
         googleCalendarUrl,
         icsFileName: `portugal-active-booking-${reservation?._id || req.params.id}.ics`,
         icsContent: ics,

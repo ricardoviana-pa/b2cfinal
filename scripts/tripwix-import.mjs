@@ -35,6 +35,8 @@ const RAW_PATH = join(DATA_DIR, "tripwix-raw.json");
 // The mapped output IS committed, next to properties.json — Render's disk is
 // ephemeral and `data/` is gitignored, so anything left there is absent in
 // production. This mirrors how the Guesty sync ships its data.
+/** Withdrawn at Tripwix's request; never re-imported. PT0273: 12 Nov 2026, owner left. */
+const WITHDRAWN_REFERENCES = new Set(["PT0273"]);
 const OUT_PATH = join(process.cwd(), "client", "src", "data", "tripwix-properties.json");
 // Copy we wrote ourselves, merged over whatever the API returns. Kept separate
 // so re-syncing prices and availability never overwrites authored text.
@@ -211,7 +213,7 @@ function mapProperty(detail, rates) {
     pricePerNight,
     // The supplier's API exposes NO fee fields at all — no cleaning, no
     // deposit, nothing (verified across all 35 payloads). That is not the same
-    // as there being none: their own quote for Casa de Caiz in Sep 2026 added
+    // as there being none: their own quote for PT0277 in Sep 2026 added
     // EUR 350 cleaning and an EUR 844 refundable deposit on top of the nightly
     // rates this feed returns. Whatever we are told per house is filled in by
     // hand in content/tripwix-copy.json, whose keys win the merge below; 0 here
@@ -324,6 +326,12 @@ async function main() {
     localImages = JSON.parse(await readFile(IMAGES_PATH, "utf-8"));
   }
 
+  // Homes Tripwix asked us to take down. The API may keep returning them for a
+  // while, so a re-import must not bring them back.
+  const before = raw.length;
+  raw = raw.filter(({ detail }) => !WITHDRAWN_REFERENCES.has(detail?.reference));
+  if (raw.length !== before) console.info(`Skipped ${before - raw.length} withdrawn partner home(s).`);
+
   const mapped = raw.map(({ detail, rates }) => {
     const base = mapProperty(detail, rates);
     // Prefer our own WebP copies. Falling back per-property rather than
@@ -344,7 +352,13 @@ async function main() {
     // Where we override the name — a couple of theirs carry back-office notes
     // like "- PDF now LIVE" — the slug has to follow, or the URL keeps
     // publishing the noise we just removed from the page.
-    if (authored.name) {
+    // An authored `slug` wins: since 26 Nov 2026 the names are short
+    // ("Albufeira Tennis Villa") and the address carries more of the search
+    // ("albufeira-6-bedroom-villa-tennis-court"). Tripwix asks partners not
+    // to publish the owners' house names, so neither may come from the feed.
+    if (authored.slug) {
+      merged.slug = authored.slug;
+    } else if (authored.name) {
       merged.slug = slugify(authored.name);
     }
     if (authored.imageAlts) {
@@ -364,6 +378,13 @@ async function main() {
       merged.imageAlts = lead(merged.imageAlts);
     }
     delete merged.coverIndex;
+    // An authored `locality` names the village the home is really in (the
+    // feed's sublocation is a region list, and its first village is not
+    // always the right one: Tripwix, 10 Dec 2026). The card, the address
+    // and the page all read it.
+    if (authored.locality) {
+      merged.address = { ...base.address, full: authored.locality, city: authored.locality };
+    }
     return merged;
   });
 

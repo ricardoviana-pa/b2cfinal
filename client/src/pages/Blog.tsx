@@ -3,29 +3,31 @@
    Hero, 6 categories, featured article, article grid
    ========================================================================== */
 
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { blogAuthorName, blogCategoryLabel } from '@/lib/blogLabels';
-import { useBlogOverrides, mergeBlogOverride } from '@/lib/localizeBlog';
+import { journalLocale, type JournalCard } from '@shared/journal';
+import { trpc } from '@/lib/trpc';
+import JournalRequestState from '@/components/blog/JournalRequestState';
 import { usePageMeta } from '@/hooks/usePageMeta';
 import { cdnResize, cdnSrcSet } from '@/lib/images';
-import { Link } from 'wouter';
+import { Link, useSearch } from 'wouter';
+import { withEditorialTrip } from '@shared/editorialTripContext';
 import { Clock, ArrowRight, Calendar, Play } from 'lucide-react';
 import BookingCTA from '@/components/property/BookingCTA';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import WhatsAppFloat from '@/components/layout/WhatsAppFloat';
 import { StructuredData, buildBreadcrumbSchema } from '@/components/seo/StructuredData';
-import type { BlogArticle, BlogCategory } from '@/lib/types';
-import blogData from '@/data/blog.json';
-import { isBlogLanguagePublished } from '@shared/blogPublication';
+import type { BlogCategory } from '@/lib/types';
+import { formatSiteDate } from '@shared/siteDate';
+import { frenchSpacing } from '@/lib/format';
 
-// Newest first. The SSR index used to open on the Video tab (nine posts from
-// 2019-2023) and never sorted, so crawlers and first paint missed the thirty
-// editorial articles, including the newest ones (auditoria set/2026, N3).
-const articles = ((blogData as any).articles as BlogArticle[])
-  .slice()
-  .sort((a, b) => (b.publishDate || "").localeCompare(a.publishDate || ""));
+// Article dates are calendar days: the same text on the server and in every
+// browser time zone (auditoria 29 out, Regression:P1 — US visitors saw them a
+// day early and React threw #418).
+const articleDate = (date: string, lang: string) =>
+  formatSiteDate(date, lang, { day: 'numeric', month: 'short', year: 'numeric' });
 
 const FALLBACK_IMAGES: Record<string, string> = {
   destinations: "/destinations/minho-coast.webp",
@@ -36,20 +38,27 @@ const FALLBACK_IMAGES: Record<string, string> = {
   people: "/experiences/team-curation.webp",
 };
 
-function getArticleImage(article: BlogArticle): string {
+function getArticleImage(article: JournalCard): string {
   return (article as any).coverImage || (article as any).featuredImage || FALLBACK_IMAGES[article.category] || FALLBACK_IMAGES.destinations;
 }
 
+/** Articles added to the grid by each "show more". */
+const JOURNAL_PAGE_SIZE = 12;
+
 export default function Blog() {
   const { t, i18n } = useTranslation();
+  const search = useSearch();
   usePageMeta({ title: 'Portugal Travel Journal | Guides, Tips & Inspiration', description: 'Insider guides to Portugal — best beaches, hidden restaurants, wine regions, and travel tips from our local concierge team.', url: '/blog' });
   // Journal opens on All, newest first; the video tab is one tap away.
   const [searchText, setSearchText] = useState('');
   const [activeCategory, setActiveCategory] = useState<BlogCategory | "all">("all");
 
-  // Overlay per-locale article translations (slug-keyed), active language only.
-  const blogOverrides = useBlogOverrides(i18n.language);
-  const locArticles = useMemo(() => articles.filter(a => isBlogLanguagePublished(a, i18n.language)).map(a => mergeBlogOverride(a, blogOverrides)!), [blogOverrides, i18n.language]);
+  // Localized card metadata only, newest first; hydrated from the same SSR query.
+  const indexQuery = trpc.blog.siteIndex.useQuery(
+    { locale: journalLocale(i18n.language) },
+    { staleTime: 5 * 60 * 1000, retry: 1 },
+  );
+  const locArticles = indexQuery.data ?? [];
 
   const blogGraph = useMemo(() => {
     const publishedArticles = locArticles.filter((a) => a.status === 'published');
@@ -106,6 +115,13 @@ export default function Blog() {
   }, [activeCategory, locArticles, searchText]);
   const featured = activeCategory === 'all' && !searchText.trim() ? filtered[0] : undefined;
   const rest = featured ? filtered.slice(1) : filtered;
+  // Twelve articles at a time (auditoria de design, 14 nov 2026: the Journal
+  // was 27 phone screens). The titles of the others are listed under the
+  // grid, so every article keeps a link in the served HTML.
+  const [visibleCount, setVisibleCount] = useState(JOURNAL_PAGE_SIZE);
+  useEffect(() => { setVisibleCount(JOURNAL_PAGE_SIZE); }, [activeCategory, searchText]);
+
+  if (!indexQuery.data) return <JournalRequestState failed={indexQuery.isError} retry={() => { void indexQuery.refetch(); }} />;
 
   return (
     <div className="min-h-screen bg-[#FAFAF7]">
@@ -115,9 +131,9 @@ export default function Blog() {
       {/* Hero */}
       <section className="page-intro">
         <div className="container">
-          <p className="text-[11px] font-medium text-[#8B7355] mb-4 tracking-[0.08em]">{t('blog.overline')}</p>
+          <p className="text-[13px] font-medium text-pa-gold-aa mb-4 tracking-[0.08em]">{t('blog.overline')}</p>
           <h1 className="headline-xl text-[#1A1A18] mb-4">{t('blog.title')}</h1>
-          <p className="body-lg text-[#6B6860] max-w-xl">
+          <p className="body-lg text-pa-earth max-w-xl">
             {t('blog.subtitle')}
           </p>
         </div>
@@ -129,15 +145,18 @@ export default function Blog() {
       {/* Category Filter */}
       <section className="border-b border-[#E8E4DC] sticky top-16 md:top-20 bg-[#FAFAF7]/95 backdrop-blur-md z-30">
         <div className="container">
-          <div className="flex gap-1 overflow-x-auto no-scrollbar py-3">
+          {/* On a phone the row scrolls to the screen edge (the next chip
+              showed as a lone "P" at the container's edge); 14 px chips from
+              768 to 1023 px, where at 15 px the last one was cut. */}
+          <div className="flex gap-1 overflow-x-auto no-scrollbar py-3 -mx-5 px-5 max-md:pr-10 md:mx-0 md:px-0 max-md:[mask-image:linear-gradient(to_right,#000_calc(100%-2rem),transparent)]">
             {CATEGORIES.map((cat, idx) => (
               <button
                 key={`${cat.value}-${idx}`}
                 onClick={() => setActiveCategory(cat.value)}
-                className={`pa-action px-4 py-2 text-[13px] font-medium whitespace-nowrap transition-all ${
+                className={`pa-action px-4 md:max-lg:px-3 py-2 text-[15px] md:max-lg:text-[14px] font-medium whitespace-nowrap transition-all ${
                   activeCategory === cat.value
                     ? 'bg-[#1A1A18] text-white'
-                    : 'text-[#6B6860] hover:text-[#1A1A18] hover:bg-[#F5F1EB]'
+                    : 'text-pa-earth hover:text-[#1A1A18] hover:bg-[#F5F1EB]'
                 }`}
                 style={{ minHeight: '44px', minWidth: 'auto' }}
               >
@@ -152,7 +171,7 @@ export default function Blog() {
       {featured && activeCategory === 'all' && (
         <section className="section-padding">
           <div className="container">
-            <Link href={`/blog/${featured.slug}`} className="group block">
+            <Link href={withEditorialTrip(`/blog/${featured.slug}`, search)} className="group block">
               <div className="grid md:grid-cols-2 gap-8 md:gap-12">
                 <div className="aspect-[4/3] overflow-hidden rounded-xl bg-[#F5F1EB] relative">
                   <img
@@ -176,22 +195,22 @@ export default function Blog() {
                   )}
                 </div>
                 <div className="flex flex-col justify-center">
-                  <p className="text-[11px] font-medium text-[#8B7355] mb-3 tracking-[0.08em]">{blogCategoryLabel(featured.category, t).toUpperCase()}</p>
-                  <h2 className="font-display text-[2rem] lg:text-[2.5rem] text-[#1A1A18] leading-tight mb-4 group-hover:text-[#8B7355] transition-colors">
+                  <p className="text-[13px] font-medium text-pa-gold-aa mb-3 tracking-[0.08em]">{blogCategoryLabel(featured.category, t).toUpperCase()}</p>
+                  <h2 className="font-display text-[2rem] lg:text-[2.5rem] text-[#1A1A18] leading-tight mb-4 group-hover:text-pa-gold-aa transition-colors">
                     {featured.title}
                   </h2>
-                  <p className="text-[15px] text-[#6B6860] font-light leading-relaxed mb-6 line-clamp-3">{featured.excerpt}</p>
-                  <div className="flex items-center gap-4 text-[12px] text-[#726D63] mb-6">
+                  <p className="text-[16px] text-pa-earth font-normal leading-relaxed mb-6 line-clamp-3">{featured.excerpt}</p>
+                  <div className="flex items-center gap-4 text-[13px] text-pa-stone mb-6">
                     <span className="flex items-center gap-1.5">
                       <Calendar className="w-3.5 h-3.5" />
-                      {new Date(featured.publishDate).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })}
+                      {articleDate(featured.publishDate, i18n.language)}
                     </span>
                     <span className="flex items-center gap-1.5">
                       <Clock className="w-3.5 h-3.5" />
                       {featured.readTime} {t("blog.minRead")}
                     </span>
                   </div>
-                  <div className="flex items-center gap-2 text-[12px] font-medium tracking-[0.06em] text-[#8B7355] group-hover:gap-3 transition-all">
+                  <div className="flex items-center gap-2 text-[13px] font-medium tracking-[0.06em] text-pa-gold-aa group-hover:gap-3 transition-all">
                     {t('blog.readArticle')} <ArrowRight className="w-4 h-4" />
                   </div>
                 </div>
@@ -206,12 +225,12 @@ export default function Blog() {
         <div className="container">
           {rest.length === 0 ? (
             <div className="text-center py-16">
-              <p className="text-[#726D63]">{t('blog.noArticles')}</p>
+              <p className="text-pa-stone">{t('blog.noArticles')}</p>
             </div>
           ) : (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {rest.map(article => (
-                <Link key={article.id} href={`/blog/${article.slug}`} className="group block">
+              {rest.slice(0, visibleCount).map(article => (
+                <Link key={article.id} href={withEditorialTrip(`/blog/${article.slug}`, search)} className="group block">
                   <div className="aspect-[4/3] overflow-hidden rounded-xl bg-[#F5F1EB] mb-4 relative">
                     <img
                       src={cdnResize(getArticleImage(article), 768)}
@@ -232,22 +251,55 @@ export default function Blog() {
                       </div>
                     )}
                   </div>
-                  <p className="text-[10px] font-medium text-[#8B7355] mb-2 tracking-[0.08em]">{blogCategoryLabel(article.category, t).toUpperCase()}</p>
-                  <h3 className="font-display text-[18px] text-[#1A1A18] mb-2 group-hover:text-[#8B7355] transition-colors line-clamp-2">
-                    {article.title}
+                  <p className="text-[12px] font-medium text-pa-gold-aa mb-2 tracking-[0.08em]">{blogCategoryLabel(article.category, t).toUpperCase()}</p>
+                  {/* 20 px with up to three lines on a phone (one column: nothing
+                      to line up with), 18 px and two lines from 768 to 1279 px
+                      (at 20 px long titles were cut with "…"), 20 px from
+                      1280 px. Balanced on a phone only (unbalanced, "A Two- /
+                      Day Stay" split there); from 768 px balancing split German
+                      compounds ("Yoga- / Session"). French spacing kept. */}
+                  <h3 className="font-display text-[20px] md:max-xl:text-[18px] leading-snug text-[#1A1A18] mb-2 group-hover:text-pa-gold-aa transition-colors line-clamp-3 md:line-clamp-2 max-md:text-balance">
+                    {frenchSpacing(article.title, i18n.language)}
                   </h3>
-                  <p className="text-[13px] text-[#6B6860] font-light line-clamp-2 mb-3">{article.excerpt}</p>
-                  {/* One run of text that wraps between items, never inside
-                      one ("30 de mar. de" / "2026" on two lines). */}
-                  <p className="text-[11px] leading-relaxed text-[#726D63]">
-                    <span className="whitespace-nowrap">{new Date(article.publishDate).toLocaleDateString(i18n.language, { day: 'numeric', month: 'short', year: 'numeric' })}</span>
-                    <span aria-hidden="true"> · </span>
+                  <p className="text-[15px] text-pa-earth font-normal line-clamp-2 mb-3">{article.excerpt}</p>
+                  {/* A dot list that wraps between items, never inside one
+                      ("30 de mar. de" / "2026"), and no line starts or ends
+                      with a dot. */}
+                  <p className="pa-dots text-[13px] leading-relaxed text-pa-stone">
+                    <span className="whitespace-nowrap">{articleDate(article.publishDate, i18n.language)}</span>
                     <span className="whitespace-nowrap">{article.readTime} {t("blog.minRead")}</span>
-                    {article.author?.name && (<><span aria-hidden="true"> · </span><span className="whitespace-nowrap">{blogAuthorName(article.author, t)}</span></>)}
+                    {article.author?.name && <span className="whitespace-nowrap">{blogAuthorName(article.author, t)}</span>}
                   </p>
                 </Link>
               ))}
             </div>
+          )}
+          {rest.length > visibleCount && (
+            <>
+              <div className="flex flex-col items-center gap-2 mt-12">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((n) => n + JOURNAL_PAGE_SIZE)}
+                  className="btn-ghost"
+                >
+                  {t('reviews.showMore', 'Show more')}
+                </button>
+                <p className="caption text-pa-stone tabular-nums" aria-live="polite">{visibleCount} / {rest.length}</p>
+              </div>
+              <nav aria-labelledby="more-articles-index" className="mt-12 border-t border-pa-sand pt-8">
+                <h2 id="more-articles-index" className="eyebrow text-pa-stone mb-4">{t('blog.overline')}</h2>
+                <ul className="columns-1 md:columns-2 gap-x-10 body-sm">
+                  {rest.slice(visibleCount).map((article) => (
+                    /* On a phone most titles take two lines: tighter lines
+                       inside a title and more room between titles, so each
+                       one reads as a unit. */
+                    <li key={article.id} className="break-inside-avoid py-2 lg:py-1 leading-snug lg:leading-[1.6]">
+                      <Link href={withEditorialTrip(`/blog/${article.slug}`, search)} className="text-pa-dark underline-offset-4 hover:underline">{article.title}</Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            </>
           )}
         </div>
       </section>

@@ -2,21 +2,24 @@ import PreviewNotice from "./components/PreviewNotice";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
-import { Route, Switch, useLocation } from "wouter";
+import { Redirect, Route, Switch, useLocation } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import LocaleRouter from "./components/LocaleRouter";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { ItineraryProvider } from "./contexts/ItineraryContext";
-import Home from "./pages/Home";
+import { RISE_ABOVE_COOKIE_BANNER } from "./lib/fixedBottom";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { WifiOff, ArrowUp } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { detectAiReferrer } from "./lib/datalayer";
 import { useMeasurementConsent } from "./hooks/useMeasurementConsent";
+import LanguageSuggestion from "./components/layout/LanguageSuggestion";
+import { managementUrl } from "./lib/siteLinks";
 
 const ItineraryDrawer = lazy(() => import("./components/itinerary/ItineraryDrawer"));
 const CookieBanner = lazy(() => import("./components/layout/CookieBanner"));
 
+const Home = lazy(() => import("./pages/Home"));
 const Homes = lazy(() => import("./pages/Homes"));
 const PropertyDetail = lazy(() => import("./pages/PropertyDetail"));
 const Destinations = lazy(() => import("./pages/Destinations"));
@@ -44,16 +47,29 @@ const CheckoutPage = lazy(() => import("./pages/checkout/CheckoutPage"));
 const PaymentThankYouPage = lazy(() => import("./pages/booking/PaymentThankYouPage"));
 const PayPalReturnPage = lazy(() => import("./pages/booking/PayPalReturnPage"));
 const KlarnaReturnPage = lazy(() => import("./pages/booking/KlarnaReturnPage"));
+const BalancePage = lazy(() => import("./pages/booking/BalancePage"));
 const AdminRouter = lazy(() => import("./pages/admin/index"));
 const Login = lazy(() => import("./pages/Login"));
 const Account = lazy(() => import("./pages/Account"));
 
-/* /owners-portal redirects to external management portal */
+/* /owners and /owners-portal → the owner site in the visitor's language
+   (pt → /management/, fr/es/de/it/nl → /management/<lang>/, else English).
+   The server already answers /{lang}/owners with a 301; this covers a
+   client-side navigation. It used to send every language to /management/en/. */
 function OwnersRedirect() {
+  const { i18n } = useTranslation();
   if (typeof window !== 'undefined') {
-    window.location.href = 'https://www.portugalactive.com/management/en/';
+    window.location.replace(managementUrl(i18n.language));
   }
   return null;
+}
+
+/* One concierge hub: the server 301s /{lang}/services to /{lang}/concierge
+   (the browser keeps the #section across a 301). A client-side visit keeps
+   the #section in the URL too: /services#wellness → /concierge#wellness. */
+function ServicesRedirect() {
+  const hash = typeof window === 'undefined' ? '' : window.location.hash;
+  return <Redirect to={`/concierge${hash}`} replace />;
 }
 
 function PageLoader() {
@@ -164,7 +180,7 @@ function Router() {
         <Route path="/collections/:slug" component={Collection} />
         <Route path="/destinations/:slug" component={DestinationDetail} />
         <Route path="/concierge" component={Services} />
-        <Route path="/services" component={Services} />
+        <Route path="/services" component={ServicesRedirect} />
         <Route path="/services/:slug" component={ServiceDetail} />
         <Route path="/experiences" component={Experiences} />
         <Route path="/experiences/:slug" component={ExperienceDetail} />
@@ -184,6 +200,7 @@ function Router() {
         <Route path="/booking/thank-you/:id" component={PaymentThankYouPage} />
         <Route path="/booking/paypal-return" component={PayPalReturnPage} />
         <Route path="/booking/klarna-return" component={KlarnaReturnPage} />
+        <Route path="/booking/balance/:intentId" component={BalancePage} />
         <Route path="/login" component={Login} />
         <Route path="/account" component={Account} />
         <Route path="/owners-portal" component={OwnersRedirect} />
@@ -222,15 +239,24 @@ function BackToTop() {
   return (
     <button
       onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-      className="fixed z-[89] right-4 sm:right-6 md:right-7 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shadow-lg transition-opacity duration-300"
+      // .back-to-top (index.css, lib/fixedBottom.ts): its `bottom`, right on
+      // top of the WhatsApp button below lg; and where it steps aside — on a
+      // phone while the language card sits above a booking bar, on its place;
+      // on a computer while a home's booking card reaches under its column;
+      // everywhere while a dialog, drawer or sheet holds the page.
+      className="back-to-top fixed z-[89] right-4 sm:right-6 md:right-7 w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shadow-lg transition-[opacity,transform] duration-300"
       style={{
-        bottom: 'calc(5rem + 56px + env(safe-area-inset-bottom, 0px))',
+        // Above the cookie banner while it is open, like the bars and the
+        // WhatsApp button under it (lib/fixedBottom.ts). On a computer it then
+        // also clears the booking card's RESERVE (PR #179).
+        transform: RISE_ABOVE_COOKIE_BANNER,
         backgroundColor: '#8B7355',
         opacity: show ? 1 : 0,
         minHeight: 'auto',
         minWidth: 'auto',
       }}
       aria-label="Back to top"
+      data-back-to-top=""
     >
       <ArrowUp className="w-4 h-4 text-white" />
     </button>
@@ -300,13 +326,14 @@ function App({ ssrLocation }: { ssrLocation?: string }) {
                   target.tabIndex = -1;
                   target.focus();
                 }}
-                className="absolute top-0 left-0 z-[9998] px-4 py-2 bg-[#8B7355] text-white text-sm font-medium rounded-b-md transform -translate-y-full focus:translate-y-0 transition-transform"
+                className="absolute top-0 left-0 z-[9998] px-4 py-2 bg-[#806A48] text-white text-sm font-medium rounded-b-lg transform -translate-y-full focus:translate-y-0 transition-transform"
               >
                 {t('header.skipToContent')}
               </a>
               <PreviewNotice />
               <OfflineBanner />
               <BackToTop />
+              <LanguageSuggestion />
               <Suspense fallback={null}><ItineraryDrawer /></Suspense>
               <Suspense fallback={null}><CookieBanner /></Suspense>
               <main id="main-content" role="main" tabIndex={-1}>

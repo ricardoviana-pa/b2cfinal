@@ -263,6 +263,7 @@ Fechadas:
 * Pagamento único: tudo o que tem preço fixo cobra hoje num só total; só pedidos sob orçamento ficam fora.
 * Nem express separado nem etapas forçadas: uma decisão obrigatória (receção), um passo de personalização saltável, venda antes da chegada como terceiro momento.
 * Self check in incluído; receção presencial paga.
+* 29 out 2026 (Ricardo): Apple Pay / Google Pay à cabeça do passo 3, visíveis logo que a Stripe os reporta, sem esperar pelos campos nem pelos Termos (a folha da wallet pede email e telefone e traz o nome do pagador; debaixo dos botões, "ao pagar, aceita os Termos e a política" com a empresa, o NIPC e o total; só saem enquanto "duas partes" estiver escolhido). Tarifa reembolsável pré-selecionada onde quer que se escolha tarifa, widget, passo 1 e servidor (`shared/ratePlanDefault.ts`); a não reembolsável continua disponível. Tarifas em dois cartões de opção com valores e a poupança da não reembolsável (`RatePlanCards`). Bloco pré-contratual (DL 24/2014, arts. 4.º e 5.º) imediatamente acima do botão final, em todos os planos e métodos, com a identidade legal numa só fonte (`shared/company.ts`: "Ricardo Torres Viana LDA · NIPC 515363685"; a sede entra quando o Ricardo a confirmar), também no rodapé do site e dos emails.
 
 Em aberto para o Ricardo:
 1. Preço da receção presencial: 50 € em horário normal e 90 € após as 21h são propostas. Validar contra o custo real de deslocação da equipa no Minho.
@@ -307,3 +308,15 @@ Regra de disciplina: cada fase entra em produção sozinha. Não misturar fases 
 ## 17. Prompt inicial sugerido para o Claude Code
 
 "Lê docs/checkout_spec.md na íntegra, com atenção às alterações da v1.2. Executa apenas a fase que eu indicar. Antes de escrever código, lista os ficheiros que vais tocar e o plano. Não altera nada fora do âmbito da fase. No fim, mostra como validar cada critério de aceitação."
+
+---
+
+## 18. Alteração de 29 de outubro de 2026: uma página, três secções
+
+Decisão do Ricardo depois da auditoria do funil (pedido: "melhorar o checkout a nível de design e organização e tirar ruído", mantendo os extras mas simplificados; referência: o checkout da Indie Campers).
+
+* Os três passos passam a três secções numeradas na mesma página (`client/src/pages/checkout/CheckoutSection.tsx`): só a secção activa está aberta; uma concluída colapsa numa linha com ✓, resumo ("28 nov 2026 → 03 dez 2026 · 4 hóspedes · Tarifa Reembolsável"; "Self check-in · Berço de viagem · Trazer animal de estimação", ou a contagem a partir de três extras) e "Editar"; as seguintes ficam fechadas. O cabeçalho perde o stepper. O estado (`stay` → `customize` → `pay`), os estados do intent, a sincronização e os eventos não mudam. Isto substitui o "indicador dos 3 passos" da secção 3 e os critérios 1, 2, 5 e 6 de `docs/checkout_fase2_1_polish.md` (nav de capítulos, títulos de 48 px).
+* Secção Extras compacta (`CustomizeStep.tsx`): três grupos com a mesma anatomia de linha. A chegada (receção obrigatória, duas linhas rádio); Detalhes da estadia (berço, cadeira de bebé, animal, com kit e comida por progressive disclosure); Serviços opcionais com a lista curta aprovada a 23 set (chef, breakfast box, compras feitas) e o resto do catálogo, transfers e experiências (linhas com miniatura real) atrás de "Ver todos os serviços (N)". Um item escolhido no catálogo completo continua à vista com a lista fechada. A nota das cobranças fica sempre visível. O Flex mantém-se no fim da secção, sempre aberto, branco em repouso e areia quando escolhido.
+* Resumo com grupos rotulados (A SUA ESTADIA · EXTRAS OPCIONAIS · TOTAL), foto 3:2, total sem contagem animada. O self check-in incluído não ocupa linha.
+* Uma só anatomia de cartão seleccionável (tarifa, receção, plano de pagamento, método): 1 px areia em repouso, escuro com fundo areia quando escolhido. Areia deixa de ser decoração.
+* Chaves novas, nas 9 línguas: `checkout.sections.noExtras`, `checkout.sections.extrasCount_one/_other` (os nomes dos aeroportos usam `checkout.airportPorto/airportLisbon`, que entraram no main a 29 out). Nenhum texto existente mudou (os que esperam o OK do André continuam iguais).

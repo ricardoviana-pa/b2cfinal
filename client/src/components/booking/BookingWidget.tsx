@@ -1,5 +1,6 @@
 import { accommodationSubtotal } from "@shared/booking-money";
-import { useState, useCallback, useRef, useEffect, useMemo, lazy, Suspense } from "react";
+import { QuoteRequestGate } from "@/lib/quoteRequest";
+import { useState, useCallback, useRef, useEffect, useLayoutEffect, useMemo, lazy, Suspense } from "react";
 import { useTranslation } from "react-i18next";
 import { useMeasurementConsent } from "@/hooks/useMeasurementConsent";
 import { useLocation } from "wouter";
@@ -9,10 +10,12 @@ import { visitOriginPayload } from "@/lib/visitOrigin";
 import { adSignalsPayload, newMetaEventId } from "@/lib/adSignals";
 import { cn } from "@/lib/utils";
 import { pushDL, pushEcommerce, pushPurchaseOnce, buildPropertyItem, ADDON_PREFIX } from "@/lib/datalayer";
-import { isNonRefundablePlan as isNonRefundableRatePlan, cancellationPolicyPath, planPolicyCode, rateKind } from "@/lib/cancellation";
+import { isNonRefundablePlan as isNonRefundableRatePlan, planPolicyCode } from "@/lib/cancellation";
 import { freeCancellationDays, freeCancellationDeadline } from "@shared/cancellationPolicy";
+import { preferredRatePlanId } from "@shared/ratePlanDefault";
+import TwoPartsHint from "./TwoPartsHint";
 import CancellationPolicyLine from "./CancellationPolicyLine";
-import { hasVerifiedRefundAdvantage } from "@/lib/ratePlanRecommendation";
+import RatePlanCards from "./RatePlanCards";
 import { localizeProduct } from "@/lib/localizeProduct";
 import { Calendar, User, Shield, Loader2, Check, ShoppingBag, Minus, Plus, UtensilsCrossed, Sparkles, Dumbbell, ShoppingCart, Baby, Car, SprayCanIcon, ChevronDown } from "lucide-react";
 import AvailabilityCalendar from "./AvailabilityCalendar";
@@ -22,9 +25,13 @@ import type { AvailabilityDay } from "./AvailabilityCalendar";
 // it loads only when the guest reaches the payment step, not on every PDP view.
 const CheckoutPaymentForm = lazy(() => import("./CheckoutPaymentForm"));
 import PhoneInput from "./PhoneInput";
+import PaymentMethodsNote from "./PaymentMethodsNote";
+import { ReserveCtaSlot, useBookingCardSlot, useHeaderReserveCount } from "./bookingCardSlot";
+import { keepRevealed, rangeOf, whenFooterOnScreen } from "@/lib/bookingCardReveal";
 import productsData from "@/data/products.json";
 import { isValidEmail, isValidPhone } from "@/lib/validation";
-import { formatEur, formatQuotedEur, formatBookingDate, intlLocale } from "@/lib/format";
+import { phoneIssue, phoneIssueMessage } from "@/lib/phone";
+import { formatEur, formatQuotedEur, formatBookingDate, intlLocale, formatStayEur, stayBreakdownEuros } from "@/lib/format";
 
 export interface BookingSelection {
   checkIn: string;
@@ -110,8 +117,13 @@ interface QuoteData {
   source?: "live" | "cached" | "base" | "request";
   /** Casa em "reserva por pedido" no Guesty nestas datas — não é falha */
   requestOnly?: boolean;
+  /** As datas pedidas têm noites ocupadas. Não é uma falha de preço: tentar
+   *  de novo nunca resulta, o caminho é escolher outras datas. */
+  datesTaken?: boolean;
   /** Timestamp when the BE quote was created — valid for 24h */
   quoteCreatedAt?: number;
+  /** Supplier-verified coupon included in the quoted price. */
+  couponCode?: string;
 }
 
 /** BE quotes expire after 24h; warn at 23h to give buffer */
@@ -235,7 +247,7 @@ function EnhanceYourStay({
 
   return (
     <div className="space-y-2">
-      <p className="eyebrow font-semibold tracking-[0.06em] uppercase text-black/30 flex items-center gap-1.5">
+      <p className="eyebrow font-semibold tracking-[0.06em] uppercase text-pa-stone flex items-center gap-1.5">
         <ShoppingBag className="w-3 h-3" /> {t("bookingWidget.enhanceStay", "Enhance your stay")}
       </p>
 
@@ -285,11 +297,11 @@ function EnhanceYourStay({
                   <Check className="w-2.5 h-2.5 text-white" />
                 </div>
               )}
-              <Icon className={cn("w-4 h-4 mb-1.5", selected ? "text-black/50" : "text-black/30")} />
+              <Icon className={cn("w-4 h-4 mb-1.5", selected ? "text-pa-stone" : "text-pa-stone")} />
               <p className="caption text-black font-medium leading-tight">{item.name}</p>
-              <p className="caption text-black/50 mt-1 tabular-nums">
+              <p className="caption text-pa-stone mt-1 tabular-nums">
                 {t("bookingWidget.fromPrice", "from")} {formatEur(item.priceFrom, lang)}
-                <span className="text-black/30 font-normal"> / {item.priceSuffix}</span>
+                <span className="text-pa-stone font-normal"> / {item.priceSuffix}</span>
               </p>
             </button>
           );
@@ -300,14 +312,14 @@ function EnhanceYourStay({
         <button
           type="button"
           onClick={() => setExpanded(true)}
-          className="w-full flex items-center justify-center gap-1 caption text-black/50 font-medium tracking-[0.04em] py-1.5 hover:underline"
+          className="w-full flex items-center justify-center gap-1 caption text-pa-stone font-medium tracking-[0.04em] py-1.5 hover:underline"
         >
           {t("bookingWidget.showAllServices", "Show all services")} ({items.length})
           <ChevronDown className="w-3 h-3" />
         </button>
       )}
 
-      <p className="caption text-black/30 leading-relaxed">
+      <p className="caption text-pa-stone leading-relaxed">
         {t("bookingWidget.servicesNote", "Services confirmed separately by our concierge after booking. No charge now.")}
       </p>
     </div>
@@ -340,6 +352,8 @@ export default function BookingWidget({
   const [step, setStep] = useState<Step>("dates");
   const [quote, setQuote] = useState<QuoteData | null>(null);
   const [selectedRatePlanId, setSelectedRatePlanId] = useState<string | null>(null);
+  const selectedRatePlanRef = useRef(selectedRatePlanId);
+  selectedRatePlanRef.current = selectedRatePlanId;
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [selectedUpsells, setSelectedUpsells] = useState<Set<string>>(new Set());
@@ -354,8 +368,15 @@ export default function BookingWidget({
   const [beQuoteError, setBeQuoteError] = useState("");
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [phoneTouched, setPhoneTouched] = useState(false);
-  const quoteRequestRef = useRef(0);
+  const quoteRequests = useRef(new QuoteRequestGate());
+  const quoteSelection = `${guestyId}|${checkIn}|${checkOut}|${guests}`;
+  // A late response must not switch back to the quote step and cancel the
+  // 450 ms debounce for the dates/party the guest has just chosen.
+  quoteRequests.current.select(quoteSelection);
+  useEffect(() => { setLoading(false); }, [quoteSelection]);
+  useEffect(() => () => quoteRequests.current.invalidate(), []);
   const lastQuoteKeyRef = useRef("");
+  const pricedSelectionRef = useRef("");
   /** Uma falha de quote é quase sempre transitória (rate limit/timeout do BE):
    *  um retry automático por combinação de datas antes do estado de falha. */
   const autoRetriedKeyRef = useRef<string | null>(null);
@@ -371,7 +392,37 @@ export default function BookingWidget({
   const datePicker = useDateRangePicker(!!checkIn);
   const showCalendar = datePicker.open;
 
+  // Dates chosen outside the widget — the availability calendar on the home's
+  // page — arrive as new initial dates: adopt them (the quote effect below
+  // then prices them). Nothing happens when they are the widget's own dates
+  // coming back (it reports them to the page, which passes them down again).
+  const adoptedDatesRef = useRef(`${initialCheckIn}|${initialCheckOut}`);
+  useEffect(() => {
+    const key = `${initialCheckIn}|${initialCheckOut}`;
+    if (key === adoptedDatesRef.current) return;
+    adoptedDatesRef.current = key;
+    if (initialCheckIn === checkIn && initialCheckOut === checkOut) return;
+    setCheckIn(initialCheckIn);
+    setCheckOut(initialCheckOut);
+    setQuote(null);
+    setError("");
+    setBeQuoteError("");
+    setStep("dates");
+    datePicker.close();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialCheckIn, initialCheckOut]);
+
   const widgetRef = useRef<HTMLDivElement>(null);
+  // Cartão fixo do computador (null na gaveta do telemóvel): o RESERVE fica
+  // logo a seguir às tarifas e o CSS prende-o ao fundo do cartão; o resto
+  // rola por cima dele (bookingCardSlot.tsx).
+  const bookingCard = useBookingCardSlot();
+  const headerReserves = useHeaderReserveCount(!!bookingCard);
+  const reserveFooterRef = useRef<HTMLDivElement>(null);
+  const breakdownRef = useRef<HTMLDivElement>(null);
+  const ratePlansRef = useRef<HTMLDivElement>(null);
+  const selectedPlanRef = useRef<HTMLLabelElement>(null);
+  const pricingIssueRef = useRef<HTMLDivElement>(null);
 
   const today = new Date().toISOString().split("T")[0];
 
@@ -401,7 +452,6 @@ export default function BookingWidget({
   const { data: isBECheckoutAvailable } = trpc.booking.isBECheckoutAvailable.useQuery();
   const { data: stripeConfig } = trpc.booking.getStripeConfig.useQuery();
   const canPayOnSite = isBECheckoutAvailable && !!stripeConfig?.publishableKey;
-  const createBEQuote = trpc.booking.createBEQuote.useMutation();
 
   // Checkout 2.0: server flag OR local ?checkoutv2=1 override (for dev testing)
   const [, navigate] = useLocation();
@@ -439,11 +489,12 @@ export default function BookingWidget({
    */
   const hasLivePrice = useMemo(() => {
     return (
+      pricedSelectionRef.current === quoteSelection &&
       !!quote?.quoteId &&
       (quote.source === "live" || quote.source === "cached") &&
       (effectiveQuote?.total ?? 0) > 0
     );
-  }, [quote, effectiveQuote]);
+  }, [quote, effectiveQuote, quoteSelection]);
 
   // Report the price actually on screen, including a first consent given after
   // the quote arrived. No historical clicks or hidden/stale quotes are replayed.
@@ -481,13 +532,13 @@ export default function BookingWidget({
     }
     const quoteKey = `${guestyId}|${checkIn}|${checkOut}|${guests}|${canPayOnSite ? 1 : 0}`;
     // Prevent re-fetching when we already have a result for these params
-    if (lastQuoteKeyRef.current === quoteKey && quoteRef.current) {
+    if (lastQuoteKeyRef.current === quoteKey && pricedSelectionRef.current === quoteSelection && quoteRef.current) {
       setStep("quote");
       return;
     }
     lastQuoteKeyRef.current = quoteKey;
 
-    const requestId = ++quoteRequestRef.current;
+    const isCurrentRequest = quoteRequests.current.begin(quoteSelection);
     setLoading(true);
     setError("");
     setBeQuoteError("");
@@ -496,8 +547,10 @@ export default function BookingWidget({
     const scheduleAutoRetry = (): boolean => {
       if (autoRetriedKeyRef.current === quoteKey) return false;
       autoRetriedKeyRef.current = quoteKey;
-      quoteRequestRef.current++; // impede o finally deste pedido de apagar o loading
+      quoteRequests.current.invalidate(); // mantém o spinner durante a espera
+      const retryIsCurrent = quoteRequests.current.begin(quoteSelection);
       setTimeout(() => {
+        if (!retryIsCurrent()) return;
         lastQuoteKeyRef.current = "";
         void fetchQuoteRef.current();
       }, 2_000);
@@ -513,7 +566,7 @@ export default function BookingWidget({
           setTimeout(() => reject(new Error(i18n.t("errors.quoteTimeout"))), 20000);
         }),
       ]);
-      if (quoteRequestRef.current !== requestId) return;
+      if (!isCurrentRequest()) return;
 
       const effectiveNightly = d.pricing?.nightlyRate ?? 0;
       const effectiveTotal = d.pricing?.total ?? 0;
@@ -522,9 +575,15 @@ export default function BookingWidget({
       const isLivePrice = (d as any).source === "live";
       const isBookable =
         !!(d as any).quoteId && ((d as any).source === "live" || (d as any).source === "cached");
+      // O servidor diz quando as datas têm noites ocupadas (unavailableReason
+      // "dates"): isso não é uma falha de preço. Chega-se aqui por um link com
+      // datas (email de recuperação, anúncio, link partilhado), e o cartão
+      // dizia "não conseguimos confirmar o preço" com um "tentar de novo" que
+      // nunca resultava (auditoria de 14 nov 2026).
+      const datesTaken = (d as any).unavailable === true && (d as any).unavailableReason === "dates";
       // Sem quote comprável (fallback/base/request/sem preço) → um retry
       // automático antes de renderizar o estado de falha.
-      if (!isBookable && !(d as any).requestOnly && scheduleAutoRetry()) return;
+      if (!isBookable && !(d as any).requestOnly && !datesTaken && scheduleAutoRetry()) return;
 
       if (effectiveTotal <= 0 || effectiveNightly <= 0) {
         // No price at all — show request-only flow
@@ -533,13 +592,14 @@ export default function BookingWidget({
           nights: d.nights,
           priceOnRequest: true,
           requestOnly: !!(d as any).requestOnly,
+          datesTaken,
           source: (d as any).source || "request",
           fallbackMessage: (d as any).fallbackMessage || t("bookingWidget.priceOnRequestTitle"),
         });
         // GA4: funnel fallback — quote requested but no bookable price returned
         pushDL({
           event: "quote_unavailable",
-          reason: "no_price",
+          reason: datesTaken ? "dates_taken" : "no_price",
           property_id: guestyId,
           checkin_date: checkIn,
           checkout_date: checkOut,
@@ -566,19 +626,20 @@ export default function BookingWidget({
         fallbackMessage: !isLivePrice ? ((d as any).fallbackMessage || "Price on request") : undefined,
         quoteId: beQuoteId,
         quoteCreatedAt: beQuoteId ? Date.now() : undefined,
+        couponCode: (d as any).couponCode,
         ratePlanId: (d as any).ratePlanId,
         // Collapse Guesty's messy plan list to exactly two: Flexible + Non-Refundable.
         ratePlanOptions: pickTwoRatePlans((d as any).ratePlanOptions, checkIn),
       };
 
+      pricedSelectionRef.current = quoteSelection;
       setQuote(quoteData);
-      // Default the selection to a plan that is actually shown. Honour the
-      // backend default only if it survived the collapse, else pick the first
-      // (refundable) of the two.
+      // Tarifa pré-selecionada: a reembolsável, quando a estadia a oferece
+      // (shared/ratePlanDefault.ts; decisão do Ricardo, 29 out 2026). Antes
+      // vinha a tarifa por omissão do Guesty, quase sempre a não reembolsável.
       const shownPlans = quoteData.ratePlanOptions || [];
       const backendDefault = (d as any).ratePlanId as string | undefined;
-      const defaultPlan = shownPlans.find(o => o.ratePlanId === backendDefault) || shownPlans[0];
-      setSelectedRatePlanId(defaultPlan ? defaultPlan.ratePlanId : null);
+      setSelectedRatePlanId(preferredRatePlanId(shownPlans, backendDefault, checkIn));
 
       if (!beQuoteId || (quoteData.source !== "live" && quoteData.source !== "cached")) {
         // Price exists but no bookable BE quote — the UI shows the
@@ -595,7 +656,7 @@ export default function BookingWidget({
 
       setStep("quote");
     } catch (err: any) {
-      if (quoteRequestRef.current !== requestId) return;
+      if (!isCurrentRequest()) return;
       if (scheduleAutoRetry()) return;
       // Keep lastQuoteKeyRef set to prevent infinite retry loop for the same params.
       // Any pricing failure surfaces the standardized "contact concierge" state — never an estimate.
@@ -611,11 +672,11 @@ export default function BookingWidget({
       setQuote(null);
       setStep("quote");
     } finally {
-      if (quoteRequestRef.current === requestId) {
+      if (isCurrentRequest()) {
         setLoading(false);
       }
     }
-  }, [checkIn, checkOut, guests, guestyId, effectiveMinNights, canPayOnSite, utils, nights, propertyName, destination]);
+  }, [checkIn, checkOut, guests, guestyId, effectiveMinNights, canPayOnSite, utils, nights, propertyName, destination, quoteSelection]);
 
   const fetchQuoteRef = useRef(fetchQuote);
   fetchQuoteRef.current = fetchQuote;
@@ -628,12 +689,12 @@ export default function BookingWidget({
   }, []);
 
   useEffect(() => {
-    if (!checkIn || !checkOut || (nights > 0 && nights < effectiveMinNights) || step !== "dates") return;
+    if (!checkIn || !checkOut || (nights > 0 && nights < effectiveMinNights) || step !== "dates" || loading) return;
     const timer = setTimeout(() => {
       fetchQuoteRef.current();
     }, 450);
     return () => clearTimeout(timer);
-  }, [checkIn, checkOut, guests, nights, effectiveMinNights, step]);
+  }, [checkIn, checkOut, guests, nights, effectiveMinNights, step, loading]);
 
   // Fetch calendar availability on mount (and when guestyId changes).
   // Depend on the root `utils` proxy (memoized by tRPC), matching every other
@@ -673,8 +734,40 @@ export default function BookingWidget({
       didInitialStepScrollSkipRef.current = true;
       return;
     }
+    // Computador: traz o cartão fixo inteiro (com o RESERVE no rodapé) para o
+    // ecrã; o que se vê lá dentro é com o efeito de baixo. scrollIntoView no
+    // widget também rolava o cartão por dentro, para o topo do widget.
+    const card = bookingCard?.card;
+    if (card && step === "quote") {
+      card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      return;
+    }
     widgetRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }, [step]);
+
+  // Computador: quando chega a cotação, muda a tarifa, se usa o RESERVE do
+  // cabeçalho ou o RESERVE recebe o foco do teclado, a tarifa escolhida
+  // (rádio, nome e preço) fica à vista por cima do RESERVE, que está no rodapé
+  // do cartão; sem lista de tarifas, a linha do total; sem preço, o aviso.
+  // Rola-se só o cartão, nunca a página, e só com o RESERVE no ecrã: no topo
+  // da página o cartão continua a abrir no preço (auditoria 29 out, W3;
+  // revisão do PR #179, PDP-STICKY-KBD-1).
+  useLayoutEffect(() => {
+    const root = widgetRef.current;
+    if (!bookingCard || !root || step !== "quote") return;
+    const range = () => {
+      if (!hasLivePrice) return pricingIssueRef.current ? rangeOf(pricingIssueRef.current) : null;
+      if (selectedPlanRef.current && ratePlansRef.current) return rangeOf(selectedPlanRef.current, ratePlansRef.current);
+      return breakdownRef.current ? rangeOf(breakdownRef.current) : null;
+    };
+    return keepRevealed(bookingCard.scroller, range, {
+      // a tarifa (o topo) ou o aviso ganham; sem lista, a linha do total (o fundo)
+      anchor: !hasLivePrice || selectedPlanRef.current ? "start" : "end",
+      watch: [root],
+      ready: whenFooterOnScreen(() => reserveFooterRef.current),
+      focusWithin: reserveFooterRef.current,
+    });
+  }, [bookingCard, step, hasLivePrice, quote?.quoteId, selectedRatePlanId, headerReserves]);
 
 
   // GA4: add_contact_info — fires once when the guest completes valid contact details
@@ -814,7 +907,7 @@ export default function BookingWidget({
         <div className="p-6 space-y-4">
           {/* Email confirmation notice */}
           {guestEmail && (
-            <div className="bg-pa-warm border border-pa-sand px-4 py-3 text-center">
+            <div className="rounded-lg bg-pa-warm border border-pa-sand px-4 py-3 text-center">
               <p className="caption text-pa-earth">
                 {t("bookingWidget.confirmationEmailSent", { defaultValue: "Confirmation email sent to" })} <span className="font-medium">{guestEmail}</span>
               </p>
@@ -824,18 +917,18 @@ export default function BookingWidget({
           {/* Property + dates */}
           <div className="bg-black/[0.02] p-4 space-y-3">
             <p className="body-sm text-black font-medium">{propertyName}</p>
-            {destination && <p className="caption text-black/40">{destination}</p>}
+            {destination && <p className="caption text-pa-stone">{destination}</p>}
             <div className="grid grid-cols-3 gap-3 pt-1">
               <div>
-                <p className="eyebrow text-black/30 uppercase tracking-wider">{t("bookingWidget.checkInLabel")}</p>
+                <p className="eyebrow text-pa-stone uppercase tracking-wider">{t("bookingWidget.checkInLabel")}</p>
                 <p className="body-sm text-black mt-0.5">{formatBookingDate(checkIn, lang, true)}</p>
               </div>
               <div>
-                <p className="eyebrow text-black/30 uppercase tracking-wider">{t("bookingWidget.checkOutLabel")}</p>
+                <p className="eyebrow text-pa-stone uppercase tracking-wider">{t("bookingWidget.checkOutLabel")}</p>
                 <p className="body-sm text-black mt-0.5">{formatBookingDate(checkOut, lang, true)}</p>
               </div>
               <div>
-                <p className="eyebrow text-black/30 uppercase tracking-wider">{t("booking.guestsLabel", "Guests")}</p>
+                <p className="eyebrow text-pa-stone uppercase tracking-wider">{t("booking.guestsLabel", "Guests")}</p>
                 <p className="body-sm text-black mt-0.5">{guests}</p>
               </div>
             </div>
@@ -844,21 +937,21 @@ export default function BookingWidget({
           {/* Price breakdown */}
           {successQuote && successQuote.total > 0 && (
             <div className="bg-black/[0.02] p-4 space-y-2">
-              <p className="eyebrow text-black/30 uppercase tracking-wider">{t("bookingWidget.priceSummary", { defaultValue: "Price summary" })}</p>
+              <p className="eyebrow text-pa-stone uppercase tracking-wider">{t("bookingWidget.priceSummary", { defaultValue: "Price summary" })}</p>
               <div className="space-y-1.5">
                 <div className="flex justify-between body-sm text-inherit">
-                  <span className="text-black/50">{successQuote.nights} {t("bookingWidget.nightsLabel", "nights")}</span>
+                  <span className="text-pa-stone">{successQuote.nights} {t("bookingWidget.nightsLabel", "nights")}</span>
                   <span className="text-black tabular-nums">{formatQuotedEur(successQuote.totalNights, lang)}</span>
                 </div>
                 {successQuote.cleaningFee > 0 && (
                   <div className="flex justify-between body-sm text-inherit">
-                    <span className="text-black/50">{t("property.cleaningFee")}</span>
+                    <span className="text-pa-stone">{t("property.cleaningFee")}</span>
                     <span className="text-black tabular-nums">{formatQuotedEur(successQuote.cleaningFee, lang)}</span>
                   </div>
                 )}
                 {(successQuote.taxesAndFees ?? 0) > 0 && (
                   <div className="flex justify-between body-sm text-inherit">
-                    <span className="text-black/50">{t("bookingWidget.taxesAndFees", "Taxes & fees")}</span>
+                    <span className="text-pa-stone">{t("bookingWidget.taxesAndFees", "Taxes & fees")}</span>
                     <span className="text-black tabular-nums">{formatQuotedEur(successQuote.taxesAndFees!, lang)}</span>
                   </div>
                 )}
@@ -872,22 +965,22 @@ export default function BookingWidget({
                 code={quotePolicyCode(successQuote)}
                 checkIn={checkIn}
                 lang={lang}
-                className="caption text-black/30 pt-1"
+                className="caption text-pa-stone pt-1"
               />
             </div>
           )}
 
           {/* Guest info */}
           <div className="bg-black/[0.02] p-4 space-y-1">
-            <p className="eyebrow text-black/30 uppercase tracking-wider">{t("bookingWidget.bookedBy", { defaultValue: "Booked by" })}</p>
+            <p className="eyebrow text-pa-stone uppercase tracking-wider">{t("bookingWidget.bookedBy", { defaultValue: "Booked by" })}</p>
             <p className="body-sm text-black">{guestFirstName} {guestLastName}</p>
-            <p className="caption text-black/50">{guestEmail}{guestPhone ? ` · ${guestPhone}` : ""}</p>
+            <p className="caption text-pa-stone">{guestEmail}{guestPhone ? ` · ${guestPhone}` : ""}</p>
           </div>
 
           {/* Upsells */}
           {selectedUpsells.size > 0 && (
             <div className="bg-black/[0.02] p-4 space-y-2">
-              <p className="eyebrow text-black/30 uppercase tracking-wider">{t("bookingWidget.servicesRequested", { defaultValue: "Services requested" })}</p>
+              <p className="eyebrow text-pa-stone uppercase tracking-wider">{t("bookingWidget.servicesRequested", { defaultValue: "Services requested" })}</p>
               <div className="space-y-1">
                 {Array.from(selectedUpsells).map(id => {
                   const item = upsellItems.find((u: any) => u.id === id);
@@ -896,7 +989,7 @@ export default function BookingWidget({
                   ) : null;
                 })}
               </div>
-              <p className="caption text-black/40 leading-relaxed">
+              <p className="caption text-pa-stone leading-relaxed">
                 {t("bookingWidget.servicesConfirmNote", { defaultValue: "Our concierge will contact you within 2 hours to confirm details and pricing." })}
               </p>
             </div>
@@ -908,13 +1001,13 @@ export default function BookingWidget({
             target="_blank"
             rel="noopener noreferrer"
             data-track-source="booking_success"
-            className="pa-action w-full flex items-center justify-center gap-2 min-h-[48px] bg-black text-white caption font-medium tracking-[0.12em] uppercase px-6 py-3.5 hover:bg-black/85 transition-colors"
+            className="pa-action w-full flex items-center justify-center gap-2 min-h-[48px] bg-black text-white text-xs font-medium tracking-[0.12em] uppercase px-6 py-3.5 hover:bg-black/85 transition-colors"
           >
             <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.625.846 5.059 2.284 7.034L.789 23.492a.5.5 0 00.612.638l4.725-1.217A11.947 11.947 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-2.24 0-4.318-.722-6.004-1.948l-.42-.312-2.833.73.756-2.753-.343-.453A9.963 9.963 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg>
             {t("bookingWidget.chatConcierge", { defaultValue: "Chat with your concierge" })}
           </a>
 
-          <p className="caption text-black/30 text-center leading-relaxed">
+          <p className="caption text-pa-stone text-center leading-relaxed">
             {t("bookingWidget.conciergeReachOut", { defaultValue: "Your dedicated concierge will reach out within 2 hours to help plan your stay." })}
           </p>
         </div>
@@ -922,20 +1015,28 @@ export default function BookingWidget({
     );
   }
 
+  // Resumo do preço em euros inteiros, com parcelas que somam ao total mostrado
+  // (decisão E07, 20 nov 2026; lib/format.ts). O checkout mantém os cêntimos.
+  const breakdownEuros = effectiveQuote
+    ? stayBreakdownEuros([effectiveQuote.totalNights, effectiveQuote.cleaningFee || 0, effectiveQuote.taxesAndFees ?? 0], effectiveQuote.total)
+    : [0, 0, 0];
+
   // ── MAIN WIDGET ──
   return (
     <div ref={widgetRef} className="booking-widget bg-white border border-black/10 overflow-hidden shadow-sm">
       {/* Price header */}
-      <div className="px-6 pt-6 pb-4">
+      <div className="px-5 pt-5 pb-3">
         {hasLivePrice && effectiveQuote ? (
           <>
             <div className="flex items-baseline gap-2">
+              {/* Euros inteiros antes do checkout (decisão E07, 20 nov 2026): os
+                  cêntimos aparecem no resumo do checkout (lib/format.ts). */}
               <span className="text-[32px] font-light tracking-tight text-black tabular-nums">
-                {formatQuotedEur(effectiveQuote.total, lang)}
+                {formatStayEur(effectiveQuote.total, lang)}
               </span>
-              <span className="body-sm text-black/40 font-normal">{t("property.totalLabel")}</span>
+              <span className="body-sm text-pa-stone font-normal">{t("property.totalLabel")}</span>
             </div>
-            <p className="body-sm text-black/50 mt-1 tracking-wide">
+            <p className="body-sm text-pa-stone mt-1 tracking-wide">
               {effectiveQuote.nights} {t("bookingWidget.nightsLabel", "nights")}
             </p>
           </>
@@ -947,14 +1048,24 @@ export default function BookingWidget({
         ) : (
           /* Pre-selection / no confirmed live price — advertised "From" nightly rate only, never an estimate */
           <>
-            <div className="flex items-baseline gap-1">
-              <span className="text-[28px] text-pa-dark font-display" >
-                {displayRate > 0 ? t("property.fromPerNight", { price: Math.round(displayRate).toLocaleString(intlLocale(lang)) }) : "---"}
-              </span>
-              <span className="body-sm text-pa-stone">{t("property.perNight")}</span>
-            </div>
+            {displayRate > 0 ? (
+              /* "per night" at 12 px from 1024 to 1279 px (the card is 283-288
+                  px): at 15 px it dropped to a line of its own in French and
+                  Portuguese even at a three-digit price, and with the calendar
+                  open the main button left the screen (13 px still missed by
+                  1.6 px in Portuguese at 1279). */
+              <div className="flex flex-wrap items-baseline gap-x-1">
+                <span className="text-[28px] text-pa-dark font-display whitespace-nowrap" >
+                  {t("property.fromPerNight", { price: Math.round(displayRate).toLocaleString(intlLocale(lang)) })}
+                </span>
+                <span className="body-sm lg:max-xl:text-[0.75rem] text-pa-stone whitespace-nowrap">{t("property.perNight")}</span>
+              </div>
+            ) : (
+              /* Sem "desde" calculado: nunca o valor de referência do Guesty. */
+              <p className="body-md text-pa-dark">{t("property.selectDatesForPrice")}</p>
+            )}
             {effectiveMinNights > 1 && (
-              <p className="caption text-black/40 mt-1.5 flex items-center gap-1.5">
+              <p className="caption text-pa-stone mt-1.5 flex items-center gap-1.5">
                 <Calendar className="w-3 h-3" />
                 {t("bookingWidget.minNightMinimum", { count: effectiveMinNights })}
               </p>
@@ -984,12 +1095,12 @@ export default function BookingWidget({
                   aria-expanded={showCalendar}
                   aria-label={`${label}: ${shown}`}
                   onClick={() => datePicker.openField(field)}
-                  className={`text-left px-4 py-3.5 transition-colors focus-visible:outline-none focus-visible:bg-black/[0.04] ${
-                    active ? "bg-black/[0.04] shadow-[inset_0_-2px_0_#1A1A18]" : "hover:bg-black/[0.02]"
+                  className={`text-left px-4 py-3 transition-colors focus-visible:outline-none focus-visible:bg-black/[0.04] ${
+                    active ? "bg-black/[0.04] shadow-[inset_0_-2px_0_var(--color-pa-dark)]" : "hover:bg-black/[0.02]"
                   }`}
                 >
-                  <span className="block eyebrow font-medium tracking-[0.15em] uppercase text-black/35 mb-1">{label}</span>
-                  <span className={`block body-sm text-inherit font-normal ${value ? "text-black" : "text-black/30"}`}>
+                  <span className="block eyebrow font-medium tracking-[0.15em] lg:max-xl:tracking-[0.06em] uppercase text-pa-stone mb-1">{label}</span>
+                  <span className={`block body-sm text-inherit font-normal ${value ? "text-black" : "text-pa-stone"}`}>
                     {shown}
                   </span>
                 </button>
@@ -1002,7 +1113,7 @@ export default function BookingWidget({
             check-in is chosen — once they're picking, the calendar leads. */}
         {nextArrivals && !showCalendar && (
           <div className="px-1 pt-3">
-            <p className="caption text-black/50 mb-2">
+            <p className="caption text-pa-stone mb-2">
               {nextArrivals.showRule
                 ? t("bookingWidget.arrivalsRule", {
                     days: Array.from(new Set(nextArrivals.list.map(a =>
@@ -1046,8 +1157,8 @@ export default function BookingWidget({
           <div className="border border-black border-t-0 rounded-b-lg overflow-hidden shadow-[0_8px_24px_rgba(26,26,24,0.08)] bg-white">
             {calendarLoading ? (
               <div className="flex items-center justify-center py-10">
-                <Loader2 className="w-4 h-4 animate-spin text-black/30" />
-                <span className="ml-2 caption text-black/40">{t("bookingWidget.loadingCalendar", "Loading availability...")}</span>
+                <Loader2 className="w-4 h-4 animate-spin text-pa-stone" />
+                <span className="ml-2 caption text-pa-stone">{t("bookingWidget.loadingCalendar", "Loading availability...")}</span>
               </div>
             ) : (
               <AvailabilityCalendar
@@ -1075,16 +1186,18 @@ export default function BookingWidget({
           </div>
         )}
 
-        {/* Min nights info */}
-        {effectiveMinNights > 1 && (
-          <p className="caption text-black/50 mt-2 flex items-center gap-1">
+        {/* Min nights info — only while the price header is not already saying
+            it (it did both, one under the price and one under the dates:
+            auditoria 29 out 2026, o painel repetia "mínimo 2 noites"). */}
+        {effectiveMinNights > 1 && ((hasLivePrice && effectiveQuote) || (loading && checkIn && checkOut)) && (
+          <p className="caption text-pa-stone mt-2 flex items-center gap-1">
             <Calendar className="w-3 h-3" />
             {t("bookingWidget.minNightMinimum", { count: effectiveMinNights })}
           </p>
         )}
 
         {isBelow && (
-          <div className="flex items-start gap-2.5 p-3 mt-2 bg-amber-50/80 border border-amber-200/60">
+          <div className="rounded-lg flex items-start gap-2.5 p-3 mt-2 bg-amber-50/80 border border-amber-200/60">
             <span className="text-amber-600 body-sm text-inherit shrink-0 leading-none mt-0.5">!</span>
             <p className="caption text-inherit text-amber-800 font-medium leading-snug">
               {t("bookingWidget.belowMinNightsWarning", { count: effectiveMinNights })}
@@ -1092,9 +1205,10 @@ export default function BookingWidget({
           </div>
         )}
 
-        {/* Guests selector */}
-        <div className="border border-black/15 mt-3 px-4 py-3">
-          <p className="eyebrow font-medium tracking-[0.15em] uppercase text-black/35 mb-2">{t("booking.guestsLabel")}</p>
+        {/* Guests selector — os mesmos cantos da caixa das datas (auditoria de
+            design, 14 nov 2026: datas arredondadas e hóspedes de cantos retos) */}
+        <div className="border border-black/15 rounded-lg mt-3 px-4 py-3">
+          <p className="eyebrow font-medium tracking-[0.15em] uppercase text-pa-stone mb-2">{t("booking.guestsLabel")}</p>
           <div className="flex items-center gap-4">
             <button
               type="button"
@@ -1104,7 +1218,7 @@ export default function BookingWidget({
                 setError("");
               }}
               disabled={guests <= 1}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-black/15 text-black/40 transition-colors hover:border-black hover:text-black disabled:opacity-20"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-black/15 text-pa-stone transition-colors hover:border-black hover:text-black disabled:opacity-20"
               aria-label={t("booking.decreaseGuests", "Decrease guests")}
             >
               <Minus className="w-3 h-3" />
@@ -1118,7 +1232,7 @@ export default function BookingWidget({
                 setError("");
               }}
               disabled={guests >= (maxGuests > 0 ? maxGuests : 30)}
-              className="flex h-9 w-9 items-center justify-center rounded-full border border-black/15 text-black/40 transition-colors hover:border-black hover:text-black disabled:opacity-20"
+              className="flex h-10 w-10 items-center justify-center rounded-full border border-black/15 text-pa-stone transition-colors hover:border-black hover:text-black disabled:opacity-20"
               aria-label={t("booking.increaseGuests", "Increase guests")}
             >
               <Plus className="w-3 h-3" />
@@ -1128,7 +1242,7 @@ export default function BookingWidget({
       </div>
 
       {/* Action area */}
-      <div className="px-5 pt-5 pb-6 space-y-3">
+      <div className="px-5 pt-4 pb-5 space-y-3">
         {/* Advance notice warning — ONLY for same-day check-in. We always
             accept 24h+ notice, so warning on tomorrow / 2-days-out just
             scared off bookings that would confirm fine. */}
@@ -1136,7 +1250,7 @@ export default function BookingWidget({
           const daysUntilCheckIn = Math.ceil((new Date(checkIn).getTime() - Date.now()) / 86400000);
           if (daysUntilCheckIn === 0) {
             return (
-              <div className="flex items-start gap-2.5 p-3 bg-amber-50/80 border border-amber-200/60">
+              <div className="rounded-lg flex items-start gap-2.5 p-3 bg-amber-50/80 border border-amber-200/60">
                 <span className="text-amber-600 body-sm text-inherit shrink-0 leading-none mt-0.5">!</span>
                 <div>
                   <p className="caption text-inherit text-amber-800 font-medium leading-snug">
@@ -1154,7 +1268,7 @@ export default function BookingWidget({
 
         {/* Error (validation feedback while still choosing dates; pricing failures are handled in the quote step) */}
         {error && step === "dates" && (
-          <div className="flex items-start gap-2 p-3 bg-red-50/70 border border-red-200/50 body-sm text-inherit" role="alert">
+          <div className="rounded-lg flex items-start gap-2 p-3 bg-red-50/70 border border-red-200/50 body-sm text-inherit" role="alert">
             <span className="text-red-500 mt-0.5 shrink-0 font-medium caption text-inherit">!</span>
             <p className="text-red-600 leading-snug caption text-inherit">{error}</p>
           </div>
@@ -1167,7 +1281,7 @@ export default function BookingWidget({
               onClick={fetchQuote}
               disabled={!checkIn || !checkOut || loading || isBelow}
               className={cn(
-                "pa-action w-full min-h-[52px] px-8 caption text-inherit font-medium tracking-[0.15em] uppercase transition-all",
+                "pa-action w-full min-h-[52px] px-8 text-xs font-medium tracking-[0.15em] uppercase transition-all",
                 "bg-black text-white hover:bg-black/85",
                 "disabled:opacity-30 disabled:cursor-not-allowed",
               )}
@@ -1185,7 +1299,7 @@ export default function BookingWidget({
         {step === "quote" && !hasLivePrice && (
           <>
             {quote?.requestOnly ? (
-              <div className="p-3 bg-pa-warm border border-pa-sand" role="status">
+              <div ref={pricingIssueRef} className="rounded-lg p-3 bg-pa-warm border border-pa-sand" role="status">
                 <p className="caption text-inherit text-pa-dark leading-snug font-medium">
                   {t("bookingWidget.requestOnlyTitle", "This home is booked on request for these dates.")}
                 </p>
@@ -1193,8 +1307,14 @@ export default function BookingWidget({
                   {t("bookingWidget.requestOnlyBody", "Send your request to our concierge and we will confirm availability and price personally.")}
                 </p>
               </div>
+            ) : quote?.datesTaken ? (
+              <div ref={pricingIssueRef} className="rounded-lg p-3 bg-pa-warm border border-pa-sand" role="status">
+                <p className="caption text-inherit text-pa-dark leading-snug font-medium">
+                  {t("booking.datesUnavailable", "These dates are no longer available")}
+                </p>
+              </div>
             ) : (
-            <div className="flex items-start gap-2 p-3 bg-red-50/70 border border-red-200/50" role="alert">
+            <div ref={pricingIssueRef} className="rounded-lg flex items-start gap-2 p-3 bg-red-50/70 border border-red-200/50" role="alert">
               <span className="text-red-500 mt-0.5 shrink-0 font-medium caption text-inherit">!</span>
               <p className="text-red-600 leading-snug caption text-inherit font-medium">
                 {t("bookingWidget.pricingUnavailableMessage", "We couldn't confirm pricing for these dates. Please contact a Concierge.")}
@@ -1202,14 +1322,25 @@ export default function BookingWidget({
             </div>
             )}
 
+            {/* Datas ocupadas: o passo útil é escolher outras, à cabeça. */}
+            {quote?.datesTaken && (
+            <button
+              type="button"
+              onClick={resetDates}
+              className="pa-action w-full min-h-[52px] border border-black text-black text-xs font-medium tracking-[0.12em] uppercase px-8 py-4 hover:bg-black hover:text-white transition-colors flex items-center justify-center gap-2"
+            >
+              {t("bookingWidget.changeDates")}
+            </button>
+            )}
+
             {/* Falhas de pricing são muitas vezes transitórias: tentar de novo
                 primeiro; o concierge fica como segunda via (auditoria set/2026) */}
-            {!quote?.requestOnly && (
+            {!quote?.requestOnly && !quote?.datesTaken && (
             <button
               type="button"
               onClick={retryQuote}
               disabled={loading}
-              className="pa-action w-full min-h-[52px] border border-black text-black caption font-medium tracking-[0.12em] uppercase px-8 py-4 hover:bg-black hover:text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
+              className="pa-action w-full min-h-[52px] border border-black text-black text-xs font-medium tracking-[0.12em] uppercase px-8 py-4 hover:bg-black hover:text-white transition-colors flex items-center justify-center gap-2 disabled:opacity-50"
             >
               {loading ? (
                 <><Loader2 className="w-4 h-4 animate-spin" /> {t("bookingWidget.checkingPrices")}</>
@@ -1232,160 +1363,62 @@ export default function BookingWidget({
               target="_blank"
               rel="noopener noreferrer"
               data-track-source="pricing_unavailable"
-              className="pa-action w-full min-h-[52px] bg-black text-white caption font-medium tracking-[0.12em] uppercase px-8 py-4 hover:bg-black/85 transition-colors flex items-center justify-center gap-2"
+              className="pa-action w-full min-h-[52px] bg-black text-white text-xs font-medium tracking-[0.12em] uppercase px-8 py-4 hover:bg-black/85 transition-colors flex items-center justify-center gap-2"
             >
               <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.625.846 5.059 2.284 7.034L.789 23.492a.5.5 0 00.612.638l4.725-1.217A11.947 11.947 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 22c-2.24 0-4.318-.722-6.004-1.948l-.42-.312-2.833.73.756-2.753-.343-.453A9.963 9.963 0 012 12C2 6.477 6.477 2 12 2s10 4.477 10 10-4.477 10-10 10z"/></svg>
               {t("bookingWidget.contactConcierge", "Contact Concierge")}
             </a>
 
             {/* Mini summary so the guest sees what they're requesting — no price */}
-            <div className="bg-black/[0.02] border border-black/5 p-3 space-y-1">
+            <div className="rounded-lg bg-black/[0.02] border border-black/5 p-3 space-y-1">
               <p className="caption text-black">{propertyName}</p>
-              <p className="caption text-black/40">
-                {formatBookingDate(checkIn, lang)} → {formatBookingDate(checkOut, lang)} · {nights} {t("bookingWidget.nightsLabel", "nights")} · {guests} {t("booking.guestsLabel", "guests")}
+              <p className="pa-dots caption text-pa-stone">
+                <span className="whitespace-nowrap">{formatBookingDate(checkIn, lang)} → {formatBookingDate(checkOut, lang)}</span>
+                <span className="whitespace-nowrap">{nights} {t("bookingWidget.nightsLabel", "nights")}</span>
+                <span className="whitespace-nowrap">{guests} {t("booking.guestsLabel", "guests")}</span>
               </p>
             </div>
 
-            <button onClick={resetDates} className="w-full caption text-black/30 hover:text-black transition py-1">
+            {!quote?.datesTaken && (
+            <button onClick={resetDates} className="w-full caption text-pa-stone hover:text-black transition py-1">
               {t("bookingWidget.changeDates")}
             </button>
+            )}
           </>
         )}
 
         {/* Step: QUOTE — confirmed live price breakdown + booking */}
         {step === "quote" && hasLivePrice && effectiveQuote && (
           <>
-            {/* ── Price Breakdown Card ── */}
-            <div className="bg-black/[0.02] border border-black/10 overflow-hidden">
-              <div className="p-5 space-y-3">
-                <div className="space-y-2">
-                  <div className="flex justify-between items-center">
-                    <span className="body-sm text-black/50">
-                      {effectiveQuote.nights} {t("bookingWidget.nightsLabel", "nights")}
-                    </span>
-                    <span className="body-sm text-black tabular-nums">{formatQuotedEur(effectiveQuote.totalNights, lang)}</span>
-                  </div>
-                  {effectiveQuote.cleaningFee > 0 && (
-                    <div className="flex justify-between items-center">
-                      <span className="body-sm text-black/50">{t("property.cleaningFee")}</span>
-                      <span className="body-sm text-black tabular-nums">{formatQuotedEur(effectiveQuote.cleaningFee, lang)}</span>
-                    </div>
-                  )}
-                  {(effectiveQuote.taxesAndFees ?? 0) > 0 && (
-                    <div className="flex justify-between items-center">
-                      <span className="body-sm text-black/50">{t("bookingWidget.taxesAndFees", "Taxes & fees")}</span>
-                      <span className="body-sm text-black tabular-nums">{formatQuotedEur(effectiveQuote.taxesAndFees!, lang)}</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="border-t border-black/10 pt-3 flex justify-between items-baseline">
-                  <span className="body-sm font-medium text-black">{t("property.total")}</span>
-                  <span className="text-[24px] font-light text-black tabular-nums tracking-tight">
-                    {formatQuotedEur(effectiveQuote.total, lang)}
-                  </span>
-                </div>
-                {selectedUpsells.size > 0 && (
-                  <p className="caption text-black/35 pt-1">
-                    + {t("bookingWidget.servicesSelected", { count: selectedUpsells.size })}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            {/* ── Rate Plan Options — always visible when there is a real
-                 choice; selection updates the totals and flows into the
-                 checkout intent (selectedRatePlanId ?? default). ── */}
-            {quote?.ratePlanOptions && quote.ratePlanOptions.length > 1 && (() => {
-              const maxTotal = Math.max(...quote.ratePlanOptions!.map(o => o.total));
-              return (
-                <div className="space-y-2">
-                  <p className="eyebrow font-semibold tracking-[0.06em] uppercase text-black/30">{t("bookingWidget.ratePlan")}</p>
-                  {quote.ratePlanOptions!.map(opt => {
-                    // No explicit pick yet → highlight the quote's default plan
-                    const isSelected = (selectedRatePlanId ?? quote.ratePlanId) === opt.ratePlanId;
-                    const savings = maxTotal - opt.total;
-                    // Plans are collapsed to exactly one refundable + one non-refundable
-                    // (pickTwoRatePlans), so the label comes from the bucket — never the
-                    // raw Guesty plan name (F1). "Refundable" only when Guesty says so
-                    // (a known refundable code or its "Reembolsável" name); otherwise
-                    // the neutral "Rate". The sentence under it is the rule of the
-                    // plan's Guesty code, or "the terms of your rate" + link when unknown.
-                    const kind = rateKind(opt);
-                    const isNonRefundable = kind === "non_refundable";
-                    const planLabel =
-                      kind === "non_refundable"
-                        ? t("booking.nonRefundable")
-                        : kind === "refundable"
-                          ? t("booking.flexibleRate")
-                          : t("bookingConfirm.rate");
-                    return (
-                      <label
-                        key={opt.ratePlanId}
-                        className={cn(
-                          "flex items-center gap-3 p-3.5 border cursor-pointer transition-all",
-                          isSelected
-                            ? "border-black bg-white ring-1 ring-black"
-                            : "border-black/10 hover:border-black/30"
-                        )}
-                      >
-                        <input
-                          type="radio"
-                          name="ratePlan"
-                          checked={isSelected}
-                          onChange={() => {
-                            setSelectedRatePlanId(opt.ratePlanId);
-                            // GA4: rate_plan_selected — user-initiated only
-                            pushDL({
-                              event: "rate_plan_selected",
-                              rate_plan: isNonRefundable ? "non_refundable" : "flexible",
-                              value: opt.total,
-                              property_id: guestyId,
-                            });
-                          }}
-                          className="accent-black w-4 h-4 shrink-0"
-                        />
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            {isNonRefundable ? (
-                              <a
-                                href={cancellationPolicyPath(lang, "non_refundable")}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                onClick={e => e.stopPropagation()}
-                                aria-label={`${planLabel} – ${t("bookingWidget.ratePlanPolicyAria")}`}
-                                className="body-sm text-black font-medium underline underline-offset-2 hover:text-black/70 transition-colors"
-                              >
-                                {planLabel}
-                              </a>
-                            ) : (
-                              <p className="body-sm text-black font-medium">{planLabel}</p>
-                            )}
-                            {!isNonRefundable && hasVerifiedRefundAdvantage(opt, quote.ratePlanOptions!, checkIn) && (
-                              <span className="eyebrow font-semibold tracking-wider uppercase px-1.5 py-0.5 bg-pa-warm text-pa-gold border border-pa-sand">{t("bookingWidget.recommended", { defaultValue: "Recommended" })}</span>
-                            )}
-                          </div>
-                          <CancellationPolicyLine
-                            code={planPolicyCode(opt)}
-                            checkIn={checkIn}
-                            lang={lang}
-                            className="caption text-inherit mt-0.5 text-black/50"
-                          />
-                        </div>
-                        <div className="text-right shrink-0">
-                          <span className="body-sm text-black font-medium whitespace-nowrap tabular-nums">{formatQuotedEur(opt.total, lang)}</span>
-                          {savings > 0 && (
-                            <p className="caption text-pa-gold font-medium mt-0.5">
-                              {t("bookingWidget.save", { defaultValue: "Save" })} {formatQuotedEur(savings, lang)}
-                            </p>
-                          )}
-                        </div>
-                      </label>
-                    );
-                  })}
-                </div>
-              );
-            })()}
+            {/* ── Tarifas em dois cartões de opção (RatePlanCards): nome,
+                 benefício com a data, total, poupança da não reembolsável e a
+                 linha das duas partes debaixo da reembolsável. A escolha
+                 atualiza os totais e segue para o intent do checkout
+                 (selectedRatePlanId); a reembolsável vem pré-selecionada. ── */}
+            {quote?.ratePlanOptions && quote.ratePlanOptions.length > 1 && (
+              <RatePlanCards
+                options={quote.ratePlanOptions}
+                selectedId={selectedRatePlanId ?? preferredRatePlanId(quote.ratePlanOptions, quote.ratePlanId, checkIn)}
+                checkIn={checkIn}
+                lang={lang}
+                name="ratePlan"
+                columns={1}
+                twoPartsVariant="widget"
+                wholeEuros
+                containerRef={ratePlansRef}
+                selectedRef={selectedPlanRef}
+                onSelect={(opt, m) => {
+                  setSelectedRatePlanId(opt.ratePlanId);
+                  // GA4: rate_plan_selected — user-initiated only
+                  pushDL({
+                    event: "rate_plan_selected",
+                    rate_plan: m.kind === "non_refundable" ? "non_refundable" : "flexible",
+                    value: opt.total,
+                    property_id: guestyId,
+                  });
+                }}
+              />
+            )}
 
             {/* ── Enhance Your Stay — legacy flow only. With checkout_v2 the
                  widget keeps just dates/guests/quote/CTA (spec §3); services
@@ -1399,7 +1432,17 @@ export default function BookingWidget({
               />
             )}
 
-            {/* ── CTA Section — confirmed live price, direct booking ── */}
+            {/* ── CTA Section — confirmed live price, direct booking ──
+                 O botão e a linha dos meios de pagamento vão juntos: no
+                 computador ficam no rodapé fixo do cartão (ReserveCtaSlot,
+                 index.css), sempre à vista, e a linha "ainda não é cobrado"
+                 tem de ficar à vista com ele (auditoria do funil, crítico).
+                 O erro da cotação expirada vai com eles: aparece depois do
+                 clique no RESERVE. No HTML o bloco fica aqui, logo a seguir
+                 às tarifas: é a ordem do Tab e do leitor de ecrã (revisão do
+                 PR #179). No telemóvel fica tudo no sítio. */}
+            <ReserveCtaSlot footerRef={reserveFooterRef}>
+            <div className="pa-reserve-cta bg-white space-y-2.5">
             <button
               onClick={() => {
                 // L6 (auditoria set/2026): duplo clique criava dois intents e
@@ -1442,6 +1485,9 @@ export default function BookingWidget({
                   !(quote?.quoteCreatedAt && Date.now() - quote.quoteCreatedAt > QUOTE_EXPIRY_MS)
                 ) {
                   const base = effectiveQuote ?? quote;
+                  const quoteStillCurrent = quoteRequests.current.capture();
+                  const reservedRatePlan = selectedRatePlanId;
+                  const isCurrentSelection = () => quoteStillCurrent() && selectedRatePlanRef.current === reservedRatePlan;
                   createIntent
                     .mutateAsync({
                       listingId: guestyId,
@@ -1469,6 +1515,7 @@ export default function BookingWidget({
                         nights: base.nights,
                         currency: base.currency || "EUR",
                         quoteCreatedAt: base.quoteCreatedAt ?? null,
+                        couponCode: base.couponCode,
                         ratePlanOptions: base.ratePlanOptions?.map(o => ({
                           ratePlanId: o.ratePlanId,
                           name: o.name,
@@ -1481,6 +1528,7 @@ export default function BookingWidget({
                       },
                     })
                     .then(({ intentId }) => {
+                      if (!isCurrentSelection()) return;
                       if (intentId) {
                         try { sessionStorage.setItem(`checkout_created_${intentId}`, "1"); } catch { /* ok */ }
                         navigate(`/checkout/${intentId}`);
@@ -1491,6 +1539,7 @@ export default function BookingWidget({
                       }
                     })
                     .catch(() => {
+                      if (!isCurrentSelection()) return;
                       setError("");
                       setTermsAccepted(false);
                       setStep("payment");
@@ -1499,45 +1548,18 @@ export default function BookingWidget({
                 }
                 // Check if BE quote has expired (24h validity)
                 if (quote?.quoteCreatedAt && (Date.now() - quote.quoteCreatedAt > QUOTE_EXPIRY_MS)) {
-                  // Auto-retry: clear expired quote and re-fetch
-                  setQuote(prev => prev ? { ...prev, quoteId: undefined, quoteCreatedAt: undefined } : null);
+                  // Refresh the complete quote through the normal pricing path.
+                  // Replacing only its ID kept the old totals and could make the
+                  // payment fail with a price mismatch. Let the guest review the
+                  // fresh price and rate before continuing.
+                  lastQuoteKeyRef.current = "";
+                  quoteRef.current = null;
+                  setQuote(null);
+                  setSelectedRatePlanId(null);
                   setBeQuoteError("");
                   setError("");
-                  // Trigger new BE quote fetch
-                  const beRefreshTimeout = setTimeout(() => {
-                    setBeQuoteError(t("bookingWidget.quoteExpired", { defaultValue: "Quote expired. Please try again." }));
-                  }, 12000);
-                  createBEQuote.mutateAsync({
-                    listingId: guestyId, checkIn, checkOut, guests,
-                    guestEmail: "guest@example.com",
-                  }).then((be: any) => {
-                    clearTimeout(beRefreshTimeout);
-                    if (!be?.quoteId) return;
-                    setQuote(prev => prev ? {
-                      ...prev,
-                      quoteId: be.quoteId,
-                      quoteCreatedAt: Date.now(),
-                      ratePlanId: be.ratePlanId,
-                      currency: be.currency || prev.currency,
-                      cancellationPolicy: be.cancellationPolicy,
-                      taxesAndFees: (be.pricing as any)?.taxesAndFees ?? 0,
-                      ratePlanOptions: be.ratePlanOptions?.map((opt: any) => ({
-                        ...opt,
-                        total: opt.total > 0 ? opt.total : prev.total,
-                        nightlyRate: opt.nightlyRate > 0 ? opt.nightlyRate : prev.nightlyRate,
-                        cleaningFee: opt.cleaningFee > 0 ? opt.cleaningFee : prev.cleaningFee,
-                        taxesAndFees: opt.taxesAndFees ?? 0,
-                      })),
-                    } : null);
-                    if (be.ratePlanId) setSelectedRatePlanId(be.ratePlanId);
-                    // Auto-proceed to payment after refresh
-                    setError("");
-                    setTermsAccepted(false);
-                    setStep("payment");
-                  }).catch(() => {
-                    clearTimeout(beRefreshTimeout);
-                    setBeQuoteError(t("bookingWidget.quoteRefreshFailed", { defaultValue: "Could not refresh pricing. Please contact our concierge." }));
-                  });
+                  setStep("dates");
+                  void fetchQuoteRef.current();
                   return;
                 }
                 setError("");
@@ -1545,7 +1567,7 @@ export default function BookingWidget({
                 setStep("payment");
               }}
               disabled={createIntent.isPending}
-              className="pa-action w-full min-h-[52px] bg-black text-white caption font-medium tracking-[0.15em] uppercase px-8 py-4 hover:bg-black/85 transition-colors disabled:opacity-60"
+              className="pa-action w-full min-h-[52px] bg-black text-white text-xs font-medium tracking-[0.15em] uppercase px-8 py-4 hover:bg-black/85 transition-colors disabled:opacity-60"
             >
               {createIntent.isPending ? (
                 <span className="flex items-center justify-center gap-2">
@@ -1559,16 +1581,75 @@ export default function BookingWidget({
                 <>{t("bookingWidget.reserveAndPay", "Reserve & Pay")} {formatQuotedEur(effectiveQuote.total, lang)}</>
               )}
             </button>
+            <PaymentMethodsNote align="center" total={effectiveQuote?.total} />
+            </div>
 
             {beQuoteError && (
               <div className="bg-red-50/60 border border-red-200/40 px-4 py-2.5 caption text-inherit text-red-700">
                 {beQuoteError}
               </div>
             )}
+            </ReserveCtaSlot>
 
-            <button onClick={resetDates} className="w-full caption text-black/30 hover:text-black transition py-1">
-              {t("bookingWidget.changeDates")}
-            </button>
+            {/* ── Detalhe do preço depois do RESERVE (3 nov 2026): o botão fica
+                 mais perto do topo do cartão e à vista antes de a página rolar;
+                 o total já está no cabeçalho do cartão. ── */}
+            {/* ── Price Breakdown Card ── */}
+            <div ref={breakdownRef} className="bg-black/[0.02] border border-black/10 rounded-lg overflow-hidden">
+              <div className="p-5 space-y-3">
+                <div className="space-y-2">
+                  <div className="flex justify-between items-center">
+                    <span className="body-sm text-pa-stone">
+                      {effectiveQuote.nights} {t("bookingWidget.nightsLabel", "nights")}
+                    </span>
+                    <span className="body-sm text-black tabular-nums">{formatEur(breakdownEuros[0], lang)}</span>
+                  </div>
+                  {effectiveQuote.cleaningFee > 0 && (
+                    <div className="flex justify-between items-center">
+                      <span className="body-sm text-pa-stone">{t("property.cleaningFee")}</span>
+                      <span className="body-sm text-black tabular-nums">{formatEur(breakdownEuros[1], lang)}</span>
+                    </div>
+                  )}
+                  {(effectiveQuote.taxesAndFees ?? 0) > 0 && (
+                    <div className="flex justify-between items-center">
+                      <span className="body-sm text-pa-stone">{t("bookingWidget.taxesAndFees", "Taxes & fees")}</span>
+                      <span className="body-sm text-black tabular-nums">{formatEur(breakdownEuros[2], lang)}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="border-t border-black/10 pt-3 flex justify-between items-baseline">
+                  <span className="body-sm font-medium text-black">{t("property.total")}</span>
+                  <span className="text-[24px] font-light text-black tabular-nums tracking-tight">
+                    {formatStayEur(effectiveQuote.total, lang)}
+                  </span>
+                </div>
+                {selectedUpsells.size > 0 && (
+                  <p className="caption text-pa-stone pt-1">
+                    + {t("bookingWidget.servicesSelected", { count: selectedUpsells.size })}
+                  </p>
+                )}
+                {/* Duas partes: o hóspede sabe-o antes do checkout (só com a
+                    tarifa reembolsável elegível; sem oferta não há nada). Com
+                    dois cartões de tarifa a linha vive debaixo do reembolsável
+                    (RatePlanCards); aqui só quando há uma tarifa única. */}
+                {(() => {
+                  if ((quote?.ratePlanOptions?.length ?? 0) > 1) return null;
+                  const refundable = quote?.ratePlanOptions?.find((o) => !isNonRefundablePlan(o) && !o.priceOnRequest);
+                  if (!refundable) return null;
+                  return (
+                    <TwoPartsHint
+                      variant="widget"
+                      checkIn={checkIn}
+                      policyCode={planPolicyCode({ name: refundable.name, cancellationPolicy: refundable.cancellationPolicy, cancellationFee: refundable.cancellationFee })}
+                      stayTotal={refundable.total}
+                      className="caption text-black/60 leading-snug pt-1"
+                    />
+                  );
+                })()}
+              </div>
+            </div>
+
           </>
         )}
 
@@ -1586,16 +1667,16 @@ export default function BookingWidget({
             <div className="grid grid-cols-2 gap-2">
               <input type="text" placeholder={t("bookingWidget.firstNamePh")} value={guestFirstName}
                 onChange={e => setGuestFirstName(e.target.value)}
-                className="w-full h-[48px] border border-black/15 bg-white px-3 py-2 body-sm text-black placeholder:text-black/30 focus:ring-1 focus:ring-black focus:border-black font-normal"
+                className="w-full h-[48px] rounded-lg border border-black/15 bg-white px-3 py-2 body-sm text-black placeholder:text-black/30 focus:ring-1 focus:ring-black focus:border-black font-normal"
               />
               <input type="text" placeholder={t("bookingWidget.lastNamePh")} value={guestLastName}
                 onChange={e => setGuestLastName(e.target.value)}
-                className="w-full h-[48px] border border-black/15 bg-white px-3 py-2 body-sm text-black placeholder:text-black/30 focus:ring-1 focus:ring-black focus:border-black font-normal"
+                className="w-full h-[48px] rounded-lg border border-black/15 bg-white px-3 py-2 body-sm text-black placeholder:text-black/30 focus:ring-1 focus:ring-black focus:border-black font-normal"
               />
             </div>
             <input type="email" placeholder={t("bookingWidget.emailShortPh")} value={guestEmail}
               onChange={e => setGuestEmail(e.target.value)}
-              className="w-full h-[48px] border border-black/15 bg-white px-3 py-2 body-sm text-black placeholder:text-black/30 focus:ring-1 focus:ring-black focus:border-black font-normal"
+              className="w-full h-[48px] rounded-lg border border-black/15 bg-white px-3 py-2 body-sm text-black placeholder:text-black/30 focus:ring-1 focus:ring-black focus:border-black font-normal"
             />
             <PhoneInput value={guestPhone} onChange={setGuestPhone} onBlur={() => setPhoneTouched(true)} placeholder={t("bookingWidget.phonePh", "Phone number *")} />
             {/* Terms & Cancellation Policy acceptance */}
@@ -1621,23 +1702,25 @@ export default function BookingWidget({
               <p className="caption text-inherit text-red-500">{t("bookingWidget.invalidEmail", { defaultValue: "Please enter a valid email address" })}</p>
             )}
             {phoneTouched && guestPhone && !isValidPhone(guestPhone) && (
-              <p className="caption text-inherit text-red-500">{t("bookingWidget.invalidPhone", { defaultValue: "Please enter a valid phone number" })}</p>
+              <p className="caption text-inherit text-red-500">{phoneIssueMessage(phoneIssue(guestPhone), t)}</p>
             )}
 
             {/* Payment form only renders when ALL guest details are valid + terms accepted */}
             {termsAccepted && guestFirstName.trim() && guestLastName.trim() && isValidEmail(guestEmail) && isValidPhone(guestPhone) ? (
               <>
                 {/* Booking summary confirmation before payment */}
-                <div className="bg-black/[0.02] border border-black/10 p-4 space-y-1.5">
-                  <p className="eyebrow font-semibold tracking-[0.06em] uppercase text-black/30">{t("bookingWidget.bookingSummary", { defaultValue: "Booking summary" })}</p>
+                <div className="rounded-lg bg-black/[0.02] border border-black/10 p-4 space-y-1.5">
+                  <p className="eyebrow font-semibold tracking-[0.06em] uppercase text-pa-stone">{t("bookingWidget.bookingSummary", { defaultValue: "Booking summary" })}</p>
                   <p className="body-sm text-black">{propertyName}</p>
-                  <p className="caption text-black/50">
-                    {formatBookingDate(checkIn, lang)} → {formatBookingDate(checkOut, lang)} · {effectiveQuote?.nights || nights} {t("bookingWidget.nightsLabel", "nights")} · {guests} {t("booking.guestsLabel", "guests")}
+                  <p className="pa-dots caption text-pa-stone">
+                    <span className="whitespace-nowrap">{formatBookingDate(checkIn, lang)} → {formatBookingDate(checkOut, lang)}</span>
+                    <span className="whitespace-nowrap">{effectiveQuote?.nights || nights} {t("bookingWidget.nightsLabel", "nights")}</span>
+                    <span className="whitespace-nowrap">{guests} {t("booking.guestsLabel", "guests")}</span>
                   </p>
                   <p className="body-sm text-black font-medium tabular-nums">{t("property.total")}: {formatQuotedEur(effectiveQuote?.total ?? quote.total, lang)}</p>
-                  <p className="caption text-black/30">{guestFirstName} {guestLastName} · {guestEmail}</p>
+                  <p className="caption text-pa-stone">{guestFirstName} {guestLastName} · {guestEmail}</p>
                 </div>
-                <Suspense fallback={<div className="flex items-center justify-center py-10"><Loader2 className="w-5 h-5 animate-spin text-black/40" /></div>}>
+                <Suspense fallback={<div className="flex items-center justify-center py-10"><Loader2 className="w-5 h-5 animate-spin text-pa-stone" /></div>}>
                   <CheckoutPaymentForm
                     listingId={guestyId}
                     checkIn={checkIn}
@@ -1675,12 +1758,6 @@ export default function BookingWidget({
           </div>
         )}
 
-        {/* Trust signals */}
-        <div className="flex items-center justify-center gap-4 pt-3">
-          <div className="flex items-center gap-1 caption text-black/25">
-            <Shield className="w-3 h-3" /> {t("bookingWidget.secureBooking")}
-          </div>
-        </div>
 
         {/* Política humana com data concreta — sem legalês nem salto para FAQs.
             Sem tarifa escolhida, não se mostra nada (o passo 1 do checkout
@@ -1692,7 +1769,7 @@ export default function BookingWidget({
             code={quotePolicyCode(effectiveQuote)}
             checkIn={checkIn}
             lang={lang}
-            className="caption text-black/35 text-center"
+            className="caption text-pa-stone text-center text-balance"
           />
         ) : null}
 
@@ -1703,7 +1780,7 @@ export default function BookingWidget({
             target="_blank"
             rel="noopener noreferrer"
             data-track-source="booking_widget"
-            className="flex items-center justify-center gap-1.5 caption text-pa-gold hover:text-black transition-colors pt-3 mt-1 border-t border-black/[0.06]"
+            className="flex items-center justify-center gap-1.5 caption text-center text-pa-gold-aa hover:text-black transition-colors pt-2.5 mt-0.5 border-t border-black/[0.06]"
           >
             {t("property.needHelpConcierge", "Need help? Talk to the concierge")}
           </a>

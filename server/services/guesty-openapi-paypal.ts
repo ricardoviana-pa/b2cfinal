@@ -1,4 +1,11 @@
 import { guestyClient, isAmbiguousGuestyFailure } from "../lib/guesty";
+import { withTimeout } from "./rate-plan-policy";
+import {
+  createGuestPaymentMethod,
+  readReservation,
+  recordReservationPayment,
+  writeReservationOtherNote,
+} from "./guesty-reservation-v3";
 
 export interface CreateReservationInput {
   listingId: string;
@@ -20,18 +27,93 @@ export interface CreateReservationInput {
    * the reservation matches what the guest actually booked.
    */
   ratePlanId?: string;
+  /**
+   * Código promocional que a quote do Guesty prova aplicado ao preço pago
+   * (trusted-checkout-quote: reservationCouponCode). Vai no couponCode do
+   * reservations-v3 para o folio levar o mesmo desconto que o hóspede pagou.
+   */
+  couponCode?: string;
+}
+
+/** O que aconteceu ao cupão no pedido de criação da reserva. */
+export type ReservationCouponOutcome =
+  /** Seguiu no pedido que criou a reserva (o Guesty não o recusou). */
+  | { code: string; status: "sent" }
+  /** O Guesty recusou o pedido com o cupão: a reserva foi criada sem ele. */
+  | { code: string; status: "rejected"; error: string };
+
+/**
+ * Um 4xx ao pedido com cupão: o Guesty não criou nada, e voltar a pedir sem o
+ * cupão é seguro. Conta qualquer 4xx de validação (o "4xx que nomeia o cupão"
+ * é o caso esperado; um 400/422 genérico também pode ser do cupão, e se não
+ * for, o pedido sem cupão falha da mesma maneira e o erro sobe como antes).
+ * Ficam de fora a autenticação (401/403) e o rate limit (429): nada têm a ver
+ * com o cupão e o pedido seguinte falhava igual.
+ */
+export function isCouponRetryable(err: unknown): boolean {
+  const status = Number((err as any)?.status);
+  if (!Number.isFinite(status) || status < 400 || status >= 500) return false;
+  return status !== 401 && status !== 403 && status !== 429;
 }
 
 export async function createReservationViaOpenApi(input: CreateReservationInput): Promise<{
   reservationId: string;
   confirmationCode: string;
   status: string;
+  /** Só quando se pediu com cupão. */
+  coupon?: ReservationCouponOutcome;
 }> {
+  const couponCode = String(input.couponCode ?? "").trim();
+  let data: any;
+  let coupon: ReservationCouponOutcome | undefined;
+  if (!couponCode) {
+    data = await postReservationV3(input, "");
+  } else {
+    try {
+      data = await postReservationV3(input, couponCode);
+      coupon = { code: couponCode, status: "sent" };
+    } catch (err: any) {
+      // O cupão nunca pode travar a reserva de quem já pagou: sem ele a reserva
+      // nasce como antes (preço cheio) e o settle avisa o CS do acerto a fazer.
+      if (!isCouponRetryable(err)) throw err;
+      const error = guestyErrorSummary(err);
+      console.warn(`[Guesty] reservations-v3 recusou o pedido com o cupao ${couponCode} (${error}) — a criar sem cupao`);
+      data = await postReservationV3(input, "");
+      coupon = { code: couponCode, status: "rejected", error };
+    }
+  }
+
+  console.log("[Guesty] /v1/reservations-v3 raw response keys:", Object.keys(data || {}));
+
+  // Guesty's POST /v1/reservations-v3 returns the ID in `reservationId`:
+  //   { reservationId, quoteId, confirmationCode, status }
+  // Check `reservationId` FIRST, then fall back to `_id`/`id` and the nested shape
+  // in case Guesty changes the envelope on other plans.
+  const nested = data?.reservation ?? data?.data ?? null;
+  const reservationId: string | undefined =
+    data?.reservationId ?? data?._id ?? data?.id ?? nested?.reservationId ?? nested?._id ?? nested?.id;
+
+  if (!reservationId) {
+    console.error("[Guesty] /v1/reservations-v3 response missing reservation ID. Full response:", JSON.stringify(data));
+    throw new Error(
+      `Guesty reservation ID missing from response. Keys: ${Object.keys(data || {}).join(", ")}`
+    );
+  }
+
+  return {
+    reservationId,
+    confirmationCode: data.confirmationCode ?? nested?.confirmationCode,
+    status: data.status ?? nested?.status ?? "confirmed",
+    ...(coupon ? { coupon } : {}),
+  };
+}
+
+function postReservationV3(input: CreateReservationInput, couponCode: string): Promise<any> {
   // Nota 21 ago: reservar a partir da quote BE não é possível — o instant da
   // BE API exige ccToken (cartão tokenizado no Guesty, que o 2b não tem) e o
   // reservations-v3 não aceita quotes do Booking Engine. O preço do site é
   // reposto via invoice item de service fee (addReservationServiceFee).
-  const data = await guestyClient.request<any>("POST", "/v1/reservations-v3", {
+  return guestyClient.request<any>("POST", "/v1/reservations-v3", {
     body: {
       listingId: input.listingId,
       checkInDateLocalized: input.checkIn,
@@ -59,37 +141,23 @@ export async function createReservationViaOpenApi(input: CreateReservationInput)
       // quote — Guesty then rejects the payment with "Payment amount can't be greater than
       // balance due" and the reservation stays unpaid AND on the wrong cancellation terms.
       ...(input.ratePlanId && { ratePlanId: input.ratePlanId }),
-      // The Booking Engine quote we charge does NOT apply promotions; applying them here
-      // would make the reservation cheaper than what was paid, so keep them off.
+      // The Booking Engine quote we charge does NOT apply the account's automatic
+      // promotions; applying them here would make the reservation cheaper than what
+      // was paid, so keep them off.
       applyPromotions: false,
+      // A coupon the guest DID get is a different matter: the price they paid already
+      // has it, so the reservation must carry it too, or the folio stays above the
+      // amount paid (Black Friday 2026: 15% of the nights, owner revenue and the
+      // Hostkit invoice on the undiscounted fare). One code, from the account's
+      // Revenue Management (Guesty's reservations-v3 reference). The docs do not say
+      // whether applyPromotions:false also switches coupons off; if the folio still
+      // misses the discount, the card settle alerts CS with the exact adjustment.
+      ...(couponCode && { couponCode }),
       ignoreCalendar: false,
       ignoreTerms: false,
       ignoreBlocks: false,
     },
   });
-
-  console.log("[Guesty] /v1/reservations-v3 raw response keys:", Object.keys(data || {}));
-
-  // Guesty's POST /v1/reservations-v3 returns the ID in `reservationId`:
-  //   { reservationId, quoteId, confirmationCode, status }
-  // Check `reservationId` FIRST, then fall back to `_id`/`id` and the nested shape
-  // in case Guesty changes the envelope on other plans.
-  const nested = data?.reservation ?? data?.data ?? null;
-  const reservationId: string | undefined =
-    data?.reservationId ?? data?._id ?? data?.id ?? nested?.reservationId ?? nested?._id ?? nested?.id;
-
-  if (!reservationId) {
-    console.error("[Guesty] /v1/reservations-v3 response missing reservation ID. Full response:", JSON.stringify(data));
-    throw new Error(
-      `Guesty reservation ID missing from response. Keys: ${Object.keys(data || {}).join(", ")}`
-    );
-  }
-
-  return {
-    reservationId,
-    confirmationCode: data.confirmationCode ?? nested?.confirmationCode,
-    status: data.status ?? nested?.status ?? "confirmed",
-  };
 }
 
 /**
@@ -166,9 +234,7 @@ async function readSettlementState(reservationId: string): Promise<ReservationSe
   const MAX_ATTEMPTS = 8;
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
-      const data = await guestyClient.request<any>("GET", `/v1/reservations/${reservationId}`, {
-        query: { fields: "money status" },
-      });
+      const data = await readReservation(reservationId, { money: true });
       const m = data?.money ?? {};
       if (typeof m.balanceDue === "number") {
         return {
@@ -246,13 +312,76 @@ export async function addReservationServiceFee(
   }
 }
 
+export type FareDiscountOutcome =
+  /** O Guesty confirmou o desconto (201). */
+  | "applied"
+  /** Já havia um acerto com a nossa marca (o PI): não se lança outro. */
+  | "already"
+  /** O Guesty recusou (4xx): não ficou gravado. */
+  | "refused"
+  /** 5xx, timeout ou rede: pode ou não ter ficado gravado. Quem chamou relê o saldo. */
+  | "unknown";
+
+/**
+ * Desconta `amountEur` à tarifa de alojamento da reserva — o mesmo que, no
+ * Guesty, Guest folio → Adjust line item → Accommodation fare com valor
+ * negativo. Fica uma linha "Accommodation fare discount" (AFD) no folio; o
+ * saldo, o payout e a receita do owner descem logo (o owner partilha o
+ * acerto, como nos cupões do próprio Guesty).
+ *
+ * POST /v1/price-adjustments/manual-total-amount, normalType "AF", valor
+ * negativo. Medido a 25 nov 2026 na reserva da casa de teste (GY-VGTWqQL4):
+ * −1 → 201, fareAccommodationAdjusted 200→199, AFD −1, owner 98,27→97,78;
+ * +1 desfez tudo.
+ *
+ * Idempotente pela `marker` (o id do PI) na descrição: se já existir um
+ * acerto com ela, não se lança outro. Sem lista legível segue em frente: o
+ * settle só chega aqui com o folio sem pagamentos, e um acerto anterior que
+ * já tivesse entrado teria levado o saldo ao valor vendido.
+ */
+export async function discountAccommodationFare(
+  reservationId: string,
+  amountEur: number,
+  marker: string,
+  description: string,
+): Promise<FareDiscountOutcome> {
+  const amount = Math.round(Math.abs(amountEur) * 100) / 100;
+  if (!(amount > 0)) return "refused";
+  try {
+    const existing = await guestyClient.request<any>("GET", `/v1/price-adjustments/total-amount/${reservationId}`);
+    const list: any[] = Array.isArray(existing) ? existing : Array.isArray(existing?.results) ? existing.results : [];
+    if (marker && list.some((a) => String(a?.description ?? "").includes(marker))) {
+      console.info(`[Guesty] acerto do alojamento com ${marker} ja existe em ${reservationId} — nao se lanca outro`);
+      return "already";
+    }
+  } catch (err: any) {
+    console.warn(`[Guesty] lista de acertos ilegivel em ${reservationId}: ${err?.message} — segue`);
+  }
+  try {
+    await guestyClient.request<any>("POST", "/v1/price-adjustments/manual-total-amount", {
+      body: {
+        reservationId,
+        priceAdjustments: [
+          { normalType: "AF", amount: -amount, description: `${description} [${marker}]`.slice(0, 480) },
+        ],
+      },
+      // Um 5xx repetido às cegas descontava duas vezes.
+      nonIdempotent: true,
+    });
+    console.info(`[Guesty] alojamento de ${reservationId} descontado em ${amount} EUR (folio = valor vendido no site)`);
+    return "applied";
+  } catch (err: any) {
+    const outcome: FareDiscountOutcome = isAmbiguousGuestyFailure(err) ? "unknown" : "refused";
+    console.warn(`[Guesty] desconto no alojamento ${outcome === "unknown" ? "com resultado desconhecido" : "recusado"} para ${reservationId} (${amount}): ${err?.message}`);
+    return outcome;
+  }
+}
+
 /** Confirmation code of an existing reservation (used to resume a settle that
  *  crashed between creating the reservation and stamping the intent/PI). */
 export async function fetchReservationConfirmationCode(reservationId: string): Promise<string | null> {
   try {
-    const data = await guestyClient.request<any>("GET", `/v1/reservations/${reservationId}`, {
-      query: { fields: "confirmationCode" },
-    });
+    const data = await readReservation(reservationId);
     const code = data?.confirmationCode;
     return typeof code === "string" && code ? code : null;
   } catch (err: any) {
@@ -284,7 +413,7 @@ export async function fetchReservationGuestId(reservationId: string): Promise<st
     // Sem filtro de campos: pedir "fields" ao Guesty e uma fonte conhecida de
     // respostas vazias quando o nome do campo nao bate certo, e aqui um
     // guestId em falta significa nao haver cartao em carteira.
-    const data = await guestyClient.request<any>("GET", `/v1/reservations/${reservationId}`);
+    const data = await readReservation(reservationId);
     const id = data?.guestId ?? data?.guest?._id ?? data?.guest?.id ?? data?.guest;
     return typeof id === "string" && id ? id : null;
   } catch (err: any) {
@@ -315,17 +444,13 @@ export async function attachGuestPaymentMethod(input: {
   paymentMethodId: string;
   paymentProviderId: string;
   reservationId: string;
+  confirmationCode?: string | null;
 }): Promise<{ ok: boolean; error?: string }> {
   try {
-    await guestyClient.request<any>("POST", `/v1/guests/${input.guestId}/payment-methods`, {
-      body: {
-        stripeCardToken: input.paymentMethodId,
-        paymentProviderId: input.paymentProviderId,
-        reservationId: input.reservationId,
-        reuse: true,
-        skipSetupIntent: true,
-      },
-    });
+    // O endpoint novo liga o cartão à reserva pelo código de confirmação.
+    let confirmationCode: string | null = input.confirmationCode ?? null;
+    if (!confirmationCode) confirmationCode = await fetchReservationConfirmationCode(input.reservationId);
+    await createGuestPaymentMethod({ ...input, confirmationCode });
     console.info(`[Guesty] Cartao ${input.paymentMethodId} em carteira na reserva ${input.reservationId}`);
     return { ok: true };
   } catch (err: any) {
@@ -385,14 +510,10 @@ export async function recordExternalPayment(
     console.warn(`[Guesty] Charged ${amount} ${currency} but reservation ${reservationId} balanceDue is ${balanceDue}; recording ${amountToRecord} (PI ${paymentIntentId}). Reconcile the difference manually.`);
   }
 
-  const body = {
-    paymentMethod: { method: "OTHER" },
-    amount: amountToRecord,
-    // `paidAt` records the funds as ALREADY COLLECTED (external processor) rather than
-    // scheduled/owed — without it Guesty leaves the reservation balance unsettled.
-    paidAt: new Date().toISOString(),
-    note: `Stripe external payment (${currency}) — PaymentIntent: ${paymentIntentId}`,
-  };
+  // POST /v1/payments/record sem shouldBePaidAt grava o valor como JÁ
+  // RECEBIDO (SUCCEEDED) — o papel que o `paidAt` tinha no endpoint antigo.
+  // A nota leva o id do PI: é por ela que se reconhece o registo depois.
+  const note = `Stripe external payment (${currency}) — PaymentIntent: ${paymentIntentId}`;
   // Um 5xx depois de o Guesty gravar não pode virar dois registos, por isso o
   // cliente não repete este POST (nonIdempotent). A repetição faz-se aqui, da
   // forma segura: reler os pagamentos e só voltar a enviar se o registo deste
@@ -401,10 +522,7 @@ export async function recordExternalPayment(
   const MAX_POSTS = 3;
   for (let attempt = 1; ; attempt++) {
     try {
-      await guestyClient.request<any>("POST", `/v1/reservations/${reservationId}/payments`, {
-        body,
-        nonIdempotent: true,
-      });
+      await recordReservationPayment({ reservationId, amount: amountToRecord, note });
       return "recorded";
     } catch (err) {
       if (!isAmbiguousGuestyFailure(err) || attempt >= MAX_POSTS) throw err;
@@ -432,9 +550,7 @@ export async function fetchReservationPaymentState(reservationId: string): Promi
   payments: Array<{ id?: string; status?: string; amount?: number; scheduledFor?: string; note?: string }>;
 } | null> {
   try {
-    const data = await guestyClient.request<any>("GET", `/v1/reservations/${reservationId}`, {
-      query: { fields: "money status" },
-    });
+    const data = await readReservation(reservationId, { money: true });
     const m = data?.money ?? {};
     const payments = Array.isArray(m.payments) ? m.payments : [];
     return {
@@ -454,9 +570,209 @@ export async function fetchReservationPaymentState(reservationId: string): Promi
   }
 }
 
-/** Manifesto de serviços na nota da reserva Guesty (best-effort; fecha o gap
- *  Klarna/PayPal). Nunca bloqueia o pagamento. */
-export async function appendReservationNote(reservationId: string, note: string): Promise<boolean> {
+/** Teto do notes.other que o site escreve. É nosso (defensivo), o Guesty não
+ *  documenta um limite; por isso nunca se corta o que já lá está. */
+export const RESERVATION_NOTE_MAX = 4000;
+
+export interface ReservationNotePlan {
+  /** O campo notes.other inteiro, como deve ficar. */
+  text: string;
+  /** Há alguma coisa a gravar (senão não se faz o PUT). */
+  changed: boolean;
+  /** Texto novo que este PUT grava. */
+  written: string[];
+  /** Texto novo que não coube e por isso não foi escrito (vai no alerta). */
+  missing: string[];
+}
+
+/**
+ * O que gravar no notes.other, a partir do que já lá está. Pura, testada.
+ *
+ * - `note` junta-se no fim, como sempre; `prepend` vai para o TOPO do campo,
+ *   para linhas que nunca podem cair num corte (o NIF da fatura).
+ * - Texto que já lá está não se repete (settle e webhook podem correr os dois).
+ * - Nunca se corta o que já lá está, e cada texto novo entra inteiro ou não
+ *   entra: um corte a meio deixava na reserva meia data ("agendada para 24/1")
+ *   ou um "NAO cobrar" sem fim, e o hóspede pode já ter pago. O que não coube
+ *   volta em `missing`, para o alerta levar o texto inteiro ao CS. O topo tem
+ *   prioridade sobre o fim.
+ */
+export function planReservationNote(
+  existingRaw: unknown,
+  note: string,
+  prepend = "",
+  max = RESERVATION_NOTE_MAX,
+): ReservationNotePlan {
+  const existing = String(existingRaw ?? "").trim();
+  const top = String(prepend ?? "").trim();
+  const add = String(note ?? "").trim();
+  const needTop = !!top && !existing.includes(top);
+  const needAdd = !!add && !existing.includes(add);
+  const join = (...parts: string[]) => parts.filter(Boolean).join("\n\n");
+  const written: string[] = [];
+  const missing: string[] = [];
+  let text = existing;
+  if (needTop) {
+    if (join(top, text).length <= max) {
+      text = join(top, text);
+      written.push(top);
+    } else missing.push(top);
+  }
+  if (needAdd) {
+    if (join(text, add).length <= max) {
+      text = join(text, add);
+      written.push(add);
+    } else missing.push(add);
+  }
+  return { text, changed: text !== existing, written, missing };
+}
+
+/** Alertas de notas por gravar já entregues: reserva + texto → instante. O
+ *  motor das duas partes repete a nota de 10 em 10 minutos enquanto falhar;
+ *  o CS recebe o mesmo texto no máximo uma vez por dia. */
+const noteAlertSentAt = new Map<string, number>();
+const NOTE_ALERT_REPEAT_MS = 24 * 3600_000;
+
+/** Alertas ainda a caminho, pela mesma chave. O settle do cartão corre do
+ *  finalize e do webhook, um a seguir ao outro: um 2.º pedido igual enquanto o
+ *  1.º email não saiu junta-se a ele, em vez de mandar outro. */
+const noteAlertInFlight = new Map<string, Promise<boolean>>();
+
+/** Quanto se espera pelo alerta de falta de espaço (o único cujo resultado
+ *  conta): dois envios do Resend, um a seguir ao outro e sem limite próprio, e
+ *  o settle do cartão espera por esta função dentro do lock do intent. */
+export const NOTE_ALERT_WAIT_MS = 10_000;
+
+function escapeOpsHtml(text: string): string {
+  return String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+}
+
+function guestyErrorSummary(err: any): string {
+  const parts = [String(err?.message ?? err ?? "erro desconhecido")];
+  if (err?.method && err?.endpoint) parts.push(`${err.method} ${err.endpoint}`);
+  if (err?.details != null) {
+    let details: string;
+    try {
+      details = typeof err.details === "string" ? err.details : JSON.stringify(err.details);
+    } catch {
+      details = String(err.details);
+    }
+    if (details && details !== "null") parts.push(details.slice(0, 300));
+  }
+  return parts.join(" · ");
+}
+
+type NoteAlertInput = {
+  reservationId: string;
+  confirmationCode?: string | null;
+  kind: "failed" | "no-room";
+  missing: string[];
+  error?: unknown;
+};
+
+/**
+ * Alerta ao CS com o texto que não ficou na reserva (pode levar o NIF da
+ * fatura e, nas duas partes, o "NAO cobrar"), para o colar à mão. Nunca
+ * lança. Devolve true quando um humano tem o texto: email entregue agora, ou
+ * o mesmo texto já entregue nas últimas 24 h. Um pedido igual a um que ainda
+ * está a sair recebe o resultado desse.
+ */
+function alertReservationNoteNotWritten(input: NoteAlertInput): Promise<boolean> {
+  const text = input.missing.join("\n\n");
+  const key = `${input.reservationId}\u0000${input.kind}\u0000${text}`;
+  const now = Date.now();
+  const last = noteAlertSentAt.get(key);
+  if (last != null && now - last < NOTE_ALERT_REPEAT_MS) return Promise.resolve(true);
+  const inFlight = noteAlertInFlight.get(key);
+  if (inFlight) return inFlight;
+  const sending = sendReservationNoteAlert(input, text, key, now).finally(() => noteAlertInFlight.delete(key));
+  noteAlertInFlight.set(key, sending);
+  return sending;
+}
+
+async function sendReservationNoteAlert(input: NoteAlertInput, text: string, key: string, now: number): Promise<boolean> {
+  try {
+    noteAlertSentAt.forEach((at, k) => {
+      if (now - at >= NOTE_ALERT_REPEAT_MS) noteAlertSentAt.delete(k);
+    });
+
+    const label = escapeOpsHtml(input.confirmationCode || input.reservationId);
+    const url = `https://app.guesty.com/reservations/${encodeURIComponent(input.reservationId)}/summary`;
+    const textHtml = escapeOpsHtml(text).replace(/\n/g, "<br>");
+    // O que se perde se ninguém colar o texto, dito sem rodeios.
+    const carries = [
+      text.includes("FATURA COM NIF") ? "o NIF para a fatura" : "",
+      /NAO cobrar|NAO e divida/i.test(text) ? "o aviso de NÃO cobrar o hóspede" : "",
+    ].filter(Boolean);
+    const why = carries.length ? ` Leva ${carries.join(" e ")}.` : "";
+    const subject =
+      input.kind === "failed"
+        ? `NOTA NÃO GRAVADA NO GUESTY — ${label}`
+        : `NOTA SEM ESPAÇO NO GUESTY — ${label}`;
+    const lines =
+      input.kind === "failed"
+        ? [
+            `O site não conseguiu gravar a nota interna da reserva ${label} no Guesty. Esta falha não trava a reserva nem o pagamento.`,
+            `Abrir a reserva no Guesty e colar nas notas o texto abaixo, tal como está.${why}`,
+            `Reserva: <a href="${url}">${url}</a>`,
+            `<strong>Texto por gravar:</strong><br>${textHtml}`,
+            `Erro: ${escapeOpsHtml(guestyErrorSummary(input.error))}`,
+            `Se este aviso aparecer em várias reservas, avisar a equipa técnica: pode ser a mudança de API do Guesty (a antiga sai a 1 de março de 2027).`,
+          ]
+        : [
+            `As notas da reserva ${label} no Guesty já não têm espaço (o site escreve até ${RESERVATION_NOTE_MAX} caracteres) e o texto novo não foi escrito. Nada do que lá estava foi apagado.`,
+            `Abrir a reserva no Guesty, arrumar as notas e colar o texto abaixo, tal como está.${why}`,
+            `Reserva: <a href="${url}">${url}</a>`,
+            `<strong>Texto por gravar:</strong><br>${textHtml}`,
+          ];
+    const { sendOpsAlert, emailDeliveryConfigured } = await import("./transactional-email");
+    const accepted = await sendOpsAlert(subject, lines, { copyToSales: true });
+    // Um email que não saiu não conta: a próxima tentativa volta a avisar.
+    // Sem Resend (preview, DEV ou produção mal configurada) o sendEmail só o
+    // escreve no log, e ninguém fica com o texto: também não conta.
+    const delivered = accepted && emailDeliveryConfigured();
+    if (delivered) noteAlertSentAt.set(key, now);
+    return delivered;
+  } catch (err: any) {
+    console.error(`[Guesty] alerta de nota por gravar nao saiu (${input.reservationId}): ${err?.message}`);
+    return false;
+  }
+}
+
+/** Só para testes: espera pelos alertas que ainda estão a sair. */
+export const __testing = {
+  noteAlertsSettled: async (): Promise<void> => {
+    await Promise.all([...noteAlertInFlight.values()]);
+  },
+};
+
+/**
+ * Nota interna da reserva no Guesty (notes.other): manifesto de serviços,
+ * nota do pagamento, NIF da fatura, avisos das duas partes. Best-effort:
+ * nunca lança nem bloqueia o pagamento, mas também nunca falha calada. Se
+ * não ficar gravada, o CS recebe um alerta com o texto para colar à mão.
+ *
+ * `opts.prepend` vai para o topo do campo (ver planReservationNote).
+ *
+ * Devolve true quando não há nada a repetir: texto gravado, já lá estava, ou
+ * não coube e o CS já tem o texto por email (repetir não arranja espaço).
+ * Devolve false quando a leitura ou a escrita falharam (quem repete, repete)
+ * ou quando o alerta de falta de espaço não saiu (ou não saiu a tempo).
+ *
+ * Nunca espera pelo email da falha (a resposta é false de qualquer maneira), e
+ * pelo da falta de espaço no máximo NOTE_ALERT_WAIT_MS: o settle do cartão
+ * chama isto dentro do lock do intent, antes de o dar por pago e de mandar os
+ * emails ao hóspede.
+ */
+export async function appendReservationNote(
+  reservationId: string,
+  note: string,
+  opts: { prepend?: string } = {},
+): Promise<boolean> {
+  // Por gravar, por esta ordem: tudo enquanto não se leu a reserva.
+  let pending = [String(opts.prepend ?? "").trim(), String(note ?? "").trim()].filter(Boolean);
+  if (!pending.length) return true;
+  let confirmationCode: string | null = null;
   try {
     // PUT em notes.other SUBSTITUI o campo inteiro. Com o PUT directo, a nota
     // "SERVICOS DO CHECKOUT" (escrita logo a seguir ao settle, e sempre, porque
@@ -467,17 +783,27 @@ export async function appendReservationNote(reservationId: string, note: string)
     // nada a dizer que já estava pago. Lê-se, acrescenta-se, e não se repete.
     // Sem filtro de campos: com "fields" o Guesty devolve vazio quando o nome
     // não bate certo, e um vazio aqui voltava a apagar tudo.
-    const current = await guestyClient.request<any>("GET", "/v1/reservations/" + reservationId);
-    const existing = String(current?.notes?.other ?? "").trim();
-    const add = note.trim();
-    if (existing.includes(add)) return true;
-    const merged = existing ? existing + "\n\n" + add : add;
-    await guestyClient.request("PUT", "/v1/reservations/" + reservationId, {
-      body: { notes: { other: merged.slice(0, 4000) } },
-    });
-    return true;
+    // Lê pela reservations-v3 e grava pelo PUT .../notes (a API antiga sai a
+    // 1 mar 2027); até lá, se a nova falhar, vai pela antiga.
+    const current = await readReservation(reservationId);
+    confirmationCode = typeof current?.confirmationCode === "string" ? current.confirmationCode : null;
+    const plan = planReservationNote(current?.notes?.other, note, opts.prepend);
+    pending = pending.filter((t) => plan.written.includes(t) || plan.missing.includes(t));
+    if (plan.changed) {
+      await writeReservationOtherNote(reservationId, current?.notes, plan.text);
+    }
+    if (!plan.missing.length) return true;
+    console.warn(`[Guesty] nota sem espaco na reserva ${reservationId}: ${plan.missing.length} texto(s) por gravar — alerta ao CS`);
+    // Um alerta que chegue depois do limite conta na mesma para a próxima
+    // tentativa (fica registado quando sai), que então não volta a avisar.
+    return await withTimeout(
+      alertReservationNoteNotWritten({ reservationId, confirmationCode, kind: "no-room", missing: plan.missing }),
+      NOTE_ALERT_WAIT_MS,
+      false,
+    );
   } catch (err: any) {
     console.warn("[Guesty] appendReservationNote falhou (" + reservationId + "):", err?.message);
+    void alertReservationNoteNotWritten({ reservationId, confirmationCode, kind: "failed", missing: pending, error: err });
     return false;
   }
 }
@@ -504,9 +830,7 @@ export async function fetchReservationMoney(reservationId: string): Promise<{
   currency: string | null;
 } | null> {
   try {
-    const data = await guestyClient.request<any>("GET", `/v1/reservations/${reservationId}`, {
-      query: { fields: "money status" },
-    });
+    const data = await readReservation(reservationId, { money: true });
     const m = data?.money ?? {};
     const num = (v: any) => (typeof v === "number" && Number.isFinite(v) ? v : null);
     return {

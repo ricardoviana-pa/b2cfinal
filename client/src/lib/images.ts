@@ -1,17 +1,19 @@
 /**
  * Central image registry — Portugal Active photography only (auditoria set/2026, N17).
  */
+import partnerRenditions from '@/data/partner-card-renditions.json';
 
 export const IMAGES = {
   // Hero images
-  // Homepage cover — Mirante 1 (Albufeira, partner home): the private tennis
-  // court with the blue-trimmed villa behind it. The supplier's original is
-  // a grainy 1920×1080 JPEG; the shipped set (768/1280/1920/2560) and the
-  // social JPEG are derived from a Real-ESRGAN x2 master kept next to the
-  // original in exports/tripwix-photos (gitignored). The "court" basename
-  // replaced a first "tennis" cut so the 1 h edge cache could not keep
-  // serving the grainy files under the same URLs.
-  heroMain: '/hero/home-mirante-court-1920.webp',
+  // Homepage cover — Carcavelos Manor House (Vila Verde, one of our own
+  // homes): the manor behind its lawn and lap pool (decisão E03 do Ricardo,
+  // 20 nov 2026: "coloca a carcavelos manor house como foto de capa"). The
+  // set (768/960/1280/1920) is cut from the listing's 3000×2250 original at
+  // WebP quality 50: all that foliage makes it a heavy picture, and the hero
+  // lays a dark veil over it. The 960 size is for phones (390 px × 2); there
+  // is no 2560, which would be 700 KB. The social image (og:image) is still
+  // the PT0009 tennis court.
+  heroMain: '/hero/home-carcavelos-cover-1920.webp',
   // Auto-hospedada: o CDN da plataforma original (d2xsxph8kpxj0f.cloudfront.net)
   // comecou a devolver 403/503 em 24 ago 2026 e nao volta — qualquer imagem
   // que la ficasse desaparece assim que a cache de edge expira.
@@ -97,6 +99,32 @@ export function guestySrcSet(url: string | undefined | null, widths: number[]): 
   return widths
     .map((w) => `${url.replace('/image/upload/', `/image/upload/w_${w},q_auto,f_auto/`)} ${w}w`)
     .join(', ');
+}
+
+/** Widths a property card asks Cloudinary for (Guesty photos). */
+export const CARD_IMAGE_WIDTHS = [400, 640, 768, 1080];
+
+/**
+ * srcSet for a partner home's cover (a static /homes/photos file): the
+ * card-sized copies next to it, written by scripts/partner-card-renditions.py
+ * and listed in data/partner-card-renditions.json, then the original at its
+ * own width. "" for any photo without copies — it keeps its single file.
+ * Without this a card drew the 1600 px cover in a 272–358 px box: 360–610 KB
+ * for the first two cards of a destination guide on a phone (revisão 2 do
+ * PR #175, perf-strip-full-size-partner-photos).
+ */
+export function partnerCoverSrcSet(url: string | undefined | null): string {
+  if (!url) return '';
+  const width = (partnerRenditions.covers as Record<string, number>)[url];
+  if (!width) return '';
+  const base = url.replace(/\.webp$/, '');
+  const copies = partnerRenditions.widths.filter((w) => w < width).map((w) => `${base}-${w}w.webp ${w}w`);
+  return [...copies, `${url} ${width}w`].join(', ');
+}
+
+/** A card photo's srcSet: Cloudinary widths for Guesty, the copies for a partner cover, else "". */
+export function cardSrcSet(url: string | undefined | null): string {
+  return guestySrcSet(url, CARD_IMAGE_WIDTHS) || partnerCoverSrcSet(url);
 }
 
 /**

@@ -21,6 +21,8 @@
 
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
+import { addItalianDateFormats } from "./italianDateFormats";
+import { detectPreferredLanguage } from "@/lib/languagePreference";
 
 const SUPPORTED = ["en", "pt", "fr", "es", "it", "fi", "de", "nl", "sv"] as const;
 type Lang = typeof SUPPORTED[number];
@@ -41,26 +43,28 @@ const loaders: Record<Lang, () => Promise<{ default: Record<string, unknown> }>>
 function detectFromPath(): Lang {
   if (typeof window === "undefined") return "en";
   const seg = window.location.pathname.split("/").filter(Boolean)[0]?.toLowerCase();
-  return (SUPPORTED as readonly string[]).includes(seg) ? (seg as Lang) : "en";
+  return (SUPPORTED as readonly string[]).includes(seg) ? (seg as Lang) : detectPreferredLanguage();
 }
 
 const loaded = new Set<Lang>();
 const initialLng = detectFromPath();
 
-// Preload the active locale (always) and English as fallback (so missing keys
-// degrade to readable English rather than raw key strings).
+// Only the page's language blocks the first render. English used to be
+// awaited after it as a fallback — a second file, fetched only once the first
+// had arrived, before hydration (auditoria out/2026,
+// performance-08-non-en-hydration-waterfall). It never supplied a string: the
+// build fails when any language lacks a key that en.json has
+// (scripts/sync-i18n.mjs, and server/i18n-locale-completeness.test.ts), so
+// the fallback is never reached. The server page also modulepreloads this
+// file once its LCP photo is painted (server/lib/routeAssets.ts), so on a slow
+// connection it is often here already. Switching to English later still
+// loads it (changeLanguage below).
 const initialBundle = await loaders[initialLng]();
 loaded.add(initialLng);
 
 const resources: Record<string, { translation: Record<string, unknown> }> = {
   [initialLng]: { translation: initialBundle.default },
 };
-
-if (initialLng !== "en") {
-  const enBundle = await loaders.en();
-  resources.en = { translation: enBundle.default };
-  loaded.add("en");
-}
 
 await i18n.use(initReactI18next).init({
   lng: initialLng,
@@ -70,6 +74,8 @@ await i18n.use(initReactI18next).init({
   interpolation: { escapeValue: false },
   resources,
 });
+// "{{date, il}}" no it.json: l'8, l'11, il 15 (./italianDateFormats.ts).
+addItalianDateFormats(i18n);
 
 // Patch changeLanguage so a language switch fetches the bundle if not loaded yet.
 const origChange = i18n.changeLanguage.bind(i18n);

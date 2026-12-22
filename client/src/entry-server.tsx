@@ -21,8 +21,12 @@ import { getQueryKey } from '@trpc/react-query';
 import { httpBatchLink } from '@trpc/client';
 import { I18nextProvider, initReactI18next } from 'react-i18next';
 import { createInstance } from 'i18next';
+import { addItalianDateFormats } from './i18n/italianDateFormats';
 import { preloadContentOverrides } from '@/lib/localizeContent';
+import { propertyOverridesQueryKey } from '@/lib/localizeProperty';
+import { SSR_FROM_PRICES_KEY, type SsrFromPrices } from '@/lib/ssrFromPrices';
 import type { ResourceKey } from "i18next";
+import type { JournalArticlePage, JournalCard, JournalLocale } from '@shared/journal';
 import superjson from 'superjson';
 import { trpc } from '@/lib/trpc';
 import App from './App';
@@ -42,19 +46,29 @@ const RESOURCES: Record<string, ResourceKey> = { en, pt, fr, es, it, fi, de, nl,
 
 /** Property data the server has already loaded, to seed the query cache. */
 export interface RenderPrefetch {
+  journalArticle?: { input: { locale: JournalLocale; slug: string }; data: JournalArticlePage };
+  journalIndex?: { input: { locale: JournalLocale }; data: JournalCard[] };
   /** Result of trpc.properties.listForSite (the full site property list). */
   listForSite?: unknown;
   catalogForSite?: unknown;
-  guestFeedback?: unknown;
+  /** Result of trpc.properties.guestFeedback for the page language (homepage). */
+  guestFeedback?: { input: { locale: string }; data: unknown };
   /** Result of trpc.properties.getBySlugForSite for a single property page. */
   propertyBySlug?: { slug: string; data: unknown };
+  /** Only the cards for a multi-unit home, independently of the full catalogue. */
+  groupUnits?: { input: { parentGuestyId: string }; data: unknown };
+  /** That home's override for the page's language ({ [guestyId|slug]: fields }),
+   *  so the server HTML and the first client render are translated. */
+  propertyOverrides?: { lang: string; slug: string; data: Record<string, unknown> };
   /** Result of trpc.properties.localities — tiny, seeds the search dropdowns. */
   localities?: unknown;
   /** Result of trpc.properties.relatedHomes for a blog article — a few slim
    *  records, so the article's outbound home links are in the served HTML. */
-  relatedHomes?: { input: { destinationTag: string | null; limit: number }; data: unknown };
+  relatedHomes?: { input: { destinationTag: string | null; limit: number; articleSlug?: string }; data: unknown };
   /** Result of trpc.properties.forDestination for a destination page. */
   destinationHomes?: { input: { slug: string }; data: unknown };
+  /** "From €X" the server already has for the page's homes (lib/ssrFromPrices.ts). */
+  fromPrices?: SsrFromPrices;
 }
 
 export interface RenderOptions {
@@ -86,6 +100,8 @@ async function createI18nForRequest(lng: string) {
       ...(lng !== 'en' ? { en: { translation: RESOURCES.en } } : {}),
     },
   });
+  // Os mesmos formatadores do browser: "{{date, il}}" no it.json.
+  addItalianDateFormats(instance);
   return instance;
 }
 
@@ -112,8 +128,14 @@ export async function render(url: string, opts?: RenderOptions): Promise<RenderR
   // render real content. getQueryKey produces the exact key the client hooks
   // use, so the dehydrated state hydrates cleanly with no key mismatch.
   const pf = opts?.prefetch;
-  if (pf?.guestFeedback !== undefined) {
-    queryClient.setQueryData(getQueryKey(trpc.properties.guestFeedback, undefined, 'query'), pf.guestFeedback);
+  if (pf?.journalArticle) {
+    queryClient.setQueryData(getQueryKey(trpc.blog.siteArticle, pf.journalArticle.input, 'query'), pf.journalArticle.data);
+  }
+  if (pf?.journalIndex) {
+    queryClient.setQueryData(getQueryKey(trpc.blog.siteIndex, pf.journalIndex.input, 'query'), pf.journalIndex.data);
+  }
+  if (pf?.guestFeedback) {
+    queryClient.setQueryData(getQueryKey(trpc.properties.guestFeedback, pf.guestFeedback.input, 'query'), pf.guestFeedback.data);
   }
   if (pf?.catalogForSite !== undefined) {
     queryClient.setQueryData(getQueryKey(trpc.properties.catalogForSite, undefined, 'query'), pf.catalogForSite);
@@ -128,6 +150,18 @@ export async function render(url: string, opts?: RenderOptions): Promise<RenderR
     queryClient.setQueryData(
       getQueryKey(trpc.properties.getBySlugForSite, { slug: pf.propertyBySlug.slug }, 'query'),
       pf.propertyBySlug.data,
+    );
+  }
+  if (pf?.groupUnits) {
+    queryClient.setQueryData(
+      getQueryKey(trpc.properties.groupUnits, pf.groupUnits.input, 'query'),
+      pf.groupUnits.data,
+    );
+  }
+  if (pf?.propertyOverrides) {
+    queryClient.setQueryData(
+      propertyOverridesQueryKey(pf.propertyOverrides.lang, pf.propertyOverrides.slug),
+      pf.propertyOverrides.data,
     );
   }
   if (pf?.localities !== undefined) {
@@ -147,6 +181,11 @@ export async function render(url: string, opts?: RenderOptions): Promise<RenderR
       getQueryKey(trpc.properties.forDestination, pf.destinationHomes.input, 'query'),
       pf.destinationHomes.data,
     );
+  }
+  // The price queries (useFromPrices, the PDP's lowestNightly) start from this,
+  // with the server's timestamp, so the client knows how old it is.
+  if (pf?.fromPrices) {
+    queryClient.setQueryData(SSR_FROM_PRICES_KEY, pf.fromPrices, { updatedAt: pf.fromPrices.at });
   }
 
   return new Promise<RenderResult>((resolve, reject) => {

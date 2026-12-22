@@ -7,10 +7,14 @@ import { usePageMeta } from '@/hooks/usePageMeta';
 import Header from '@/components/layout/Header';
 import Footer from '@/components/layout/Footer';
 import { cancellationPolicyCopy, cancellationPolicySummary } from '@shared/cancellationPolicy';
+import { legalPageMeta } from '@shared/legalPageMeta';
+import { COMPANY_LEGAL_NAME, COMPANY_NIPC, companyAddressLine } from '@shared/company';
+import { keepPhones, keepPostcode, keepSeparators, noBreak } from '@/lib/format';
 
 export default function Terms() {
   const { t, i18n } = useTranslation();
-  usePageMeta({ title: 'Terms of Service', description: 'Booking terms, cancellation policy, and conditions of use for Portugal Active villa rentals and concierge services.', url: '/legal/terms' });
+  // Same title and description as the server's head, in the page language.
+  usePageMeta({ ...legalPageMeta('/legal/terms', i18n.language), url: '/legal/terms' });
   return (
     <div className="min-h-screen bg-[#FAFAF7]">
       <Header />
@@ -37,7 +41,17 @@ export default function Terms() {
             <h2 className="headline-sm text-[#1A1A18] mb-4 mt-10">{t('terms.s5Title')}</h2>
             <p className="body-md mb-4" style={{ textTransform: 'none' }}>{t('terms.s5Body')}</p>
             <h2 className="headline-sm text-[#1A1A18] mb-4 mt-10">{t('terms.s6Title')}</h2>
-            <p className="body-md" style={{ textTransform: 'none' }}>{t('terms.s6Body')}</p>
+            <p className="body-md" style={{ textTransform: 'none' }}>{keepPhones(t('terms.s6Body'))}</p>
+            {/* Identidade legal: saiu do rodapé e vive aqui, a um clique do
+                link "Termos" que o rodapé já tem em todas as páginas. */}
+            <p className="body-md mt-10 text-pa-stone-aa" style={{ textTransform: 'none' }} data-testid="terms-legal-identity">
+              {/* The company name, the NIPC with its number, the street and
+                  the postcode with the town never split; a line breaks only
+                  after a dot or a comma (the name and the town both split at
+                  360 px). The name and address still come from shared/company. */}
+              {keepSeparators(t('legalFooter.operatedBy', { company: noBreak(COMPANY_LEGAL_NAME), nipc: COMPANY_NIPC }).replace('NIPC ', 'NIPC\u00A0'))}
+              {companyAddressLine() ? `\u00A0· ${companyAddressLine()!.split(', ').map((part) => keepPostcode(noBreak(part))).join(', ')}` : ''}
+            </p>
           </div>
         </div>
       </section>

@@ -246,7 +246,7 @@ describe("legacyRedirects.resolvePath", () => {
       expect(resolvePath("/about")).toBeNull();
       expect(resolvePath("/blog")).toBeNull();
       expect(resolvePath("/destinations")).toBeNull();
-      expect(resolvePath("/services")).toBeNull();
+      expect(resolvePath("/concierge")).toBeNull();
     });
 
     it("returns null for unknown deep paths the SPA may handle", () => {
@@ -255,10 +255,16 @@ describe("legacyRedirects.resolvePath", () => {
     });
   });
 
-  describe("single-segment slug fallback", () => {
-    it("/old-blog-slug-without-prefix/ → /blog (likely WP post)", () => {
-      expect(resolvePath("/best-things-to-do-in-viana-do-castelo")).toBe("/en/blog");
+  describe("single-segment slugs", () => {
+    it("a WordPress-era post goes to the article it became", () => {
+      expect(resolvePath("/best-things-to-do-in-viana-do-castelo")).toBe("/en/blog/getaway-best-things-to-do-viana-do-castelo");
       expect(resolvePath("/founder-ricardo-viana/")).toBe("/en/about"); // STATIC wins
+    });
+
+    it("an unknown single segment is not sent to the blog index (it 404s)", () => {
+      expect(resolvePath("/zz-audit-garbage-9431")).toBeNull();
+      expect(redirectTarget("/en/zz-audit-garbage-9431")).toBeNull();
+      expect(redirectTarget("/pt/qualquer-coisa")).toBeNull();
     });
   });
 });
@@ -352,5 +358,68 @@ describe("GSC 404 report gaps (May 2026 audit)", () => {
   it("/event/sailing- (typo with trailing hyphen) still resolves to the yacht experience", () => {
     expect(__testing.resolvePath("/event/sailing-")).toBe("/en/experiences/yacht");
     expect(__testing.resolvePath("/event/sailing-/")).toBe("/en/experiences/yacht");
+  });
+});
+
+describe("withdrawn partner home PT0273", () => {
+  it.each(["", "/en", "/pt", "/de"])("sends %s/homes/quinta-da-lameirinha to the Douro page in that language", (prefix) => {
+    const redirect = vi.fn();
+    const next = vi.fn();
+    const path = `${prefix}/homes/quinta-da-lameirinha`;
+    legacyRedirects({ method: "GET", path, url: path } as any, { redirect } as any, next);
+    expect(redirect).toHaveBeenCalledOnce();
+    const [status, target] = redirect.mock.calls[0];
+    expect(status).toBe(301);
+    expect(target).toBe(`/${prefix ? prefix.slice(1) : "en"}/destinations/douro`);
+  });
+});
+
+describe("partner homes renamed on 26 Nov 2026", () => {
+  it("every former slug answers 301 to the current one, in the visitor's language", async () => {
+    const { FORMER_PARTNER_SLUGS } = await import("./lib/partnerFormerSlugs.js");
+    const entries = Object.entries(FORMER_PARTNER_SLUGS);
+    expect(entries).toHaveLength(37);
+    for (const [from, to] of entries) {
+      expect(redirectTarget(`/homes/${from}`)).toBe(`/en/homes/${to}`);
+      expect(redirectTarget(`/de/homes/${from}`)).toBe(`/de/homes/${to}`);
+      // The slug that once carried the supplier's reference goes straight to the new one.
+      expect(redirectTarget(`/homes/${from}-pt0001`)).toBe(`/en/homes/${to}`);
+    }
+  });
+});
+
+describe("/activities duplicates /experiences", () => {
+  it.each(["/activities/canyoning", "/en/activities/canyoning", "/pt/activities/yacht", "/activities/sailing"])("%s → the experience page", (p) => {
+    const target = redirectTarget(p);
+    expect(target).toMatch(/^\/(en|pt)\/experiences\/(canyoning|yacht)$/);
+  });
+});
+
+describe("owner site links written under a site locale", () => {
+  it.each([
+    ["/pt/management", "/management/"],
+    ["/pt/management/", "/management/"],
+    ["/PT/Management", "/management/"],
+    ["/en/management", "/management/en/"],
+    ["/fr/management/", "/management/fr/"],
+    ["/es/management", "/management/es/"],
+    ["/de/management", "/management/de/"],
+    ["/it/management", "/management/it/"],
+    ["/nl/management", "/management/nl/"],
+    ["/fi/management", "/management/en/"],
+    ["/sv/management", "/management/en/"],
+    ["/pt/management/en/", "/management/en/"],
+    ["/pt/management/pt/", "/management/"],
+    ["/en/management/fr", "/management/fr/"],
+    ["/pt/management/contact", "/management/contact"],
+    ["/en/management/contact/", "/management/en/contact/"],
+  ])("%s → %s", (from, to) => {
+    expect(redirectTarget(from)).toBe(to);
+  });
+  it("leaves the owner site itself and other pages alone", () => {
+    expect(redirectTarget("/management/")).toBeNull();
+    expect(redirectTarget("/management/en/")).toBeNull();
+    expect(redirectTarget("/pt/managements")).toBeNull();
+    expect(redirectTarget("/pt/homes")).toBeNull();
   });
 });

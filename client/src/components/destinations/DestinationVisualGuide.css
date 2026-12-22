@@ -9,6 +9,7 @@
   position: relative;
   margin-bottom: 1.5rem;
   height: clamp(320px, 43vw, 580px);
+  border-radius: 12px;
   overflow: hidden;
 }
 .destination-landscape-feature img {
@@ -25,7 +26,7 @@
   display: flex;
   gap: 0.5rem;
   align-items: center;
-  font-size: 0.8rem;
+  font-size: 0.8125rem;
 }
 .destination-moments article {
   display: flex;
@@ -51,6 +52,25 @@
 .destination-culture-grid {
   grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
 }
+/* The "plan your visit" link sits at the foot of every card of a row, like
+   the two card rows above it: with the larger text one description took a
+   line more and its link dropped 25 px below its neighbours'. */
+@media (min-width: 768px) {
+  .destination-culture-grid article {
+    display: flex;
+    flex-direction: column;
+  }
+  .destination-culture-grid article > div {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .destination-culture-grid .minho-text-link {
+    align-self: flex-start;
+    margin-top: auto;
+    padding-top: 0.4rem;
+  }
+}
 .destination-route-controls {
   display: flex;
   flex-wrap: wrap;
@@ -59,17 +79,17 @@
 }
 .destination-route-controls button {
   min-height: 46px;
-  border-bottom: 2px solid #c4cebf;
+  border-bottom: 2px solid #e8e4dc;
   padding: 0.6rem 1rem;
-  color: #33472f;
+  color: #1a1a18;
 }
 .destination-route-controls button[aria-pressed="true"] {
-  border-color: #294c3a;
+  border-color: #1a1a18;
   font-weight: 600;
 }
 .destination-arrival-note {
-  font-size: 0.875rem;
-  color: #4c5b45;
+  font-size: 0.9375rem;
+  color: #5e5b54;
   max-width: 75ch;
   margin-bottom: 1.5rem;
 }
@@ -93,5 +113,45 @@
   }
   .destination-culture-grid article {
     display: block;
+  }
+}
+
+/* Homes right under the hero (ux-home-plp-04): compact, so the guide still
+   starts within the first screens. Card titles are smaller here than in the
+   full "Homes in …" section at the end. */
+.destination-homes-strip {
+  padding-block: 2.25rem 2rem;
+}
+.destination-homes-strip-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+.minho-editorial .destination-homes-strip .minho-kicker {
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+.minho-editorial .destination-homes-strip h2 {
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+}
+.destination-homes-strip-note {
+  margin-top: 0.5rem;
+  font-size: 0.9375rem;
+  color: #6b6860;
+}
+.minho-editorial .destination-homes-strip article h3 {
+  font-size: 1.3rem;
+}
+@media (min-width: 768px) {
+  .destination-homes-strip {
+    padding-block: 3.25rem 3rem;
+  }
+  .destination-homes-strip-head {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 2rem;
+    margin-bottom: 1.75rem;
   }
 }
