@@ -8,10 +8,11 @@ import { addSearchDays, buildHomeSearchPath, parseDestinationSelection } from '@
 import { useDateRangePicker } from '@/components/booking/useDateRangePicker';
 import SearchDatesPicker, { SearchDateButton, nativeDateInputProps, useSearchDatesReady } from '@/components/booking/SearchDatesPicker';
 
-export default function HeroSearch({ options, destination, checkin, checkout, guests, guestsChosen = true, onDestination, onCheckin, onCheckout, onGuests }: {
+export default function HeroSearch({ options, destination, checkin, checkout, guests, guestsChosen = true, searchSource, onDestination, onCheckin, onCheckout, onGuests }: {
   options: ReactNode; destination: string; checkin: string; checkout: string; guests: number;
   /** False while the guest count is still the default: it then stays out of the URL. */
   guestsChosen?: boolean;
+  searchSource?: string;
   onDestination: (value: string) => void; onCheckin: (value: string) => void;
   onCheckout: (value: string) => void; onGuests: (value: number) => void;
 }) {
@@ -32,7 +33,7 @@ export default function HeroSearch({ options, destination, checkin, checkout, gu
       pushDL({ event: 'search', search_location: pick.destination || pick.location || 'All Destinations', search_location_type: pick.destination ? 'region' : pick.location ? 'city' : 'all',
         search_checkin: checkin || null, search_checkout: checkout || null,
         search_nights: checkin && checkout ? Math.round((Date.parse(checkout) - Date.parse(checkin)) / 86400000) : null,
-        search_adults: guests, search_children: 0, search_source: window.matchMedia('(min-width: 1024px)').matches ? 'hero_desktop' : 'hero_mobile' });
+        search_adults: guests, search_children: 0, search_source: searchSource ?? (window.matchMedia('(min-width: 1024px)').matches ? 'hero_desktop' : 'hero_mobile') });
       navigate(buildHomeSearchPath({ destination, checkin, checkout, guests: guestsChosen ? guests : 0 }));
     }}>
       <label className="hero-search-field hero-search-destination">

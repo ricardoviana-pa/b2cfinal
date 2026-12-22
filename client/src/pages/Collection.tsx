@@ -42,7 +42,15 @@ const COLLECTIONS = collectionsData as CollectionDef[];
 /** Cards added to the grid by each "show more". */
 const COLLECTION_PAGE_SIZE = 12;
 
+import SeasonalCollection from '@/pages/SeasonalCollection';
+import { isSeasonalSlug } from '@shared/seasonalCollections';
+
 export default function Collection() {
+  const { slug } = useParams<{ slug: string }>();
+  return isSeasonalSlug(slug) ? <SeasonalCollection key={slug} slug={slug} /> : <CatalogueCollection />;
+}
+
+function CatalogueCollection() {
   const { t, i18n } = useTranslation();
   const { slug } = useParams<{ slug: string }>();
   const search = useSearch();

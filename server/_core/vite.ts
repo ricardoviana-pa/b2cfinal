@@ -1,3 +1,4 @@
+import { SEASONAL_COLLECTIONS, isSeasonalSlug } from '../../shared/seasonalCollections';
 import { COLLECTION_EDITORIAL_SLUGS } from '../../shared/collectionSearchSlugs';
 import { buildDestinationGraph } from '../../shared/destinationSchema';
 import { destinationSearchCopy, withDestinationSearchCopy } from '../../shared/destinationSearchCopy';
@@ -1892,6 +1893,11 @@ const _ssrRenderCache = new BoundedMap<string, {
      *  Reads `status` when called, after the branches refine it. */
     const sendHtml = (body: string) => {
       if (status === 404) body = stripHreflang(forceNoindex(body));
+      // Editorial seasonal previews are not published or localized yet.
+      if (isSeasonalSlug(p.match(/^\/collections\/([^/]+)$/)?.[1])) {
+        res.setHeader("X-Robots-Tag", "noindex, nofollow");
+        body = stripHreflang(forceNoindex(body));
+      }
       body = withRouteAssets(body, p, lang, status);
       setHtmlCacheHeaders(res, p, status);
       return res.status(status).set("Content-Type", "text/html").send(body);
@@ -2075,7 +2081,15 @@ const _ssrRenderCache = new BoundedMap<string, {
 
       // /collections/:slug — localized definitions in collections.json.
       const collMatch = p.match(/^\/collections\/([^/]+)$/);
-      if (collMatch) {
+      if (collMatch && isSeasonalSlug(collMatch[1])) {
+        const copy = SEASONAL_COLLECTIONS[collMatch[1]];
+        dynamicMeta = {
+          title: copy.title + ' | Portugal Active', description: copy.description,
+          image: BOT_BASE_URL + copy.hero,
+          url: `${BOT_BASE_URL}/${lang}/collections/${copy.slug}`,
+          bodyHtml: buildStaticSeoBody(lang, copy.headline, copy.lead),
+        };
+      } else if (collMatch) {
         try {
           const raw = fs.readFileSync(path.resolve(process.cwd(), "client", "src", "data", "collections.json"), "utf-8");
           const defs = JSON.parse(raw) as Array<any>;
