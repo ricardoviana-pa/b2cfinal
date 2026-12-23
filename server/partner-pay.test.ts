@@ -99,6 +99,47 @@ describe("the switch", () => {
   });
 });
 
+describe("pay now with no form (18 dez 2026): the Stripe page asks for the contact details", () => {
+  it("opens the payment with no name or email: Stripe asks for the email, no team email yet", async () => {
+    quote.mockResolvedValue(priced());
+    const { startPartnerPayment } = await pay();
+    await startPartnerPayment(input({ name: undefined, email: undefined, phone: undefined }));
+    await flush();
+    const [params] = sessionsCreate.mock.calls[0];
+    expect(params).not.toHaveProperty("customer_email");
+    expect(params.phone_number_collection).toEqual({ enabled: true });
+    expect(leads.get(1)).toMatchObject({ email: "", source: "partner-home-request" });
+    expect(emails).toEqual([]);
+  });
+
+  it("when the payment arrives, the details given on Stripe reach the request before the emails go out", async () => {
+    quote.mockResolvedValue(priced());
+    const { startPartnerPayment, handlePartnerPaymentSucceeded } = await pay();
+    await startPartnerPayment(input({ name: undefined, email: undefined, phone: undefined }));
+    await flush();
+    sessionsRetrieve.mockResolvedValue({ customer_details: { email: "rui@example.com", name: "Rui Hóspede", phone: "+351911111111" } });
+    expect(await handlePartnerPaymentSucceeded({ id: "pi_1", amount_received: 842750, metadata: { flow: "partner_pay", leadId: "1" } })).toBe("paid");
+    expect(sessionsRetrieve).toHaveBeenCalledWith("cs_test_abcdefghij1234567890");
+    expect(leads.get(1)).toMatchObject({ email: "rui@example.com", name: "Rui Hóspede", phone: "+351911111111" });
+    expect(leads.get(1).metadata).toMatchObject({ payment: "paid", paidAmount: "8427.5" });
+    expect(emails.map((e) => `${e.notice}:${e.channel}`)).toEqual(["paid:team", "paid:guest"]);
+  });
+
+  it("Stripe slow to answer: the payment still counts, and a redelivery fills the email", async () => {
+    quote.mockResolvedValue(priced());
+    const { startPartnerPayment, handlePartnerPaymentSucceeded } = await pay();
+    await startPartnerPayment(input({ name: undefined, email: undefined, phone: undefined }));
+    await flush();
+    sessionsRetrieve.mockRejectedValueOnce(new Error("stripe down"));
+    const pi = { id: "pi_1", amount_received: 842750, metadata: { flow: "partner_pay", leadId: "1" } };
+    await handlePartnerPaymentSucceeded(pi).catch(() => {});
+    expect(leads.get(1).metadata.payment).toBe("paid");
+    sessionsRetrieve.mockResolvedValue({ customer_details: { email: "rui@example.com", name: "Rui", phone: null } });
+    expect(await handlePartnerPaymentSucceeded(pi)).toBe("already");
+    expect(leads.get(1).email).toBe("rui@example.com");
+  });
+});
+
 describe("opening the payment", () => {
   it("charges the total the guest saw, in cents, on a card-only Stripe page, and saves the request first", async () => {
     quote.mockResolvedValue(priced());
@@ -118,10 +159,13 @@ describe("opening the payment", () => {
     expect(params.line_items[0].price_data.product_data).toEqual({ name: "Amarante River-View Heritage Villa · 7 noites", description: "10/01/2027 → 17/01/2027 · 4 hóspedes" });
     expect(params.submit_type).toBe("book");
     expect(params.payment_intent_data.metadata).toMatchObject({ flow: "partner_pay", leadId: "1", property: "amarante-6-bedroom-heritage-villa-river-view", checkin: "2027-01-10", checkout: "2027-01-17" });
-    expect(params.payment_intent_data.capture_method).toBe("manual"); // retenção: só se cobra na captura
+    expect(params.payment_intent_data.capture_method).toBeUndefined(); // cobrança imediata (18 dez 2026), não retenção
+    expect(params.phone_number_collection).toEqual({ enabled: true });
     expect(params.adaptive_pricing).toEqual({ enabled: false }); // sempre em euros, sem conversão no Stripe
     expect(params.custom_text.submit.message).toContain("48 horas");
-    expect(params.custom_text.submit.message).toContain("não é cobrado agora");
+    expect(params.custom_text.submit.message).toContain("cobrado agora");
+    expect(params.custom_text.submit.message).toContain("devolvemos o valor na totalidade");
+    expect(params.custom_text.submit.message).not.toContain("retido");
     const lead = leads.get(1);
     expect(lead).toMatchObject({ source: "partner-home-request", email: "ana@example.com" });
     expect(lead.metadata).toMatchObject({ payment: "started", paymentAmount: "8427.5", total: "8427.5", nights: "7", paymentSessionId: "cs_test_abcdefghij1234567890" });
