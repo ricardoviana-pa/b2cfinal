@@ -17,6 +17,114 @@
   ],
   "articles": [
     {
+      "id": "editorial-beach-villa-holidays-portugal-2027",
+      "slug": "beach-villa-holidays-portugal-2027",
+      "category": "destinations",
+      "destinationTag": "portugal",
+      "status": "published",
+      "publishDate": "2026-12-28",
+      "isFeatured": false,
+      "publishedLocales": [
+        "en",
+        "pt",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "nl",
+        "fi",
+        "sv"
+      ],
+      "title": "Somewhere by the Sea: Where to Spend Your Summer in Portugal",
+      "excerpt": "From the wild Atlantic beaches of the north to the golden coastline of the Algarve, discover the extraordinary homes that bring you closer to the sea.",
+      "content": "Summer in Portugal has many different expressions. The sound of the Atlantic breaking against the northern coastline. The elegance of Cascais and Estoril. Long afternoons among the dunes of Comporta. Golden evenings overlooking the Algarve.\n\nEach destination offers a different way to experience the ocean. The question is not simply where to spend your summer, but how you want to experience it.\n\n## Minho — The Atlantic in Its Purest Form\n\n![São Julião Retreat pool, jacuzzi and shaded outdoor dining terrace](/journal/beach-villa-holidays-portugal-2027/sao-juliao.webp)\nSão Julião Retreat · Minho\n\nNorthern Portugal is an exceptional choice for travellers seeking natural landscapes, expansive beaches and a more authentic coastal experience. Here, summer can be shaped around surfing, long walks beside the ocean, traditional gastronomy and afternoons by a private pool.\n\nSet inland near Ponte de Lima, **São Julião Retreat** offers four bedrooms for up to ten guests, a private pool, a jacuzzi and gardens. It is a countryside base for combining day trips to the Atlantic coast with relaxed afternoons in your own private retreat.\n\n[Check availability](/homes/s-o-juli-o-retreat-pool-jacuzzi-garden-escape-743511)\n\n## Cascais & Estoril — The Elegance of Coastal Living\n\n![Historic Estoril villa exterior, lawn and terrace](/journal/beach-villa-holidays-portugal-2027/estoril.webp)\nEstoril Beachfront Villa · Estoril\n\nAlong the Portuguese Riviera, Cascais and Estoril bring together the pleasures of coastal living and the cultural richness of Lisbon. Spend mornings by the sea, discover waterfront restaurants or take a leisurely journey along the coast.\n\n**Estoril Beachfront Villa** is a home for those who want the ocean to be part of every day. With eight bedrooms for up to twelve guests, a private pool overlooking the sea and access to the beach, it offers an inviting setting for families and friends to enjoy summer together. From an early swim to an evening on the terrace, the coastline is always close.\n\n[Check availability](/homes/estoril-8-bedroom-beachfront-villa)\n\n## Comporta — The Beauty of Simplicity\n\n![Carvalhal Contemporary Villa pool, timber architecture and pine trees](/journal/beach-villa-holidays-portugal-2027/carvalhal.webp)\nCarvalhal Contemporary Villa · Comporta\n\nComporta invites you to experience summer differently. Life unfolds between pine forests, rice fields, beach restaurants and long stretches of sand. Its understated character makes it a compelling destination for those who appreciate architecture, privacy and a slower rhythm.\n\nWith contemporary design, a private heated pool and four bedrooms, **Carvalhal Contemporary Villa** offers a beautiful base for discovering the coast around Carvalhal and Pego.\n\n[Check availability](/homes/comporta-carvalhal-4-bedroom-villa-heated-pool)\n\n## Algarve — Follow the Sun\n\n![Burgau Clifftop Villa exterior, infinity pool and outdoor jacuzzi](/journal/beach-villa-holidays-portugal-2027/burgau.webp)\nBurgau Clifftop Villa · Western Algarve\n\nThe Algarve is a place of golden cliffs, spectacular ocean views and evenings that seem to last a little longer. In the western Algarve, fishing villages and dramatic coastal landscapes offer a different perspective on one of Portugal’s most celebrated summer destinations.\n\nOverlooking the Atlantic, **Burgau Clifftop Villa** accommodates up to ten guests and features a private heated swimming pool, sauna, gym and outdoor jacuzzi. An exceptional setting for days spent between the beach, the pool and the pleasures of your own private retreat.\n\n[Check availability](/homes/burgau-5-bedroom-clifftop-villa-sea-view)\n\n## Where Does Your Perfect Summer Begin?\n\n| Destination | Ideal for |\n| --- | --- |\n| Minho | Nature, surfing and authentic coastal experiences |\n| Cascais & Estoril | Gastronomy, culture and sophisticated coastal living |\n| Comporta | Privacy, design and relaxed beach holidays |\n| Algarve | Sunshine, coastal landscapes and family holidays |\n\nWhen choosing a coastal villa, consider whether you prefer walking to the beach or overlooking it, the bedrooms your group needs and your preferred pool facilities. Sea views do not necessarily mean direct beach access. Our [beach villas](/collections/beach-villas) and [sea-view villas](/collections/sea-view-villas) collections offer two ways to start your search.\n\nWhether you prefer energetic mornings in the Atlantic, long lunches by the sea or afternoons spent beside your own swimming pool, there is a different Portugal waiting to be discovered.\n\nFor more inspiration, explore our guide to [summer 2027 villa holidays](/blog/portugal-villa-holidays-2027).\n\n*This summer, choose somewhere extraordinary. Choose somewhere by the sea.*\n\n![Estoril Beachfront Villa balcony and Atlantic Ocean view](/journal/beach-villa-holidays-portugal-2027/closing.webp)\nEstoril Beachfront Villa · Estoril",
+      "imageCaption": "Portugal’s Atlantic coastline",
+      "seoTitle": "Beach Villa Holidays in Portugal – Summer 2027 | Portugal Active",
+      "seoDescription": "Discover Portugal’s extraordinary coastal villas in Minho, Cascais and Estoril, Comporta and the Algarve. Find your perfect private beach holiday for summer 2027.",
+      "featuredImage": "/journal/beach-villa-holidays-portugal-2027/cover.webp",
+      "coverImage": "/journal/beach-villa-holidays-portugal-2027/cover.webp",
+      "author": {
+        "id": "portugal-active-editorial",
+        "name": "Portugal Active",
+        "type": "Organization",
+        "photo": "",
+        "bio": "",
+        "role": "Journal"
+      },
+      "modifiedDate": "2026-12-28",
+      "updatedLocales": [
+        "en",
+        "pt",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "nl",
+        "fi",
+        "sv"
+      ],
+      "tags": [
+        "Beach villa holidays Portugal",
+        "Summer 2027",
+        "Coastal villas"
+      ],
+      "readTime": 4
+    },
+    {
+      "id": "editorial-easter-holidays-portugal-2027",
+      "slug": "easter-holidays-portugal-2027",
+      "category": "lifestyle",
+      "destinationTag": "portugal",
+      "status": "published",
+      "publishDate": "2026-12-28",
+      "isFeatured": false,
+      "publishedLocales": [
+        "en",
+        "pt",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "nl",
+        "fi",
+        "sv"
+      ],
+      "title": "Easter in Portugal: A Little Closer to the People Who Matter",
+      "excerpt": "Discover a different kind of Easter holiday in Portugal, where private homes, spring landscapes and unforgettable experiences bring families closer together.",
+      "content": "There is something special about the arrival of spring in Portugal. The countryside becomes greener, the days grow longer, and life gradually moves outdoors again. It is a season that invites us to slow down, reconnect and spend more time with the people who matter most.\n\nEaster in Portugal is not simply another holiday. It is an opportunity to gather around a table, discover new places together and create memories away from the routines of everyday life.\n\nIn 2027, Easter Sunday falls on 28 March. A private home offers the freedom to enjoy the comfort of spring at your own pace, whatever the weather brings.\n\n## Spring in Northern Portugal\n\n![Hábitos Lodge terrace, outdoor fire pit and lounge overlooking the pool](/journal/easter-holidays-portugal-2027/habitos.webp)\nHábitos Lodge · Viana do Castelo\n\nIn northern Portugal, Easter arrives surrounded by green landscapes, historic villages, Atlantic beaches and traditions passed down through generations. Spend a morning discovering Viana do Castelo, enjoy lunch in the countryside or take a walk beside the ocean.\n\n**Hábitos Lodge** offers four bedrooms for up to eight guests, a private pool, a garden and a fireplace. It is an intimate setting for families who appreciate nature, freedom and the pleasure of being together.\n\nFor a March stay, ask about optional pool heating and local experiences before your arrival.\n\n[Check availability](/homes/habito-s-lodge-by-portugalactive-5min-beach-town-1e8cd6)\n\n## The Pleasure of Gathering Together\n\n![Aerial view of Abreu Retreat Palace, gardens and swimming pool](/journal/easter-holidays-portugal-2027/abreu.webp)\nAbreu Retreat Palace · Famalicão\n\nSome holidays are less about where you go and more about who comes with you.\n\nAt **Abreu Retreat Palace**, generous gardens, elegant interiors and spaces for both relaxation and recreation offer a beautiful setting for a family gathering.\n\nImagine an Easter lunch prepared by a private chef, an afternoon exploring northern Portugal, or simply watching the children play in the garden while the adults enjoy an unhurried conversation. A home that allows every generation to experience the holiday at its own pace.\n\n[Check availability](/homes/abreu-retreat-palace-luxury-elegance-leisure-e914e2)\n\n## Easter with an Atlantic View\n\n![Guincho villa swimming pool with Atlantic coastal landscape in the distance](/journal/easter-holidays-portugal-2027/guincho.webp)\nGuincho Ocean-View Villa · Cascais\n\nFor those drawn to the ocean, the coastline around Cascais offers an extraordinary combination of natural beauty, gastronomy and cultural experiences. Discover Sintra, walk along the Atlantic coastline or spend an afternoon exploring the streets of Cascais.\n\nWith six bedrooms accommodating up to sixteen guests, **Guincho Ocean-View Villa** combines ocean views, a heated swimming pool and inviting spaces for families and friends.\n\nEven when the Atlantic breeze brings cooler temperatures, the villa offers plenty of reasons to stay in.\n\n[Check availability](/homes/cascais-guincho-6-bedroom-villa-ocean-view)\n\n## Make Easter Your Own\n\nA private chef preparing a special Easter lunch. A guided adventure through Portugal’s landscapes. A relaxing wellness experience at your villa. Or simply an afternoon with absolutely nothing planned.\n\nFor an Easter visit, choose a home with comfortable indoor spaces, check pool heating conditions and arrange special meals or experiences in advance. Our [concierge team](/concierge) can help personalise your holiday, subject to availability.\n\nExplore more inspiration for travelling outside summer in [Portugal Beyond Summer](/blog/portugal-beyond-summer).\n\nBecause luxury is not always about doing more. Sometimes, it is about having the time and space to be together.\n\n*This Easter, discover a more private Portugal.*",
+      "imageCaption": "Abreu Retreat Palace · Famalicão",
+      "seoTitle": "Easter 2027 in Portugal – Luxury Family Villa Holidays | Portugal Active",
+      "seoDescription": "Plan your Easter 2027 holiday in Portugal. Discover private luxury villas, family experiences, spring escapes and personalised concierge services.",
+      "featuredImage": "/journal/easter-holidays-portugal-2027/cover.webp",
+      "coverImage": "/journal/easter-holidays-portugal-2027/cover.webp",
+      "author": {
+        "id": "portugal-active-editorial",
+        "name": "Portugal Active",
+        "type": "Organization",
+        "photo": "",
+        "bio": "",
+        "role": "Journal"
+      },
+      "modifiedDate": "2026-12-28",
+      "updatedLocales": [
+        "en",
+        "pt",
+        "es",
+        "fr",
+        "de",
+        "it",
+        "nl",
+        "fi",
+        "sv"
+      ],
+      "tags": [
+        "Easter in Portugal",
+        "Easter 2027",
+        "Family villa holidays"
+      ],
+      "readTime": 4
+    },
+    {
       "id": "editorial-luxury-villas-private-tennis-courts-portugal",
       "slug": "luxury-villas-private-tennis-courts-portugal",
       "category": "guides",

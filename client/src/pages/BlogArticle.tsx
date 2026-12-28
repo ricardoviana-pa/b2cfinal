@@ -9,6 +9,7 @@ import { pushDL, pushEcommerce } from '@/lib/datalayer';
 import { useParams, Link, useSearch } from 'wouter';
 import { withEditorialTrip } from '@shared/editorialTripContext';
 import ArticleBody from '@/components/blog/ArticleBody';
+import EditorialGallery, { hasEditorialGallery } from '@/components/blog/EditorialGallery';
 import { stripPhotoLines } from '@shared/articlePhotos';
 import { journalLocale } from '@shared/journal';
 import { useTranslation } from 'react-i18next';
@@ -102,6 +103,7 @@ export default function BlogArticle() {
     { staleTime: 5 * 60 * 1000, retry: 1, enabled: !!slug },
   );
   const article = articleQuery.data?.article;
+  const alignedEditorial = Boolean(article && hasEditorialGallery(article.slug));
   const rawArticle = article; // The service preserves source routing/publication fields.
   const redirect = articleQuery.data?.redirect;
   const relatedArticles = articleQuery.data?.relatedArticles ?? [];
@@ -222,14 +224,14 @@ export default function BlogArticle() {
 
       {/* Featured Image */}
       <section className="pb-12">
-        <div className="container max-w-4xl mx-auto">
+        <div className={alignedEditorial ? "container max-w-3xl mx-auto" : "container max-w-4xl mx-auto"}>
           <img
             src={cdnResize((article as any).coverImage || (article as any).featuredImage || '/images/destinations/minho-coast.webp', 1280)}
             srcSet={cdnSrcSet((article as any).coverImage || (article as any).featuredImage || '/images/destinations/minho-coast.webp', [640, 960, 1280])}
             sizes="(min-width: 896px) 896px, 100vw"
             alt={article.title}
-            className="w-full aspect-[16/9] object-cover rounded-xl"
-            width={1200} height={675} fetchPriority="high"
+            className={alignedEditorial ? "w-full h-auto object-contain" : "w-full aspect-[16/9] object-cover rounded-xl"}
+            width={1200} height={alignedEditorial && article.slug === "easter-holidays-portugal-2027" ? 800 : 675} fetchPriority="high"
           />
           {article.imageCaption && <p className="text-xs text-pa-earth mt-3">{article.imageCaption}</p>}
         </div>
@@ -260,8 +262,9 @@ export default function BlogArticle() {
       {/* Article Content */}
       <section className="pb-16">
         <div className="container max-w-3xl mx-auto">
-          {reviewed && contents.length > 0 && <nav aria-label={t('planning.inThisGuide')} className="bg-pa-warm border-y border-pa-sand p-6 mb-10"><h2 className="text-base font-medium mb-3">{t('planning.inThisGuide')}</h2><ol className="grid sm:grid-cols-2 gap-x-7 gap-y-1">{contents.map(h=><li key={h.id}><a href={`#${h.id}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4" onClick={()=>pushDL({event:'editorial_guide',article_slug:article.slug,language:i18n.language.split('-')[0],section:h.id,action:'chapter'})}>{h.title}</a></li>)}</ol></nav>}
-          <ArticleBody content={article.content} tablePropertyCtas={article.slug === 'portugal-villa-holidays-2027'} onLink={(action,targetPath)=>pushDL({event:'editorial_guide',article_slug:article.slug,language:i18n.language.split('-')[0],section:'body',action,...(targetPath ? {target_path:targetPath} : {})})} />
+          {reviewed && !alignedEditorial && contents.length > 0 && <nav aria-label={t('planning.inThisGuide')} className="bg-pa-warm border-y border-pa-sand p-6 mb-10"><h2 className="text-base font-medium mb-3">{t('planning.inThisGuide')}</h2><ol className="grid sm:grid-cols-2 gap-x-7 gap-y-1">{contents.map(h=><li key={h.id}><a href={`#${h.id}`} className="inline-flex min-h-11 items-center text-sm underline underline-offset-4" onClick={()=>pushDL({event:'editorial_guide',article_slug:article.slug,language:i18n.language.split('-')[0],section:h.id,action:'chapter'})}>{h.title}</a></li>)}</ol></nav>}
+          <ArticleBody content={article.content} alignedEditorial={alignedEditorial} tablePropertyCtas={article.slug === 'portugal-villa-holidays-2027'} onLink={(action,targetPath)=>pushDL({event:'editorial_guide',article_slug:article.slug,language:i18n.language.split('-')[0],section:'body',action,...(targetPath ? {target_path:targetPath} : {})})} />
+          {alignedEditorial && <EditorialGallery slug={article.slug} language={i18n.language} onHome={targetPath=>pushDL({event:'editorial_guide',article_slug:article.slug,language:journalLocale(i18n.language),section:'gallery',action:'homes',target_path:targetPath})} />}
         </div>
       </section>
 
