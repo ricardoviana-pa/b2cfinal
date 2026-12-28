@@ -33,7 +33,7 @@ export function renderInline(text: string, search = '', onLink?: (action:LinkAct
   return parts;
 }
 
-export default function ArticleBody({ content, onLink, tablePropertyCtas = false }: { content: string; onLink?: (action:LinkAction, targetPath?:string)=>void; tablePropertyCtas?: boolean }) {
+export default function ArticleBody({ content, onLink, tablePropertyCtas = false, alignedEditorial = false }: { content: string; onLink?: (action:LinkAction, targetPath?:string)=>void; tablePropertyCtas?: boolean; alignedEditorial?: boolean }) {
   const search = useSearch();
   const headings = articleHeadings(content);
   const inline = (text:string) => renderInline(text,search,onLink);
@@ -93,7 +93,7 @@ export default function ArticleBody({ content, onLink, tablePropertyCtas = false
             height={800}
             loading="lazy"
             decoding="async"
-            className="w-full h-auto aspect-[3/2] object-cover rounded-lg bg-[#F5F1EB]"
+            className={alignedEditorial ? "w-full h-auto object-contain" : "w-full h-auto aspect-[3/2] object-cover rounded-lg bg-[#F5F1EB]"}
           />
           {photo.caption && <figcaption className="mt-3 text-[15px] text-pa-stone">{inline(photo.caption)}</figcaption>}
         </figure>;
@@ -126,6 +126,8 @@ export default function ArticleBody({ content, onLink, tablePropertyCtas = false
           </table>
         </div>;
       }
+      const editorialHomeCta = alignedEditorial ? text.match(/^\[([^\]]+)\]\((\/homes\/[a-z0-9-]+)\)$/) : null;
+      if (editorialHomeCta) return <Link key={index} href={withEditorialTrip(editorialHomeCta[2],search)} className="my-5 py-3 flex items-center justify-between border-b border-[#C7C4B9] text-sm font-medium !no-underline" onClick={()=>onLink?.('homes',editorialHomeCta[2])}>{editorialHomeCta[1]}<span aria-hidden="true">↗</span></Link>;
       return <p key={index} className="text-pa-earth leading-relaxed mb-6">{inline(text)}</p>;
     })}
   </div>;
