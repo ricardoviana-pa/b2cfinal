@@ -16,7 +16,7 @@ type Popup = "closed" | "invitation" | "dialog";
 type Stats = { group:string; language:string; adapter:string; subscribed:number; synced:number; welcomeQueued:number; retry:number };
 type Placement = "footer"|"editorial"|"popup";
 type Context = {locale:string;placement:Placement;page:string};
-type Reply = {ga4?:string;count?:number;code?:string;accepted?:boolean;sync?:string;reason?:string;stats?:Stats;context?:Context};
+type Reply = {mailupAuthorizationUrl?:string;ga4?:string;count?:number;code?:string;accepted?:boolean;sync?:string;reason?:string;stats?:Stats;context?:Context};
 type Preview = {
   active: boolean; variant: Variant; status: Status; popup: Popup;
   stats:Stats|null; feedback:string; busy:boolean;
@@ -81,6 +81,20 @@ export function NewsletterMeasurementDebug() {
   const [sendState,setSendState]=useState("");
   const [sending,setSending]=useState(false);
   const sendLock=useRef(false);
+  const qaKeyRef=useRef<HTMLInputElement>(null);
+  const [mailupState,setMailupState]=useState("");
+  const startMailup=async()=>{
+    const input=qaKeyRef.current;
+    if(!input?.value || !isReviewHost())return;
+    const qaKey=input.value;input.value="";setMailupState("Starting OAuth…");
+    try{
+      const r=await sandboxCall("mailup-start",{qaKey});
+      if(!r.mailupAuthorizationUrl)throw Error("Unavailable");
+      const url=new URL(r.mailupAuthorizationUrl);
+      if(url.origin!=="https://services.mailup.com"||url.pathname!=="/Authorization/OAuth/LogOn")throw Error("Unexpected OAuth URL");
+      window.location.assign(url.href);
+    }catch{setMailupState("Not available. Submit the exact synthetic QA address, then use an authorized test key.");}
+  };
   const sendQa=async()=>{
     if(sendLock.current||!isReviewHost()||!getCookieCategories().analytics)return;
     const batch=unsentGa4.slice(0,12); if(!batch.length){setSendState("No new events.");return;}
@@ -110,6 +124,13 @@ export function NewsletterMeasurementDebug() {
     <p>DEV only · Events stay local until you explicitly send a QA batch to the separate GA4 property. Analytics refusal is respected.</p>
     <button type="button" className="underline" disabled={sending} onClick={()=>void sendQa()}>{sending?"Sending QA…":"Send QA events to GA4 DEV"}</button>
     {sendState&&<p role="status">{sendState}</p>}
+    <details className="mt-2">
+      <summary className="cursor-pointer underline">MailUp DEV QA (operator only)</summary>
+      <p>First submit qa-mailup-dev-20261229@example.invalid in the newsletter. OAuth will test only group 17 as an unsubscribed synthetic contact. No email will be sent.</p>
+      <input ref={qaKeyRef} type="password" aria-label="MailUp QA operator key" autoComplete="off" className="border rounded p-1"/>
+      <button type="button" className="underline" onClick={()=>void startMailup()}>Authorize MailUp DEV QA</button>
+      {mailupState&&<p role="status">{mailupState}</p>}
+    </details>
     <pre className="max-h-44 overflow-auto whitespace-pre-wrap break-words text-[10px]" data-newsletter-ga4-debug>{JSON.stringify(events,null,2)}</pre>
   </details>;
 }
@@ -275,3 +296,4 @@ function NewsletterPreviewPopup() {
     </Dialog.Portal>
   </Dialog.Root>;
 }
+

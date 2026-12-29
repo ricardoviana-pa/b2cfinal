@@ -55,5 +55,6 @@ export function createNewsletterSandbox(now = Date.now) {
     for (const e of entries.values()) if(e.sync==="retry_required") sync(e);
     return snapshot();
   };
-  return {signup,retry,snapshot};
+  return {signup,retry,snapshot,hasAccepted:(address:string)=>entries.has(address)};
 }
+
