@@ -34,3 +34,34 @@
 @media(max-width:900px){.pa-nl-review-email{flex-direction:column}.pa-nl-review-email input{flex:none}.pa-nl-review-button{width:100%}}
 @media(max-width:767px){.pa-nl-review-block,.pa-nl-review-editorial .pa-nl-review-block,.pa-nl-review-popup{grid-template-columns:1fr}.pa-nl-review-photo,.pa-nl-review-popup .pa-nl-review-photo{height:220px;min-height:0}.pa-nl-review-block .pa-nl-review-content,.pa-nl-review-popup .pa-nl-review-content{padding:25px 24px}.pa-nl-review-content h2,.pa-nl-review-popup .pa-nl-review-title{font-size:38px}.pa-nl-review-popup .pa-nl-review-photo{height:180px}.pa-nl-review-popup{width:calc(100% - 28px);max-height:calc(100dvh - 24px)}.pa-nl-review-invitation .pa-nl-review-button{width:auto}}
 @media(max-width:360px){.pa-nl-review-block .pa-nl-review-content,.pa-nl-review-popup .pa-nl-review-content{padding:22px 18px}.pa-nl-review-content h2,.pa-nl-review-popup .pa-nl-review-title{font-size:34px}}
+
+/* Permanent module: mirror the homepage Concept's full-bleed 40/60 split.
+   Keep the editorial module and modal untouched. */
+.pa-nl-review-section[data-newsletter-review="footer"] { background:#fff; overflow:hidden; }
+.pa-nl-review-section[data-newsletter-review="footer"] .pa-nl-review-block { max-width:none; }
+.pa-nl-review-section[data-newsletter-review="footer"] .pa-nl-review-content { gap:16px; }
+@media(min-width:1024px) {
+  .pa-nl-review-section[data-newsletter-review="footer"] .pa-nl-review-block {
+    position:relative; grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+    min-height:480px;
+  }
+  .pa-nl-review-section[data-newsletter-review="footer"] .pa-nl-review-photo {
+    position:absolute; inset:0 0 0 auto; width:60%; height:100%; min-height:0;
+    object-fit:cover; object-position:50% 50%;
+  }
+  .pa-nl-review-section[data-newsletter-review="footer"] .pa-nl-review-content {
+    grid-column:1; grid-row:1; justify-self:end; width:100%; max-width:680px;
+    padding:64px clamp(32px,3.4vw,56px);
+  }
+  .pa-nl-review-section[data-newsletter-review="footer"] h2 { font-size:clamp(38px,3.8vw,60px); }
+}
+@media(min-width:1024px) and (max-width:1535px) {
+  .pa-nl-review-section[data-newsletter-review="footer"] .pa-nl-review-email { flex-direction:column; }
+  .pa-nl-review-section[data-newsletter-review="footer"] .pa-nl-review-email input { flex:none; }
+  .pa-nl-review-section[data-newsletter-review="footer"] .pa-nl-review-button { width:100%; }
+}
+@media(max-width:1023px) {
+  .pa-nl-review-section[data-newsletter-review="footer"] .pa-nl-review-block { grid-template-columns:1fr; min-height:0; }
+  .pa-nl-review-section[data-newsletter-review="footer"] .pa-nl-review-photo { height:clamp(240px,50vw,420px); min-height:0; }
+  .pa-nl-review-section[data-newsletter-review="footer"] .pa-nl-review-content { padding:clamp(28px,5vw,56px) clamp(20px,4vw,40px); }
+}
