@@ -176,7 +176,7 @@ function PreviewCapture({ dark = false, placement }: { dark?: boolean; placement
   const consentId = useId();
   useEffect(()=>{
     const el=hostRef.current;
-    if(!el||status!=="idle")return;
+    if(!el||status!=="idle"||(placement!=="popup"&&review.popup==="dialog"))return;
     const obs=new IntersectionObserver(items=>{
       if(items.some(i=>i.isIntersecting&&i.intersectionRatio>=0.5)){
         const viewKey=loc+"|"+lang+"|"+placement;
@@ -185,7 +185,7 @@ function PreviewCapture({ dark = false, placement }: { dark?: boolean; placement
       }
     },{threshold:0.5});
     obs.observe(el);return ()=>obs.disconnect();
-  },[lang,placement,loc,status]);
+  },[lang,placement,loc,status,review.popup]);
   const submit = async () => {
     if (!isReviewHost() || !inputRef.current?.reportValidity() || busy) return;
     const address=inputRef.current.value.trim();
