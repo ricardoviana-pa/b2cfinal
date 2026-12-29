@@ -1,4 +1,5 @@
 import PreviewNotice from "./components/PreviewNotice";
+import { NewsletterVisualPreviewProvider } from "./components/marketing/NewsletterVisualPreview";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/NotFound";
@@ -312,6 +313,7 @@ function App({ ssrLocation }: { ssrLocation?: string }) {
     <ErrorBoundary>
       <ThemeProvider defaultTheme="light">
         <LocaleRouter ssrPath={ssrLocation}>
+          <NewsletterVisualPreviewProvider>
           <ItineraryProvider>
             <TooltipProvider>
               <Toaster />
@@ -341,6 +343,7 @@ function App({ ssrLocation }: { ssrLocation?: string }) {
               </main>
             </TooltipProvider>
           </ItineraryProvider>
+          </NewsletterVisualPreviewProvider>
         </LocaleRouter>
       </ThemeProvider>
     </ErrorBoundary>

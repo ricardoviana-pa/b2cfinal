@@ -15,9 +15,11 @@ import { pushDL } from '@/lib/datalayer';
 import { COMPLAINTS_BOOK_NAME, COMPLAINTS_BOOK_URL } from '@/lib/legalLinks';
 import { FOOTER_BOTTOM_INSET } from '@/lib/fixedBottom';
 import { keepDashes } from '@/lib/format';
+import { NewsletterPreviewBlock, useNewsletterVisualPreview } from '@/components/marketing/NewsletterVisualPreview';
 
 export default function Footer() {
   const { t, i18n } = useTranslation();
+  const { variant: reviewVariant } = useNewsletterVisualPreview();
   const language = (i18n.resolvedLanguage || i18n.language || "en").split("-")[0];
   const realEstateLanguage = ["pt", "fr", "es"].includes(language) ? language + "/" : "";
   const managementLanguage = language === "pt" ? "" : (["en", "fr", "es", "de", "it", "nl"].includes(language) ? language : "en") + "/";
@@ -29,7 +31,7 @@ export default function Footer() {
   const createLead = trpc.leads.create.useMutation();
   const handleSubscribe = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) return;
+    if (!email || reviewVariant) return;
     setSubscribing(true);
     setNlError('');
     try {
@@ -73,10 +75,12 @@ export default function Footer() {
     // on a phone) or the floating buttons' room, whichever is higher, plus the
     // cookie banner while it is open: scrolled to the end, the last row and
     // the Livro de Reclamações sit above all of them (lib/fixedBottom.ts).
+    <>
+    {reviewVariant && <NewsletterPreviewBlock />}
     <footer className="bg-[#1A1A18] text-white" role="contentinfo" style={{ paddingBottom: FOOTER_BOTTOM_INSET }}>
 
       {/* Newsletter banner */}
-      <details className="border-b border-white/[0.1]">
+      {!reviewVariant && <details className="border-b border-white/[0.1]">
         <summary className="container py-5 flex items-center justify-between gap-4 cursor-pointer list-none">
           <span className="text-[15px] text-white/80">{t('footer.nlHeadline')}</span>
           <span className="text-[13px] text-white/70 flex items-center gap-3">{t('footer.subscribe')} <span aria-hidden="true">+</span></span>
@@ -127,7 +131,7 @@ export default function Footer() {
             </div>
           </div>
         </div>
-      </details>
+      </details>}
 
       {/* Main link grid */}
       <div className="container py-10 lg:py-12">
@@ -319,5 +323,6 @@ export default function Footer() {
         </div>
       </div>
     </footer>
+    </>
   );
 }
