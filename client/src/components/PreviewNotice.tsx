@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { isLiveSiteHostname } from "@shared/deployment";
-import { useNewsletterVisualPreview } from "./marketing/NewsletterVisualPreview";
+import { useNewsletterVisualPreview, NewsletterMeasurementDebug } from "./marketing/NewsletterVisualPreview";
 
 export default function PreviewNotice() {
   const [preview, setPreview] = useState(false);
@@ -17,6 +17,7 @@ export default function PreviewNotice() {
       </>}
       <button type="button" className="underline underline-offset-2" onClick={review.exit}>Exit preview</button>
     </div>
+    <NewsletterMeasurementDebug />
   </aside>;
   return <aside className="fixed bottom-3 left-3 z-[9999] max-w-[calc(100vw-1.5rem)] rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950 shadow" role="status">
     <strong>DEV · Testes visuais</strong> · Sem reservas, pagamentos ou envios reais.{' '}

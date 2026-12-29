@@ -70,6 +70,27 @@ function newsletterEvent(event:EventName,context:Context,reason?:"dismiss"|"navi
   const payload={event,placement:context.placement,ui_locale:context.locale,page_kind:context.page,device:window.matchMedia("(max-width:767px)").matches?"mobile":"desktop",marketing_language:"en",environment:"dev",...(event.startsWith("newsletter_popup_")?{trigger:"manual"}:{}),...(reason?{close_reason:reason}:{})};
   window.dataLayer=window.dataLayer||[];
   window.dataLayer.push(payload);
+  window.dispatchEvent(new Event("pa:newsletter-debug"));
+}
+/** Developer-only diagnostics from the actual local dataLayer, not network traffic. */
+export function NewsletterMeasurementDebug() {
+  const review=useNewsletterVisualPreview();
+  const [events,setEvents]=useState<Record<string,unknown>[]>([]);
+  useEffect(()=>{
+    if(!review.active || !isReviewHost())return;
+    const update=()=>{
+      const allowed=["event","placement","ui_locale","page_kind","device","marketing_language","environment","trigger","close_reason"];
+      const known=["newsletter_view","newsletter_signup","newsletter_confirmed","newsletter_popup_shown","newsletter_popup_closed"];
+      setEvents((window.dataLayer||[]).filter((entry): entry is Record<string,unknown>=>!!entry&&typeof entry==="object"&&"event" in entry&&known.includes(String(entry.event))).slice(-12).map(entry=>Object.fromEntries(allowed.filter(k=>typeof entry[k]==="string").map(k=>[k,entry[k]]))));
+    };
+    update(); window.addEventListener("pa:newsletter-debug",update);return ()=>window.removeEventListener("pa:newsletter-debug",update);
+  },[review.active]);
+  if(!review.active||!isReviewHost())return null;
+  return <details className="mt-1 max-w-[min(420px,85vw)]">
+    <summary className="cursor-pointer underline">GA4 local QA ({events.length})</summary>
+    <p>DEV only · No network transmission</p>
+    <pre className="max-h-44 overflow-auto whitespace-pre-wrap break-words text-[10px]" data-newsletter-ga4-debug>{JSON.stringify(events,null,2)}</pre>
+  </details>;
 }
 export function NewsletterVisualPreviewProvider({ children }: { children: ReactNode }) {
   const [location] = useLocation();
