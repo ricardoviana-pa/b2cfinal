@@ -1,5 +1,6 @@
 import "./preview-bootstrap";
 import { blockPreviewWrites, isPreviewDeployment, PREVIEW_CSP } from "../lib/preview-isolation";
+import { isNewsletterSandboxEnabled, newsletterSandboxRouter } from "../routes/newsletter-sandbox";
 import { blogLanguages } from "../../shared/blogPublication";
 import express from "express";
 import compression from "compression";
@@ -90,6 +91,8 @@ async function startServer() {
   // pedidos por visitante usa-se visitorRateLimitKey (server/lib/rate-limit-key.ts).
   app.set("trust proxy", true);
   app.use(redirectLegacyRecoveryEmail);
+  // Exact DEV service only; synthetic-only isolated router. All other writes remain blocked.
+  if (isNewsletterSandboxEnabled()) app.use("/api/dev/newsletter-sandbox", newsletterSandboxRouter());
   app.use(blockPreviewWrites);
 
   // Canonical domain redirects — only fires for the exact production bare domain.

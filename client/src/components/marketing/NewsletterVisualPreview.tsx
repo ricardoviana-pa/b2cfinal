@@ -3,166 +3,31 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useTranslation } from "react-i18next";
 import { useLocation } from "wouter";
 import "./NewsletterVisualPreview.css";
+import { NEWSLETTER_COPY as COPY, NEWSLETTER_CONSENT_VERSION } from "@shared/newsletterCopy";
+import { getCookieCategories } from "@/lib/measurementConsent";
 
-// Isolated visual review. No API, marketing, analytics or email-provider imports.
+// DEV-only preview; synthetic sandbox and local GA4 payloads, never operational providers.
 const DEV_HOST = "b2c-dev.onrender.com";
 const KEY = "pa-newsletter-visual-review";
-const COPY: Record<string, readonly string[]> = {
-  "en": [
-    "Discover a more private Portugal.",
-    "Exceptional homes, curated escapes and exclusive offers, delivered to your inbox.",
-    "Somewhere extraordinary awaits.",
-    "Be the first to discover remarkable homes and inspiration for your next escape.",
-    "Let Portugal inspire your next escape.",
-    "Travel stories, exceptional stays and experiences worth travelling for.",
-    "Your email address",
-    "Join our private list",
-    "By subscribing, you agree to receive marketing emails in English from Portugal Active. You can unsubscribe at any time.",
-    "Privacy Policy",
-    "Check your inbox to confirm your subscription.",
-    "Confirm subscription",
-    "Your subscription is confirmed.",
-    "Not now"
-  ],
-  "es": [
-    "Descubre un Portugal más privado.",
-    "Casas excepcionales, escapadas seleccionadas y ofertas exclusivas, directamente en tu correo.",
-    "Te espera un lugar extraordinario.",
-    "Descubre antes que nadie nuevas casas e inspiración para tu próxima escapada.",
-    "Deja que Portugal inspire tu próxima escapada.",
-    "Historias de viaje, estancias excepcionales y experiencias que merecen un viaje.",
-    "Tu correo electrónico",
-    "Únete a nuestra lista privada",
-    "Al suscribirte, aceptas recibir emails de marketing en inglés de Portugal Active. Puedes darte de baja en cualquier momento.",
-    "Política de privacidad",
-    "Revisa tu correo para confirmar tu suscripción.",
-    "Confirmar suscripción",
-    "Tu suscripción está confirmada.",
-    "Ahora no"
-  ],
-  "pt": [
-    "Descubra um Portugal mais privado.",
-    "Casas excecionais, escapadas selecionadas e ofertas exclusivas, diretamente no seu email.",
-    "Um lugar extraordinário espera por si.",
-    "Descubra em primeira mão novas casas e inspiração para a sua próxima escapada.",
-    "Deixe Portugal inspirar a sua próxima escapada.",
-    "Histórias de viagem, estadias excecionais e experiências que merecem uma viagem.",
-    "O seu email",
-    "Junte-se à nossa lista privada",
-    "Ao subscrever, aceita receber emails de marketing em inglês da Portugal Active. Pode cancelar a subscrição a qualquer momento.",
-    "Política de privacidade",
-    "Consulte o seu email para confirmar a subscrição.",
-    "Confirmar subscrição",
-    "A sua subscrição está confirmada.",
-    "Agora não"
-  ],
-  "fr": [
-    "Découvrez un Portugal plus intime.",
-    "Des maisons d’exception, des escapades choisies et des offres exclusives, directement dans votre boîte mail.",
-    "Un lieu extraordinaire vous attend.",
-    "Découvrez en avant-première de nouvelles maisons et des idées pour votre prochaine escapade.",
-    "Laissez le Portugal inspirer votre prochaine escapade.",
-    "Récits de voyage, séjours d’exception et expériences qui valent le détour.",
-    "Votre adresse e-mail",
-    "Rejoignez notre liste privée",
-    "En vous inscrivant, vous acceptez de recevoir des e-mails marketing en anglais de Portugal Active. Vous pouvez vous désinscrire à tout moment.",
-    "Politique de confidentialité",
-    "Consultez votre boîte mail pour confirmer votre inscription.",
-    "Confirmer l’inscription",
-    "Votre inscription est confirmée.",
-    "Pas maintenant"
-  ],
-  "de": [
-    "Entdecken Sie ein privateres Portugal.",
-    "Außergewöhnliche Häuser, ausgewählte Auszeiten und exklusive Angebote direkt in Ihrem Postfach.",
-    "Ein außergewöhnlicher Ort erwartet Sie.",
-    "Entdecken Sie als Erste neue Häuser und Inspiration für Ihre nächste Auszeit.",
-    "Lassen Sie Portugal Ihre nächste Auszeit inspirieren.",
-    "Reisegeschichten, besondere Aufenthalte und unvergessliche Erlebnisse.",
-    "Ihre E-Mail-Adresse",
-    "Für unsere private Liste anmelden",
-    "Mit Ihrer Anmeldung stimmen Sie Marketing-E-Mails von Portugal Active auf Englisch zu. Sie können sich jederzeit abmelden.",
-    "Datenschutzerklärung",
-    "Bitte bestätigen Sie Ihre Anmeldung über Ihr E-Mail-Postfach.",
-    "Anmeldung bestätigen",
-    "Ihre Anmeldung ist bestätigt.",
-    "Nicht jetzt"
-  ],
-  "it": [
-    "Scopri un Portogallo più riservato.",
-    "Dimore eccezionali, soggiorni selezionati e offerte esclusive, direttamente nella tua casella di posta.",
-    "Un luogo straordinario ti aspetta.",
-    "Scopri in anteprima nuove dimore e idee per la tua prossima vacanza.",
-    "Lascia che il Portogallo ispiri la tua prossima fuga.",
-    "Storie di viaggio, soggiorni eccezionali ed esperienze che meritano un viaggio.",
-    "Il tuo indirizzo email",
-    "Iscriviti alla nostra lista privata",
-    "Iscrivendoti, accetti di ricevere email di marketing in inglese da Portugal Active. Puoi annullare l’iscrizione in qualsiasi momento.",
-    "Informativa sulla privacy",
-    "Controlla la posta per confermare l’iscrizione.",
-    "Conferma l’iscrizione",
-    "La tua iscrizione è confermata.",
-    "Non ora"
-  ],
-  "nl": [
-    "Ontdek een meer privé Portugal.",
-    "Bijzondere huizen, zorgvuldig gekozen vakanties en exclusieve aanbiedingen, rechtstreeks in je inbox.",
-    "Een bijzondere plek wacht op je.",
-    "Ontdek als eerste nieuwe huizen en inspiratie voor je volgende vakantie.",
-    "Laat Portugal je volgende vakantie inspireren.",
-    "Reisverhalen, bijzondere verblijven en ervaringen die de reis waard zijn.",
-    "Je e-mailadres",
-    "Meld je aan voor onze privélijst",
-    "Door je aan te melden, stem je in met Engelstalige marketingmails van Portugal Active. Je kunt je op elk moment afmelden.",
-    "Privacybeleid",
-    "Controleer je inbox om je aanmelding te bevestigen.",
-    "Aanmelding bevestigen",
-    "Je aanmelding is bevestigd.",
-    "Niet nu"
-  ],
-  "fi": [
-    "Tutustu yksityisempään Portugaliin.",
-    "Upeat kodit, valikoidut lomat ja eksklusiiviset tarjoukset suoraan sähköpostiisi.",
-    "Jotain ainutlaatuista odottaa sinua.",
-    "Tutustu ensimmäisten joukossa uusiin koteihin ja löydä inspiraatiota seuraavalle lomallesi.",
-    "Anna Portugalin inspiroida seuraavaa lomaasi.",
-    "Matkatarinoita, ainutlaatuisia majoituksia ja matkan arvoisia elämyksiä.",
-    "Sähköpostiosoitteesi",
-    "Liity yksityiselle listallemme",
-    "Liittymällä hyväksyt Portugal Activen englanninkieliset markkinointiviestit. Voit peruuttaa tilauksen milloin tahansa.",
-    "Tietosuojakäytäntö",
-    "Vahvista tilauksesi sähköpostistasi.",
-    "Vahvista tilaus",
-    "Tilauksesi on vahvistettu.",
-    "Ei nyt"
-  ],
-  "sv": [
-    "Upptäck ett mer privat Portugal.",
-    "Exceptionella hem, handplockade resor och exklusiva erbjudanden direkt i din inkorg.",
-    "En extraordinär plats väntar på dig.",
-    "Upptäck nya hem och inspiration till din nästa semester före alla andra.",
-    "Låt Portugal inspirera din nästa semester.",
-    "Reseberättelser, exceptionella vistelser och upplevelser värda en resa.",
-    "Din e-postadress",
-    "Gå med i vår privata lista",
-    "Genom att prenumerera godkänner du marknadsföringsmejl på engelska från Portugal Active. Du kan avsluta prenumerationen när som helst.",
-    "Integritetspolicy",
-    "Kontrollera din inkorg för att bekräfta prenumerationen.",
-    "Bekräfta prenumerationen",
-    "Din prenumeration är bekräftad.",
-    "Inte nu"
-  ]
-};
+
 type Variant = "footer" | "editorial" | null;
 type Status = "idle" | "pending" | "confirmed";
 type Popup = "closed" | "invitation" | "dialog";
+type Stats = { group:string; language:string; adapter:string; pending:number; confirmed:number; synced:number; retry:number };
+type Placement = "footer"|"editorial"|"popup";
+type Context = {locale:string;placement:Placement;page:string};
+type Reply = {code?:string;accepted?:boolean;confirmed?:boolean;token?:string;reason?:string;stats?:Stats;context?:Context};
 type Preview = {
   active: boolean; variant: Variant; status: Status; popup: Popup;
+  token:string; stats:Stats|null; feedback:string; busy:boolean;
+  submitTest: (email:string,context:Context,website:string) => Promise<void>;
+  confirmTest: () => Promise<void>; retryTest:()=>Promise<void>;
   setStatus: (status: Status) => void; openPopup: () => void;
   setPopup: (popup: Popup) => void; reset: () => void; exit: () => void;
 };
 const noop = () => {};
-const PreviewContext = createContext<Preview>({active:false,variant:null,status:"idle",popup:"closed",setStatus:noop,openPopup:noop,setPopup:noop,reset:noop,exit:noop});
+const asyncNoop = async () => {};
+const PreviewContext = createContext<Preview>({active:false,variant:null,status:"idle",popup:"closed",token:"",stats:null,feedback:"",busy:false,submitTest:asyncNoop,confirmTest:asyncNoop,retryTest:asyncNoop,setStatus:noop,openPopup:noop,setPopup:noop,reset:noop,exit:noop});
 export const useNewsletterVisualPreview = () => useContext(PreviewContext);
 
 /** Explicit allowlist: never cover checkout, account, admin or property detail. */
@@ -180,11 +45,73 @@ function useCopy() {
 function isReviewHost() {
   return typeof window !== "undefined" && window.location.hostname.toLowerCase() === DEV_HOST;
 }
+function testPage(path:string) {
+  const clean=path.replace(/^\/(en|pt|es|fr|de|it|nl|fi|sv)(?=\/|$)/,"").replace(/\/+$/,"")||"/";
+  return clean==="/"?"home":clean==="/homes"?"catalog":clean==="/blog"?"journal":clean.startsWith("/blog/")?"article":"collection";
+}
+let sandboxSession = "";
+const seenViews = new Set<string>();
+async function sandboxCall(action:string, body:Record<string,unknown>):Promise<Reply> {
+  if (!isReviewHost()) throw new Error("DEV only");
+  if (!sandboxSession) {
+    try { sandboxSession=sessionStorage.getItem("pa-newsletter-sandbox-session") || ""; } catch {}
+    if (!/^[0-9a-f-]{36}$/i.test(sandboxSession)) sandboxSession=crypto.randomUUID();
+    try { sessionStorage.setItem("pa-newsletter-sandbox-session",sandboxSession); } catch {}
+  }
+  const r=await fetch("/api/dev/newsletter-sandbox/"+action,{method:"POST",headers:{"Content-Type":"application/json","X-Newsletter-Sandbox":sandboxSession},body:JSON.stringify(body),credentials:"same-origin",cache:"no-store"});
+  if(!r.ok) throw new Error("Sandbox unavailable");
+  return r.json();
+}
+type EventName="newsletter_view"|"newsletter_signup"|"newsletter_confirmed"|"newsletter_popup_shown"|"newsletter_popup_closed";
+function newsletterEvent(event:EventName,context:Context,reason?:"dismiss"|"navigation") {
+  if (!isReviewHost() || !getCookieCategories().analytics) return;
+  if (!Object.prototype.hasOwnProperty.call(COPY,context.locale) || !["footer","editorial","popup"].includes(context.placement) || !["home","catalog","journal","article","collection"].includes(context.page)) return;
+  // GTM is blocked on DEV. Only this allowlisted schema enters the local dataLayer.
+  const payload={event,placement:context.placement,ui_locale:context.locale,page_kind:context.page,device:window.matchMedia("(max-width:767px)").matches?"mobile":"desktop",marketing_language:"en",environment:"dev",...(event.startsWith("newsletter_popup_")?{trigger:"manual"}:{}),...(reason?{close_reason:reason}:{})};
+  window.dataLayer=window.dataLayer||[];
+  window.dataLayer.push(payload);
+}
 export function NewsletterVisualPreviewProvider({ children }: { children: ReactNode }) {
   const [location] = useLocation();
   const [active, setActive] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
-  const [popup, setPopup] = useState<Popup>("closed");
+  const [popup, setPopupRaw] = useState<Popup>("closed");
+  const [token,setToken]=useState("");
+  const [stats,setStats]=useState<Stats|null>(null);
+  const [feedback,setFeedback]=useState("");
+  const [busy,setBusy]=useState(false);
+  const lock=useRef(false);
+  const {lang}=useCopy();
+  const context=(placement: Placement):Context=>({locale:lang,placement,page:testPage(location)});
+  const setPopup=(next:Popup)=>{
+    if(next==="closed" && popup!=="closed") newsletterEvent("newsletter_popup_closed",context("popup"),"dismiss");
+    setPopupRaw(next);
+  };
+  const submitTest=async(email:string,ctx:Context,website:string)=>{
+    if(lock.current)return; lock.current=true; setBusy(true);setFeedback("");
+    try {
+      const r=await sandboxCall("subscribe",{email,locale:ctx.locale,placement:ctx.placement,page:ctx.page,consentVersion:NEWSLETTER_CONSENT_VERSION,website});
+      if(r.stats)setStats(r.stats);
+      if(!r.accepted){setFeedback("DEV · Use a synthetic address ending in @example.invalid.");return;}
+      setToken(r.token||"");
+      if(r.code==="pending")newsletterEvent("newsletter_signup",ctx);
+      if(r.code==="held"){setFeedback("DEV · Excluded: "+r.reason+". No group assignment.");return;}
+      if(r.code==="duplicate_confirmed"){setFeedback("DEV · Duplicate confirmed contact. No new entry.");setStatus("confirmed");return;}
+      if(r.code==="duplicate_pending")setFeedback("DEV · Duplicate pending contact. No new entry.");
+      setStatus("pending");
+    }catch{setFeedback("DEV · Sandbox temporarily unavailable; retry.");}finally{lock.current=false;setBusy(false);}
+  };
+  const confirmTest=async()=>{
+    if(!token||lock.current)return;lock.current=true;setBusy(true);
+    try{
+      const r=await sandboxCall("confirm",{token});
+      if(r.stats)setStats(r.stats);
+      if(!r.confirmed){setFeedback("DEV · Confirmation expired or invalid.");return;}
+      if(r.code==="confirmed"&&r.context)newsletterEvent("newsletter_confirmed",r.context);
+      setStatus("confirmed");setToken("");setFeedback(r.stats?.retry?"DEV · Confirmed; provider retry required.":"DEV · Confirmed. Mock MailUp updated.");
+    }catch{setFeedback("DEV · Sandbox temporarily unavailable; retry.");}finally{lock.current=false;setBusy(false);}
+  };
+  const retryTest=async()=>{if(lock.current)return;lock.current=true;setBusy(true);try{const r=await sandboxCall("retry",{});if(r.stats)setStats(r.stats);setFeedback("DEV · Mock sync retried.");}catch{setFeedback("DEV · Retry failed.");}finally{lock.current=false;setBusy(false);}};
   useEffect(() => {
     if (!isReviewHost()) return;
     const value = new URLSearchParams(window.location.search).get("newsletter-preview");
@@ -195,7 +122,7 @@ export function NewsletterVisualPreviewProvider({ children }: { children: ReactN
       stored = sessionStorage.getItem(KEY) === "1";
     } catch { /* review still available for the explicit URL */ }
     setActive(value === "1" || (value !== "0" && stored));
-    setPopup("closed");
+    setPopupRaw("closed");
   }, [location]);
   const variant = active ? newsletterReviewVariant(location) : null;
   const exit = () => {
@@ -205,38 +132,65 @@ export function NewsletterVisualPreviewProvider({ children }: { children: ReactN
     url.searchParams.delete("newsletter-preview");
     if (url.hash === "#newsletter-preview") url.hash = "";
     window.history.replaceState(window.history.state,"",url);
-    setActive(false); setStatus("idle"); setPopup("closed");
+    setActive(false); setStatus("idle"); setToken(""); setFeedback(""); setPopup("closed");
   };
   const openPopup = () => {
     if (!variant || !isReviewHost()) return;
+    if(popup==="closed") newsletterEvent("newsletter_popup_shown",context("popup"));
     setPopup(window.matchMedia("(max-width: 767px)").matches ? "invitation" : "dialog");
   };
   const value = { active, variant, status, popup: variant ? popup : "closed" as Popup,
-    setStatus, openPopup, setPopup, reset: () => setStatus("idle"), exit };
+    token,stats,feedback,busy,submitTest,confirmTest,retryTest,setStatus,openPopup,setPopup,reset:()=>{setStatus("idle");setToken("");setFeedback("");},exit };
   return <PreviewContext.Provider value={value}>{children}{variant && <NewsletterPreviewPopup />}</PreviewContext.Provider>;
 }
 
-function PreviewCapture({ dark = false }: { dark?: boolean }) {
-  const { status, setStatus } = useNewsletterVisualPreview();
+function PreviewCapture({ dark = false, placement }: { dark?: boolean; placement:Placement }) {
+  const review = useNewsletterVisualPreview();
+  const {status,token,stats,feedback,busy}=review;
   const { copy, lang } = useCopy();
+  const [loc]=useLocation();
   const inputRef = useRef<HTMLInputElement>(null);
+  const hostRef=useRef<HTMLDivElement>(null);
+  const honey=useRef<HTMLInputElement>(null);
   const consentId = useId();
-  const submit = () => {
-    if (!isReviewHost() || !inputRef.current?.reportValidity()) return;
-    // The address is never stored, submitted or logged. Clear the uncontrolled field.
-    inputRef.current.value = "";
-    setStatus("pending");
+  useEffect(()=>{
+    const el=hostRef.current;
+    if(!el||status!=="idle")return;
+    const obs=new IntersectionObserver(items=>{
+      if(items.some(i=>i.isIntersecting&&i.intersectionRatio>=0.5)){
+        const viewKey=loc+"|"+lang+"|"+placement;
+        if(!seenViews.has(viewKey)&&getCookieCategories().analytics){seenViews.add(viewKey);newsletterEvent("newsletter_view",{locale:lang,placement,page:testPage(loc)});}
+        obs.disconnect();
+      }
+    },{threshold:0.5});
+    obs.observe(el);return ()=>obs.disconnect();
+  },[lang,placement,loc,status]);
+  const submit = async () => {
+    if (!isReviewHost() || !inputRef.current?.reportValidity() || busy) return;
+    const address=inputRef.current.value.trim();
+    if(!/^[a-z0-9][a-z0-9._+\-]{0,62}@example\.invalid$/i.test(address) || address.includes("..")){
+      inputRef.current.setCustomValidity("DEV: use @example.invalid");
+      inputRef.current.reportValidity(); return;
+    }
+    inputRef.current.value="";
+    await review.submitTest(address,{locale:lang,placement,page:testPage(loc)},honey.current?.value||"");
   };
-  if (status !== "idle") return <div className="pa-nl-review-result" role="status" aria-live="polite">
-    <p>{status === "pending" ? copy[10] : copy[12]}</p>
-    {status === "pending" && <button type="button" className="pa-nl-review-button" onClick={() => setStatus("confirmed")}>DEV · {copy[11]}</button>}
-  </div>;
-  return <div className={"pa-nl-review-capture" + (dark ? " pa-nl-review-capture-dark" : "")}>
-    <p id={consentId} className="pa-nl-review-consent">{copy[8]} <a href={"/" + lang + "/legal/privacy"} target="_blank" rel="noopener noreferrer">{copy[9]}</a></p>
-    <div className="pa-nl-review-email">
-      <input ref={inputRef} type="email" required maxLength={254} autoComplete="off" inputMode="email" placeholder={copy[6]} aria-label={copy[6]} aria-describedby={consentId} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); submit(); } }} />
-      <button type="button" className="pa-nl-review-button" onClick={submit}>{copy[7]}</button>
-    </div>
+  return <div ref={hostRef} className={"pa-nl-review-capture"+(dark?" pa-nl-review-capture-dark":"")}>
+    {status==="idle"?<>
+      <p id={consentId} className="pa-nl-review-consent">{copy[8]} <a href={"/" + lang + "/legal/privacy"} target="_blank" rel="noopener noreferrer">{copy[9]}</a></p>
+      <div className="pa-nl-review-email">
+        <input ref={inputRef} type="email" required maxLength={254} autoComplete="off" inputMode="email" placeholder={copy[6]} aria-label={copy[6]} aria-describedby={consentId} onInput={e=>e.currentTarget.setCustomValidity("")} onKeyDown={event => { if (event.key === "Enter") { event.preventDefault(); void submit(); } }} />
+        <button type="button" className="pa-nl-review-button" disabled={busy} onClick={()=>void submit()}>{copy[7]}</button>
+      </div>
+      <input ref={honey} type="text" name="website" tabIndex={-1} autoComplete="off" hidden aria-hidden="true"/>
+      <small>DEV · Synthetic tests only: preview@example.invalid</small>
+    </>:<div className="pa-nl-review-result" role="status" aria-live="polite">
+      <p>{status==="pending"?copy[10]:copy[12]}</p>
+      {status==="pending"&&token&&<button type="button" className="pa-nl-review-button" disabled={busy} onClick={()=>void review.confirmTest()}>DEV · {copy[11]} (mock inbox)</button>}
+    </div>}
+    {feedback&&<small role="status">{feedback}</small>}
+    {stats&&<small data-newsletter-sandbox-stats>MailUp mock · {stats.group} · EN · Pending {stats.pending} · Confirmed {stats.confirmed} · In group {stats.synced} · Retry {stats.retry}</small>}
+    {!!stats?.retry&&<button type="button" className="pa-nl-review-button" disabled={busy} onClick={()=>void review.retryTest()}>DEV · Retry mock sync</button>}
   </div>;
 }
 
@@ -257,7 +211,7 @@ export function NewsletterPreviewBlock() {
       <div className="pa-nl-review-content">
         <h2 id="newsletter-preview-heading">{copy[editorial ? 4 : 0]}</h2>
         <p className="pa-nl-review-description">{copy[editorial ? 5 : 1]}</p>
-        <PreviewCapture dark={editorial} />
+        <PreviewCapture dark={editorial} placement={editorial?"editorial":"footer"} />
       </div>
     </div>
   </section>;
@@ -283,7 +237,7 @@ function NewsletterPreviewPopup() {
         <div className="pa-nl-review-content">
           <Dialog.Title className="pa-nl-review-title">{copy[2]}</Dialog.Title>
           <Dialog.Description className="pa-nl-review-description">{copy[3]}</Dialog.Description>
-          <PreviewCapture />
+          <PreviewCapture placement="popup" />
           <Dialog.Close asChild><button type="button" className="pa-nl-review-not-now">{copy[13]}</button></Dialog.Close>
         </div>
       </Dialog.Content>
