@@ -2,6 +2,7 @@ import express from "express";
 import rateLimit from "express-rate-limit";
 import { visitorRateLimitKey } from "../lib/rate-limit-key";
 import { createNewsletterSandbox } from "../lib/newsletter-sandbox";
+import { devGa4Configured, newDevGa4Identity, parseDevGa4Events, transmitDevGa4 } from "../lib/newsletter-ga4-dev";
 
 const HOST = "https://b2c-dev.onrender.com";
 export function isNewsletterSandboxEnabled(env: NodeJS.ProcessEnv = process.env) {
@@ -9,10 +10,11 @@ export function isNewsletterSandboxEnabled(env: NodeJS.ProcessEnv = process.env)
 }
 
 /** Separate, bounded synthetic-only sandbox, never an exception to real lead writes.
- * No database, external provider, live mail, GA credentials or production imports. */
+ * No database, live mail, or production imports. Explicit QA batches can reach only DEV GA4. */
 export function newsletterSandboxRouter() {
   const router = express.Router();
-  const sessions = new Map<string,{created:number; sandbox:ReturnType<typeof createNewsletterSandbox>}>();
+  const sessions = new Map<string,{created:number; sandbox:ReturnType<typeof createNewsletterSandbox>; ga:ReturnType<typeof newDevGa4Identity>; gaBatches:Set<string>; gaCount:number; gaSignupCount:number}>();
+  let gaDay = Math.floor(Date.now()/86400000), gaTotal = 0;
   router.use((req,res,next)=>{
     res.setHeader("Cache-Control","no-store");
     if (!isNewsletterSandboxEnabled()) return res.sendStatus(404);
@@ -21,17 +23,31 @@ export function newsletterSandboxRouter() {
   });
   router.use(rateLimit({keyGenerator:visitorRateLimitKey,windowMs:60000,max:40,standardHeaders:true,legacyHeaders:false}));
   router.use(express.json({limit:"4kb",strict:true}));
-  router.post("/:action",(req,res)=>{
+  router.post("/:action",async(req,res)=>{
     const action = req.params.action;
-    if (!["subscribe","retry","status"].includes(action)) return res.sendStatus(404);
+    if (!["subscribe","retry","status","analytics"].includes(action)) return res.sendStatus(404);
     const key = req.get("x-newsletter-sandbox")!;
     const now = Date.now();
     for (const [id,s] of sessions) if (now-s.created>2*60*60*1000) sessions.delete(id);
     if (!sessions.has(key)) {
       if(sessions.size>=500) return res.sendStatus(429);
-      sessions.set(key,{created:now,sandbox:createNewsletterSandbox()});
+      sessions.set(key,{created:now,sandbox:createNewsletterSandbox(),ga:newDevGa4Identity(),gaBatches:new Set(),gaCount:0,gaSignupCount:0});
     }
-    const s = sessions.get(key)!.sandbox;
+    const state = sessions.get(key)!;
+    const s = state.sandbox;
+    if(action==="analytics") {
+      if(!devGa4Configured())return res.json({ga4:"disabled"});
+      const batch=parseDevGa4Events(req.body);
+      if(!batch)return res.status(400).json({ga4:"invalid"});
+      if(state.gaBatches.has(batch.batchId))return res.status(409).json({ga4:"duplicate_batch"});
+      const signupCount=batch.events.filter(e=>e.name==="newsletter_signup").length;
+      if(state.gaSignupCount+signupCount>s.snapshot().subscribed)return res.status(400).json({ga4:"invalid_signup_count"});
+      const day=Math.floor(now/86400000); if(day!==gaDay){gaDay=day;gaTotal=0;}
+      if(state.gaCount+batch.events.length>40 || gaTotal+batch.events.length>200)return res.status(429).json({ga4:"qa_limit"});
+      state.gaBatches.add(batch.batchId); state.gaCount+=batch.events.length; state.gaSignupCount+=signupCount; gaTotal+=batch.events.length;
+      const ga4=await transmitDevGa4(batch.events,state.ga);
+      return res.json({ga4,count:batch.events.length});
+    }
     if(action==="subscribe") return res.json(s.signup(req.body));
     if(action==="retry") return res.json({stats:s.retry()});
     return res.json({stats:s.snapshot()});

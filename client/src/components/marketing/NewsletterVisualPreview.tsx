@@ -4,9 +4,9 @@ import { useTranslation } from "react-i18next";
 import { useLocation } from "wouter";
 import "./NewsletterVisualPreview.css";
 import { NEWSLETTER_COPY as COPY, NEWSLETTER_CONSENT_VERSION } from "@shared/newsletterCopy";
-import { getCookieCategories } from "@/lib/measurementConsent";
+import { getCookieCategories, COOKIE_CHOICE_EVENT } from "@/lib/measurementConsent";
 
-// DEV-only preview; synthetic sandbox and local GA4 payloads, never operational providers.
+// DEV-only preview; synthetic sandbox and explicitly sent GA4 QA batches, never production providers.
 const DEV_HOST = "b2c-dev.onrender.com";
 const KEY = "pa-newsletter-visual-review";
 
@@ -16,7 +16,7 @@ type Popup = "closed" | "invitation" | "dialog";
 type Stats = { group:string; language:string; adapter:string; subscribed:number; synced:number; welcomeQueued:number; retry:number };
 type Placement = "footer"|"editorial"|"popup";
 type Context = {locale:string;placement:Placement;page:string};
-type Reply = {code?:string;accepted?:boolean;sync?:string;reason?:string;stats?:Stats;context?:Context};
+type Reply = {ga4?:string;count?:number;code?:string;accepted?:boolean;sync?:string;reason?:string;stats?:Stats;context?:Context};
 type Preview = {
   active: boolean; variant: Variant; status: Status; popup: Popup;
   stats:Stats|null; feedback:string; busy:boolean;
@@ -51,6 +51,7 @@ function testPage(path:string) {
 }
 let sandboxSession = "";
 const seenViews = new Set<string>();
+const unsentGa4:Record<string,unknown>[]=[];
 async function sandboxCall(action:string, body:Record<string,unknown>):Promise<Reply> {
   if (!isReviewHost()) throw new Error("DEV only");
   if (!sandboxSession) {
@@ -70,12 +71,29 @@ function newsletterEvent(event:EventName,context:Context,reason?:"dismiss"|"navi
   const payload={event,placement:context.placement,ui_locale:context.locale,page_kind:context.page,device:window.matchMedia("(max-width:767px)").matches?"mobile":"desktop",marketing_language:"en",environment:"dev",...(event.startsWith("newsletter_popup_")?{trigger:"manual"}:{}),...(reason?{close_reason:reason}:{})};
   window.dataLayer=window.dataLayer||[];
   window.dataLayer.push(payload);
+  if(unsentGa4.length<40)unsentGa4.push(payload);
   window.dispatchEvent(new Event("pa:newsletter-debug"));
 }
-/** Developer-only diagnostics from the actual local dataLayer, not network traffic. */
+/** Developer-only diagnostics and explicit, isolated GA4 QA transmission. */
 export function NewsletterMeasurementDebug() {
   const review=useNewsletterVisualPreview();
   const [events,setEvents]=useState<Record<string,unknown>[]>([]);
+  const [sendState,setSendState]=useState("");
+  const [sending,setSending]=useState(false);
+  const sendLock=useRef(false);
+  const sendQa=async()=>{
+    if(sendLock.current||!isReviewHost()||!getCookieCategories().analytics)return;
+    const batch=unsentGa4.slice(0,12); if(!batch.length){setSendState("No new events.");return;}
+    sendLock.current=true;setSending(true);setSendState("");
+    // Explicit QA action, not an automatic production tag. Never resend an uncertain batch.
+    try{
+      const r=await sandboxCall("analytics",{batchId:crypto.randomUUID(),analyticsConsent:true,events:batch});
+      if(r.ga4==="disabled"){setSendState("GA4 DEV is not configured.");return;}
+      unsentGa4.splice(0,batch.length);
+      setSendState(r.ga4==="validated_and_sent"?"Validated and submitted to GA4 DEV: "+r.count+". Check DebugView.":"GA4 DEV: "+(r.ga4||"unknown")+". Use fresh test events.");
+    }catch{unsentGa4.splice(0,batch.length);setSendState("Delivery unknown or rejected. Use fresh test events.");}
+    finally{sendLock.current=false;setSending(false);}
+  };
   useEffect(()=>{
     if(!review.active || !isReviewHost())return;
     const update=()=>{
@@ -83,12 +101,15 @@ export function NewsletterMeasurementDebug() {
       const known=["newsletter_view","newsletter_signup","newsletter_popup_shown","newsletter_popup_closed"];
       setEvents((window.dataLayer||[]).filter((entry): entry is Record<string,unknown>=>!!entry&&typeof entry==="object"&&"event" in entry&&known.includes(String(entry.event))).slice(-12).map(entry=>Object.fromEntries(allowed.filter(k=>typeof entry[k]==="string").map(k=>[k,entry[k]]))));
     };
-    update(); window.addEventListener("pa:newsletter-debug",update);return ()=>window.removeEventListener("pa:newsletter-debug",update);
+    const clearOnDenial=()=>{if(!getCookieCategories().analytics)unsentGa4.length=0;};
+    update(); window.addEventListener("pa:newsletter-debug",update);window.addEventListener(COOKIE_CHOICE_EVENT,clearOnDenial);return ()=>{window.removeEventListener("pa:newsletter-debug",update);window.removeEventListener(COOKIE_CHOICE_EVENT,clearOnDenial);};
   },[review.active]);
   if(!review.active||!isReviewHost())return null;
   return <details className="mt-1 max-w-[min(420px,85vw)]">
     <summary className="cursor-pointer underline">GA4 local QA ({events.length})</summary>
-    <p>DEV only · No network transmission</p>
+    <p>DEV only · Events stay local until you explicitly send a QA batch to the separate GA4 property. Analytics refusal is respected.</p>
+    <button type="button" className="underline" disabled={sending} onClick={()=>void sendQa()}>{sending?"Sending QA…":"Send QA events to GA4 DEV"}</button>
+    {sendState&&<p role="status">{sendState}</p>}
     <pre className="max-h-44 overflow-auto whitespace-pre-wrap break-words text-[10px]" data-newsletter-ga4-debug>{JSON.stringify(events,null,2)}</pre>
   </details>;
 }
