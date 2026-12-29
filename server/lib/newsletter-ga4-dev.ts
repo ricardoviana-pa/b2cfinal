@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { randomInt } from "node:crypto";
 
 // This ID belongs exclusively to Portugal Active B2C DEV, property 571881007.
 export const DEV_MEASUREMENT_ID = "G-1LDSVKXEPD";
@@ -33,7 +33,9 @@ export function parseDevGa4Events(body:unknown): {batchId:string;events:Event[]}
   }
   return {batchId:b.batchId,events};
 }
-export function newDevGa4Identity(){return {clientId:randomUUID(),sessionId:Math.floor(Date.now()/1000)};}
+// Strict web Measurement Protocol expects client_id in number.number format.
+// Both values are independent random QA identifiers, not a browser cookie or contact ID.
+export function newDevGa4Identity(){return {clientId:`${randomInt(1,2**31)}.${randomInt(1,2**31)}`,sessionId:Math.floor(Date.now()/1000)};}
 export function devGa4Configured(env:NodeJS.ProcessEnv=process.env) {
   return env.APP_ENV==="preview" && env.RENDER_SERVICE_ID==="srv-d7b7d7qdbo4c73b1st8g" && env.RENDER_GIT_BRANCH==="dev" && env.DEV_NEWSLETTER_GA4_MEASUREMENT_ID===DEV_MEASUREMENT_ID && !!env.DEV_NEWSLETTER_GA4_API_SECRET;
 }

@@ -4,6 +4,12 @@ const event={event:"newsletter_signup",placement:"footer",ui_locale:"es",page_ki
 const batch={batchId:"12345678-1234-1234-1234-123456789012",analyticsConsent:true,events:[event]};
 const env={APP_ENV:"preview",RENDER_SERVICE_ID:"srv-d7b7d7qdbo4c73b1st8g",RENDER_GIT_BRANCH:"dev",DEV_NEWSLETTER_GA4_MEASUREMENT_ID:"G-1LDSVKXEPD",DEV_NEWSLETTER_GA4_API_SECRET:"test-only"};
 describe("newsletter DEV GA4",()=>{
+  it("generates a synthetic numeric client ID in the GA4 web format",()=>{
+    const first=newDevGa4Identity(), second=newDevGa4Identity();
+    expect(first.clientId).toMatch(/^\d+\.\d+$/);
+    expect(first.clientId).not.toBe(second.clientId);
+    expect(first.sessionId).toBeGreaterThan(0);
+  });
   it("allows all nine locales, only synthetic fixed schema",()=>{
     for(const ui_locale of ["en","pt","es","fr","de","it","nl","fi","sv"])expect(parseDevGa4Events({...batch,events:[{...event,ui_locale}]})).not.toBeNull();
     for(const bad of [{...event,email:"person@example.com"},{...event,ui_locale:"test@example.com"},{...event,page_kind:"checkout"},{...event,environment:"prod"},{...event,trigger:"manual"}])expect(parseDevGa4Events({...batch,events:[bad]})).toBeNull();
