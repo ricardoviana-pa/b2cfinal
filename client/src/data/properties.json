@@ -31609,6 +31609,41 @@
     "areaSquareFeet": 30140,
     "reviews": [
       {
+        "rating": 4,
+        "text": "Para as crianças, o espaço exterior foi muito apreciado, já que o tempo esteve excelente. As casas de banho eram desagradáveis por falta de ventilação e isolamento térmico, estando sempre húmidas, com a condensação. A cozinha apresentou algumas falhas, como a geleira cuja porta não fechava e, a falta de alguns utensílios que tivemos de comprar. Alguns dias não tivemos água quente para os banhos . As camas eram confortáveis e a sala de estar e jantar muito agradáveis.",
+        "guestDisplayName": "Vasco",
+        "guestName": "Vasco",
+        "guestPhoto": null,
+        "guestLocation": null,
+        "date": "2026-12-29T00:25:11.072Z",
+        "categories": [
+          {
+            "name": "cleanliness",
+            "score": 5
+          },
+          {
+            "name": "accuracy",
+            "score": 4
+          },
+          {
+            "name": "checkin",
+            "score": 5
+          },
+          {
+            "name": "communication",
+            "score": 5
+          },
+          {
+            "name": "location",
+            "score": 4
+          },
+          {
+            "name": "value",
+            "score": 4
+          }
+        ]
+      },
+      {
         "rating": 5,
         "text": "Todo correcto",
         "guestDisplayName": "Pablo",
@@ -31934,8 +31969,8 @@
         "categories": []
       }
     ],
-    "averageRating": 4.95,
-    "reviewCount": 20,
+    "averageRating": 4.9,
+    "reviewCount": 21,
     "lastModified": "2026-12-22",
     "contentHash": "eee5ca3b7b4718f13552cb03bbf546f3dfe5fd5a"
   },
