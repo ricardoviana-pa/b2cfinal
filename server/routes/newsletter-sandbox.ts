@@ -23,7 +23,7 @@ export function newsletterSandboxRouter() {
   router.use(express.json({limit:"4kb",strict:true}));
   router.post("/:action",(req,res)=>{
     const action = req.params.action;
-    if (!["subscribe","confirm","retry","status"].includes(action)) return res.sendStatus(404);
+    if (!["subscribe","retry","status"].includes(action)) return res.sendStatus(404);
     const key = req.get("x-newsletter-sandbox")!;
     const now = Date.now();
     for (const [id,s] of sessions) if (now-s.created>2*60*60*1000) sessions.delete(id);
@@ -33,7 +33,6 @@ export function newsletterSandboxRouter() {
     }
     const s = sessions.get(key)!.sandbox;
     if(action==="subscribe") return res.json(s.signup(req.body));
-    if(action==="confirm") return res.json(s.confirm(req.body?.token));
     if(action==="retry") return res.json({stats:s.retry()});
     return res.json({stats:s.snapshot()});
   });

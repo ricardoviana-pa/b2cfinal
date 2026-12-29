@@ -10,9 +10,7 @@ export const NEWSLETTER_COPY: Record<string, readonly string[]> = {
     "Join our private list",
     "By subscribing, you agree to receive marketing emails in English from Portugal Active. You can unsubscribe at any time.",
     "Privacy Policy",
-    "Check your inbox to confirm your subscription.",
-    "Confirm subscription",
-    "Your subscription is confirmed.",
+    "Welcome to our private list. You’re subscribed.",
     "Not now"
   ],
   "es": [
@@ -26,9 +24,7 @@ export const NEWSLETTER_COPY: Record<string, readonly string[]> = {
     "Únete a nuestra lista privada",
     "Al suscribirte, aceptas recibir emails de marketing en inglés de Portugal Active. Puedes darte de baja en cualquier momento.",
     "Política de privacidad",
-    "Revisa tu correo para confirmar tu suscripción.",
-    "Confirmar suscripción",
-    "Tu suscripción está confirmada.",
+    "Te damos la bienvenida a nuestra lista privada. Tu suscripción se ha completado.",
     "Ahora no"
   ],
   "pt": [
@@ -42,9 +38,7 @@ export const NEWSLETTER_COPY: Record<string, readonly string[]> = {
     "Junte-se à nossa lista privada",
     "Ao subscrever, aceita receber emails de marketing em inglês da Portugal Active. Pode cancelar a subscrição a qualquer momento.",
     "Política de privacidade",
-    "Consulte o seu email para confirmar a subscrição.",
-    "Confirmar subscrição",
-    "A sua subscrição está confirmada.",
+    "Bem-vindo à nossa lista privada. A sua subscrição está concluída.",
     "Agora não"
   ],
   "fr": [
@@ -58,9 +52,7 @@ export const NEWSLETTER_COPY: Record<string, readonly string[]> = {
     "Rejoignez notre liste privée",
     "En vous inscrivant, vous acceptez de recevoir des e-mails marketing en anglais de Portugal Active. Vous pouvez vous désinscrire à tout moment.",
     "Politique de confidentialité",
-    "Consultez votre boîte mail pour confirmer votre inscription.",
-    "Confirmer l’inscription",
-    "Votre inscription est confirmée.",
+    "Bienvenue dans notre liste privée. Votre inscription est terminée.",
     "Pas maintenant"
   ],
   "de": [
@@ -74,9 +66,7 @@ export const NEWSLETTER_COPY: Record<string, readonly string[]> = {
     "Für unsere private Liste anmelden",
     "Mit Ihrer Anmeldung stimmen Sie Marketing-E-Mails von Portugal Active auf Englisch zu. Sie können sich jederzeit abmelden.",
     "Datenschutzerklärung",
-    "Bitte bestätigen Sie Ihre Anmeldung über Ihr E-Mail-Postfach.",
-    "Anmeldung bestätigen",
-    "Ihre Anmeldung ist bestätigt.",
+    "Willkommen auf unserer privaten Liste. Ihre Anmeldung ist abgeschlossen.",
     "Nicht jetzt"
   ],
   "it": [
@@ -90,9 +80,7 @@ export const NEWSLETTER_COPY: Record<string, readonly string[]> = {
     "Iscriviti alla nostra lista privata",
     "Iscrivendoti, accetti di ricevere email di marketing in inglese da Portugal Active. Puoi annullare l’iscrizione in qualsiasi momento.",
     "Informativa sulla privacy",
-    "Controlla la posta per confermare l’iscrizione.",
-    "Conferma l’iscrizione",
-    "La tua iscrizione è confermata.",
+    "Benvenuto nella nostra lista privata. La tua iscrizione è completata.",
     "Non ora"
   ],
   "nl": [
@@ -106,9 +94,7 @@ export const NEWSLETTER_COPY: Record<string, readonly string[]> = {
     "Meld je aan voor onze privélijst",
     "Door je aan te melden, stem je in met Engelstalige marketingmails van Portugal Active. Je kunt je op elk moment afmelden.",
     "Privacybeleid",
-    "Controleer je inbox om je aanmelding te bevestigen.",
-    "Aanmelding bevestigen",
-    "Je aanmelding is bevestigd.",
+    "Welkom op onze privélijst. Je aanmelding is voltooid.",
     "Niet nu"
   ],
   "fi": [
@@ -122,9 +108,7 @@ export const NEWSLETTER_COPY: Record<string, readonly string[]> = {
     "Liity yksityiselle listallemme",
     "Liittymällä hyväksyt Portugal Activen englanninkieliset markkinointiviestit. Voit peruuttaa tilauksen milloin tahansa.",
     "Tietosuojakäytäntö",
-    "Vahvista tilauksesi sähköpostistasi.",
-    "Vahvista tilaus",
-    "Tilauksesi on vahvistettu.",
+    "Tervetuloa yksityiselle listallemme. Tilauksesi on valmis.",
     "Ei nyt"
   ],
   "sv": [
@@ -138,10 +122,8 @@ export const NEWSLETTER_COPY: Record<string, readonly string[]> = {
     "Gå med i vår privata lista",
     "Genom att prenumerera godkänner du marknadsföringsmejl på engelska från Portugal Active. Du kan avsluta prenumerationen när som helst.",
     "Integritetspolicy",
-    "Kontrollera din inkorg för att bekräfta prenumerationen.",
-    "Bekräfta prenumerationen",
-    "Din prenumeration är bekräftad.",
+    "Välkommen till vår privata lista. Din prenumeration är klar.",
     "Inte nu"
   ]
 };
-export const NEWSLETTER_CONSENT_VERSION = 'b2c-newsletter-en-v1';
+export const NEWSLETTER_CONSENT_VERSION = 'b2c-newsletter-en-v2';

@@ -17,30 +17,25 @@ describe("newsletter DEV sandbox",()=>{
     expect(parseSignup({...body(),page:"checkout"})).toBeNull();
     expect(parseSignup(body("real@example.com"))).toBeNull();
   });
-  it("pending, case and whitespace dedupe, confirmed and replay",()=>{
+  it("single opt-in immediately syncs and queues a welcome exactly once",()=>{
     const s=createNewsletterSandbox();
-    const first=s.signup(body()); expect(first.code).toBe("pending");expect(s.snapshot().synced).toBe(0);
-    expect(s.signup(body(" TEST@EXAMPLE.INVALID ")).code).toBe("duplicate_pending");
-    expect(s.snapshot().pending).toBe(1);
-    expect(s.confirm(first.token).code).toBe("confirmed");expect(s.snapshot()).toMatchObject({pending:0,confirmed:1,synced:1,language:"en",group:"B2C Cold Leads EN"});
-    expect(s.confirm(first.token).code).toBe("already_confirmed");
-    expect(s.signup(body()).code).toBe("duplicate_confirmed");expect(s.snapshot().synced).toBe(1);
+    expect(s.signup(body()).code).toBe("subscribed");
+    expect(s.snapshot()).toMatchObject({subscribed:1,synced:1,welcomeQueued:1,language:"en",group:"B2C Cold Leads EN"});
+    expect(s.signup(body(" TEST@EXAMPLE.INVALID ")).code).toBe("duplicate_subscribed");
+    expect(s.signup(body()).code).toBe("duplicate_subscribed");
+    expect(s.snapshot()).toMatchObject({subscribed:1,synced:1,welcomeQueued:1});
   });
   it("suppression and existing users held outside group",()=>{
     const s=createNewsletterSandbox();
     for(const local of ["guest","owner","suppressed","unsubscribed","pending"])expect(s.signup(body(local+"@example.invalid")).code).toBe("held");
-    expect(s.snapshot()).toMatchObject({pending:0,confirmed:0,synced:0});
+    expect(s.snapshot()).toMatchObject({subscribed:0,synced:0,welcomeQueued:0});
   });
-  it("expires and refuses invalid and replayed expired tokens",()=>{
-    let time=0;const s=createNewsletterSandbox(()=>time);const first=s.signup(body());
-    time+=8*86400000;expect(s.confirm(first.token).confirmed).toBe(false);
-    const second=s.signup(body());expect(second.token).not.toBe(first.token);expect(s.confirm(first.token).confirmed).toBe(false);
-    expect(s.confirm(second.token).confirmed).toBe(true);
-  });
-  it("retry only after confirm, never duplicates",()=>{
-    const s=createNewsletterSandbox();const r=s.signup(body("retry@example.invalid"));
-    expect(s.retry().synced).toBe(0);expect(s.confirm(r.token).confirmed).toBe(true);
-    expect(s.snapshot()).toMatchObject({confirmed:1,synced:0,retry:1});
-    expect(s.retry()).toMatchObject({synced:1,retry:0});expect(s.retry().synced).toBe(1);
+  it("retry after recorded consent never duplicates or queues early",()=>{
+    const s=createNewsletterSandbox();
+    expect(s.signup(body("retry@example.invalid")).code).toBe("subscribed");
+    expect(s.snapshot()).toMatchObject({subscribed:1,synced:0,welcomeQueued:0,retry:1});
+    expect(s.signup(body("retry@example.invalid")).code).toBe("duplicate_subscribed");
+    expect(s.retry()).toMatchObject({synced:1,welcomeQueued:1,retry:0});
+    expect(s.retry()).toMatchObject({synced:1,welcomeQueued:1,retry:0});
   });
 });

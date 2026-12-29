@@ -11,23 +11,23 @@ const DEV_HOST = "b2c-dev.onrender.com";
 const KEY = "pa-newsletter-visual-review";
 
 type Variant = "footer" | "editorial" | null;
-type Status = "idle" | "pending" | "confirmed";
+type Status = "idle" | "subscribed";
 type Popup = "closed" | "invitation" | "dialog";
-type Stats = { group:string; language:string; adapter:string; pending:number; confirmed:number; synced:number; retry:number };
+type Stats = { group:string; language:string; adapter:string; subscribed:number; synced:number; welcomeQueued:number; retry:number };
 type Placement = "footer"|"editorial"|"popup";
 type Context = {locale:string;placement:Placement;page:string};
-type Reply = {code?:string;accepted?:boolean;confirmed?:boolean;token?:string;reason?:string;stats?:Stats;context?:Context};
+type Reply = {code?:string;accepted?:boolean;sync?:string;reason?:string;stats?:Stats;context?:Context};
 type Preview = {
   active: boolean; variant: Variant; status: Status; popup: Popup;
-  token:string; stats:Stats|null; feedback:string; busy:boolean;
+  stats:Stats|null; feedback:string; busy:boolean;
   submitTest: (email:string,context:Context,website:string) => Promise<void>;
-  confirmTest: () => Promise<void>; retryTest:()=>Promise<void>;
+  retryTest:()=>Promise<void>;
   setStatus: (status: Status) => void; openPopup: () => void;
   setPopup: (popup: Popup) => void; reset: () => void; exit: () => void;
 };
 const noop = () => {};
 const asyncNoop = async () => {};
-const PreviewContext = createContext<Preview>({active:false,variant:null,status:"idle",popup:"closed",token:"",stats:null,feedback:"",busy:false,submitTest:asyncNoop,confirmTest:asyncNoop,retryTest:asyncNoop,setStatus:noop,openPopup:noop,setPopup:noop,reset:noop,exit:noop});
+const PreviewContext = createContext<Preview>({active:false,variant:null,status:"idle",popup:"closed",stats:null,feedback:"",busy:false,submitTest:asyncNoop,retryTest:asyncNoop,setStatus:noop,openPopup:noop,setPopup:noop,reset:noop,exit:noop});
 export const useNewsletterVisualPreview = () => useContext(PreviewContext);
 
 /** Explicit allowlist: never cover checkout, account, admin or property detail. */
@@ -62,7 +62,7 @@ async function sandboxCall(action:string, body:Record<string,unknown>):Promise<R
   if(!r.ok) throw new Error("Sandbox unavailable");
   return r.json();
 }
-type EventName="newsletter_view"|"newsletter_signup"|"newsletter_confirmed"|"newsletter_popup_shown"|"newsletter_popup_closed";
+type EventName="newsletter_view"|"newsletter_signup"|"newsletter_popup_shown"|"newsletter_popup_closed";
 function newsletterEvent(event:EventName,context:Context,reason?:"dismiss"|"navigation") {
   if (!isReviewHost() || !getCookieCategories().analytics) return;
   if (!Object.prototype.hasOwnProperty.call(COPY,context.locale) || !["footer","editorial","popup"].includes(context.placement) || !["home","catalog","journal","article","collection"].includes(context.page)) return;
@@ -80,7 +80,7 @@ export function NewsletterMeasurementDebug() {
     if(!review.active || !isReviewHost())return;
     const update=()=>{
       const allowed=["event","placement","ui_locale","page_kind","device","marketing_language","environment","trigger","close_reason"];
-      const known=["newsletter_view","newsletter_signup","newsletter_confirmed","newsletter_popup_shown","newsletter_popup_closed"];
+      const known=["newsletter_view","newsletter_signup","newsletter_popup_shown","newsletter_popup_closed"];
       setEvents((window.dataLayer||[]).filter((entry): entry is Record<string,unknown>=>!!entry&&typeof entry==="object"&&"event" in entry&&known.includes(String(entry.event))).slice(-12).map(entry=>Object.fromEntries(allowed.filter(k=>typeof entry[k]==="string").map(k=>[k,entry[k]]))));
     };
     update(); window.addEventListener("pa:newsletter-debug",update);return ()=>window.removeEventListener("pa:newsletter-debug",update);
@@ -97,7 +97,6 @@ export function NewsletterVisualPreviewProvider({ children }: { children: ReactN
   const [active, setActive] = useState(false);
   const [status, setStatus] = useState<Status>("idle");
   const [popup, setPopupRaw] = useState<Popup>("closed");
-  const [token,setToken]=useState("");
   const [stats,setStats]=useState<Stats|null>(null);
   const [feedback,setFeedback]=useState("");
   const [busy,setBusy]=useState(false);
@@ -114,22 +113,13 @@ export function NewsletterVisualPreviewProvider({ children }: { children: ReactN
       const r=await sandboxCall("subscribe",{email,locale:ctx.locale,placement:ctx.placement,page:ctx.page,consentVersion:NEWSLETTER_CONSENT_VERSION,website});
       if(r.stats)setStats(r.stats);
       if(!r.accepted){setFeedback("DEV · Use a synthetic address ending in @example.invalid.");return;}
-      setToken(r.token||"");
-      if(r.code==="pending")newsletterEvent("newsletter_signup",ctx);
       if(r.code==="held"){setFeedback("DEV · Excluded: "+r.reason+". No group assignment.");return;}
-      if(r.code==="duplicate_confirmed"){setFeedback("DEV · Duplicate confirmed contact. No new entry.");setStatus("confirmed");return;}
-      if(r.code==="duplicate_pending")setFeedback("DEV · Duplicate pending contact. No new entry.");
-      setStatus("pending");
-    }catch{setFeedback("DEV · Sandbox temporarily unavailable; retry.");}finally{lock.current=false;setBusy(false);}
-  };
-  const confirmTest=async()=>{
-    if(!token||lock.current)return;lock.current=true;setBusy(true);
-    try{
-      const r=await sandboxCall("confirm",{token});
-      if(r.stats)setStats(r.stats);
-      if(!r.confirmed){setFeedback("DEV · Confirmation expired or invalid.");return;}
-      if(r.code==="confirmed"&&r.context)newsletterEvent("newsletter_confirmed",r.context);
-      setStatus("confirmed");setToken("");setFeedback(r.stats?.retry?"DEV · Confirmed; provider retry required.":"DEV · Confirmed. Mock MailUp updated.");
+      if(r.code==="duplicate_subscribed"){setFeedback("DEV · Duplicate contact. No new entry or welcome.");setStatus("subscribed");return;}
+      if(r.code==="subscribed"){
+        newsletterEvent("newsletter_signup",ctx);
+        setStatus("subscribed");
+        setFeedback(r.sync==="retry_required"?"DEV · Subscribed; mock provider retry required.":"DEV · Subscribed. Mock MailUp updated; mock welcome queued.");
+      }
     }catch{setFeedback("DEV · Sandbox temporarily unavailable; retry.");}finally{lock.current=false;setBusy(false);}
   };
   const retryTest=async()=>{if(lock.current)return;lock.current=true;setBusy(true);try{const r=await sandboxCall("retry",{});if(r.stats)setStats(r.stats);setFeedback("DEV · Mock sync retried.");}catch{setFeedback("DEV · Retry failed.");}finally{lock.current=false;setBusy(false);}};
@@ -153,7 +143,7 @@ export function NewsletterVisualPreviewProvider({ children }: { children: ReactN
     url.searchParams.delete("newsletter-preview");
     if (url.hash === "#newsletter-preview") url.hash = "";
     window.history.replaceState(window.history.state,"",url);
-    setActive(false); setStatus("idle"); setToken(""); setFeedback(""); setPopup("closed");
+    setActive(false); setStatus("idle"); setFeedback(""); setPopup("closed");
   };
   const openPopup = () => {
     if (!variant || !isReviewHost()) return;
@@ -161,13 +151,13 @@ export function NewsletterVisualPreviewProvider({ children }: { children: ReactN
     setPopup(window.matchMedia("(max-width: 767px)").matches ? "invitation" : "dialog");
   };
   const value = { active, variant, status, popup: variant ? popup : "closed" as Popup,
-    token,stats,feedback,busy,submitTest,confirmTest,retryTest,setStatus,openPopup,setPopup,reset:()=>{setStatus("idle");setToken("");setFeedback("");},exit };
+    stats,feedback,busy,submitTest,retryTest,setStatus,openPopup,setPopup,reset:()=>{setStatus("idle");setFeedback("");},exit };
   return <PreviewContext.Provider value={value}>{children}{variant && <NewsletterPreviewPopup />}</PreviewContext.Provider>;
 }
 
 function PreviewCapture({ dark = false, placement }: { dark?: boolean; placement:Placement }) {
   const review = useNewsletterVisualPreview();
-  const {status,token,stats,feedback,busy}=review;
+  const {status,stats,feedback,busy}=review;
   const { copy, lang } = useCopy();
   const [loc]=useLocation();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -206,11 +196,10 @@ function PreviewCapture({ dark = false, placement }: { dark?: boolean; placement
       <input ref={honey} type="text" name="website" tabIndex={-1} autoComplete="off" hidden aria-hidden="true"/>
       <small>DEV · Synthetic tests only: preview@example.invalid</small>
     </>:<div className="pa-nl-review-result" role="status" aria-live="polite">
-      <p>{status==="pending"?copy[10]:copy[12]}</p>
-      {status==="pending"&&token&&<button type="button" className="pa-nl-review-button" disabled={busy} onClick={()=>void review.confirmTest()}>DEV · {copy[11]} (mock inbox)</button>}
+      <p>{copy[10]}</p>
     </div>}
     {feedback&&<small role="status">{feedback}</small>}
-    {stats&&<small data-newsletter-sandbox-stats>MailUp mock · {stats.group} · EN · Pending {stats.pending} · Confirmed {stats.confirmed} · In group {stats.synced} · Retry {stats.retry}</small>}
+    {stats&&<small data-newsletter-sandbox-stats>MailUp mock · {stats.group} · EN · Subscribed {stats.subscribed} · In group {stats.synced} · Welcome queued {stats.welcomeQueued} · Retry {stats.retry}</small>}
     {!!stats?.retry&&<button type="button" className="pa-nl-review-button" disabled={busy} onClick={()=>void review.retryTest()}>DEV · Retry mock sync</button>}
   </div>;
 }
@@ -247,19 +236,19 @@ function NewsletterPreviewPopup() {
   if (popup === "invitation") return <aside className="pa-nl-review-invitation" aria-label={copy[2]}>
     <span>{copy[2]}</span>
     <button className="pa-nl-review-button" type="button" onClick={() => setPopup("dialog")}>{copy[7]}</button>
-    <button className="pa-nl-review-invitation-close" type="button" aria-label={copy[13]} onClick={() => {setPopup("closed");returnFocus();}}>×</button>
+    <button className="pa-nl-review-invitation-close" type="button" aria-label={copy[11]} onClick={() => {setPopup("closed");returnFocus();}}>×</button>
   </aside>;
   return <Dialog.Root open={popup === "dialog"} onOpenChange={open => { if (!open) setPopup("closed"); }}>
     <Dialog.Portal>
       <Dialog.Overlay className="pa-nl-review-overlay" />
       <Dialog.Content className="pa-nl-review-popup" onOpenAutoFocus={e => {e.preventDefault();closeRef.current?.focus();}} onCloseAutoFocus={e => {e.preventDefault();returnFocus();}}>
-        <Dialog.Close asChild><button ref={closeRef} type="button" className="pa-nl-review-close" aria-label={copy[13]}>×</button></Dialog.Close>
+        <Dialog.Close asChild><button ref={closeRef} type="button" className="pa-nl-review-close" aria-label={copy[11]}>×</button></Dialog.Close>
         <img className="pa-nl-review-photo" src="/hero/home-cliff-villa-768.webp" alt="" decoding="async" />
         <div className="pa-nl-review-content">
           <Dialog.Title className="pa-nl-review-title">{copy[2]}</Dialog.Title>
           <Dialog.Description className="pa-nl-review-description">{copy[3]}</Dialog.Description>
           <PreviewCapture placement="popup" />
-          <Dialog.Close asChild><button type="button" className="pa-nl-review-not-now">{copy[13]}</button></Dialog.Close>
+          <Dialog.Close asChild><button type="button" className="pa-nl-review-not-now">{copy[11]}</button></Dialog.Close>
         </div>
       </Dialog.Content>
     </Dialog.Portal>
