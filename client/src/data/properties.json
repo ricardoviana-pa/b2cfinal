@@ -5224,6 +5224,7 @@
         "Private entrance",
         "Refrigerator",
         "River",
+        "River view",
         "Rural",
         "Shampoo",
         "Shower gel",
@@ -5238,8 +5239,7 @@
         "Water Sports",
         "Water View",
         "Wine glasses",
-        "Wireless Internet",
-        "River view"
+        "Wireless Internet"
       ],
       "bedrooms": [],
       "kitchen": [],
@@ -5403,8 +5403,8 @@
     ],
     "averageRating": 4,
     "reviewCount": 3,
-    "lastModified": "2026-12-29",
-    "contentHash": "304eb16588976eebfe399256048cabfe175b76ff"
+    "lastModified": "2026-12-31",
+    "contentHash": "3952429414f5c5bd42772c0c81a18caa464ac259"
   },
   {
     "id": "guesty-6965339404b96f00147f571a",
@@ -10715,6 +10715,41 @@
     "reviews": [
       {
         "rating": 5,
+        "text": "We had a wonderful stay in Guimarães, and this apartment was perfect for our needs. It’s cozy and warmed up nicely, which we particularly appreciated during our winter visit. The apartment has been beautifully renovated, and the quality of the finishes really stood out to us!\n\nI’ve generally had less-than-stellar experiences with property management companies on Airbnb, but Portugal Active was a welcome exception. The apartment was spotlessly clean, well stocked with all the essentials, and the ",
+        "guestDisplayName": "Christopher",
+        "guestName": "Christopher",
+        "guestPhoto": null,
+        "guestLocation": null,
+        "date": "2026-12-31T16:17:03.668Z",
+        "categories": [
+          {
+            "name": "cleanliness",
+            "score": 5
+          },
+          {
+            "name": "accuracy",
+            "score": 5
+          },
+          {
+            "name": "checkin",
+            "score": 5
+          },
+          {
+            "name": "communication",
+            "score": 4
+          },
+          {
+            "name": "location",
+            "score": 5
+          },
+          {
+            "name": "value",
+            "score": 5
+          }
+        ]
+      },
+      {
+        "rating": 5,
         "text": "The apartment is in a wonderful location. Within walking distance of lots of local shops and restaurants. The view is beautiful. \n\nWe ready for some late night noise as it sits on a popular path for people leaving bars late. Lots of late night/early morning singing and loud voices - not the fault of the property owner but something to be aware of. \n\nEverything was super clean and it was nice to have a washing machine to get some laundry done. \n\nThe only complaint we had about the place is the ho",
         "guestDisplayName": "Brett",
         "guestName": "Brett",
@@ -11144,8 +11179,8 @@
         "categories": []
       }
     ],
-    "averageRating": 4.92,
-    "reviewCount": 13,
+    "averageRating": 4.93,
+    "reviewCount": 14,
     "lastModified": "2026-12-29",
     "contentHash": "5fc1c955dacb5f0904054161ed1446c0b2cee8b9"
   },
@@ -12749,6 +12784,7 @@
         "Pets allowed",
         "Private entrance",
         "River",
+        "River view",
         "Rural",
         "Shampoo",
         "Shower gel",
@@ -12759,8 +12795,7 @@
         "Water Parks",
         "Water Sports",
         "Water View",
-        "Wireless Internet",
-        "River view"
+        "Wireless Internet"
       ],
       "bedrooms": [],
       "kitchen": [],
@@ -12924,8 +12959,8 @@
     ],
     "averageRating": 4.67,
     "reviewCount": 3,
-    "lastModified": "2026-12-29",
-    "contentHash": "11b7deff2e0b8beae3cd91782783802f67052280"
+    "lastModified": "2026-12-31",
+    "contentHash": "5e7462010509cbc345071b04178015168f300921"
   },
   {
     "id": "guesty-69653390ecf7490014ed2d6c",
@@ -15418,6 +15453,7 @@
         "Private entrance",
         "Refrigerator",
         "River",
+        "River view",
         "Rural",
         "Shampoo",
         "Shower gel",
@@ -15433,8 +15469,7 @@
         "Water View",
         "Waterfront",
         "Wine glasses",
-        "Wireless Internet",
-        "River view"
+        "Wireless Internet"
       ],
       "bedrooms": [],
       "kitchen": [],
@@ -15581,8 +15616,8 @@
     ],
     "averageRating": 5,
     "reviewCount": 2,
-    "lastModified": "2026-12-23",
-    "contentHash": "d6d57eed660ba4e41e038f4d0a9448e325f3fb04"
+    "lastModified": "2026-12-31",
+    "contentHash": "4df73d6104c962e5781f97b5d46651d32f78d23a"
   },
   {
     "id": "guesty-6970af61638a8a0015eaa850",
@@ -20125,9 +20160,45 @@
     "checkInTime": "16:00",
     "checkOutTime": "11:00",
     "areaSquareFeet": 1292,
-    "reviews": [],
-    "averageRating": null,
-    "reviewCount": 0,
+    "reviews": [
+      {
+        "rating": 5,
+        "text": "Lugar incrível.\nMomento de descanso em família.\nMoradia muito confortável.",
+        "guestDisplayName": "Júlia",
+        "guestName": "Júlia",
+        "guestPhoto": null,
+        "guestLocation": null,
+        "date": "2026-12-27T11:13:02.994Z",
+        "categories": [
+          {
+            "name": "cleanliness",
+            "score": 5
+          },
+          {
+            "name": "accuracy",
+            "score": 5
+          },
+          {
+            "name": "checkin",
+            "score": 5
+          },
+          {
+            "name": "communication",
+            "score": 5
+          },
+          {
+            "name": "location",
+            "score": 5
+          },
+          {
+            "name": "value",
+            "score": 5
+          }
+        ]
+      }
+    ],
+    "averageRating": 5,
+    "reviewCount": 1,
     "lastModified": "2026-12-30",
     "contentHash": "656e856b91b5ebd2c08be582e885f4214f3e23cf"
   },
@@ -26480,6 +26551,41 @@
     "areaSquareFeet": 8612,
     "reviews": [
       {
+        "rating": 5,
+        "text": "We stayed here as a group of eight to celebrate my birthday and had a wonderful time! The location is stunning, and the house itself is spacious, cosy and well maintained. \n\nThe kitchen is very well equipped, with plenty of dishes, cutlery, cookware and everything you might need for cooking and enjoying meals together. It's a fantastic place for a getaway with friends.\n\nThe only thing worth mentioning is the heated pool. We paid extra to have it heated, but the water was still too cold for comfo",
+        "guestDisplayName": "Tatiana",
+        "guestName": "Tatiana",
+        "guestPhoto": null,
+        "guestLocation": null,
+        "date": "2026-12-31T15:20:37.870Z",
+        "categories": [
+          {
+            "name": "cleanliness",
+            "score": 5
+          },
+          {
+            "name": "accuracy",
+            "score": 5
+          },
+          {
+            "name": "checkin",
+            "score": 5
+          },
+          {
+            "name": "communication",
+            "score": 5
+          },
+          {
+            "name": "location",
+            "score": 5
+          },
+          {
+            "name": "value",
+            "score": 5
+          }
+        ]
+      },
+      {
         "rating": 4,
         "text": "Anfitrión muy amable y pendiente en todo momento.",
         "guestDisplayName": "Eva",
@@ -27095,8 +27201,8 @@
         "categories": []
       }
     ],
-    "averageRating": 4.79,
-    "reviewCount": 24,
+    "averageRating": 4.8,
+    "reviewCount": 25,
     "lastModified": "2026-12-30",
     "contentHash": "dd362a262e42ff6aa31dbf87e006798cad7132ad"
   },
@@ -30090,6 +30196,7 @@
         "Private entrance",
         "Refrigerator",
         "River",
+        "River view",
         "Rural",
         "Shampoo",
         "Shower gel",
@@ -30103,8 +30210,7 @@
         "Water Sports",
         "Water View",
         "Wine glasses",
-        "Wireless Internet",
-        "River view"
+        "Wireless Internet"
       ],
       "bedrooms": [],
       "kitchen": [],
@@ -30268,8 +30374,8 @@
     ],
     "averageRating": 4.33,
     "reviewCount": 3,
-    "lastModified": "2026-12-29",
-    "contentHash": "9ff4ff109481dae7682b5fed2878ab2a7b69336d"
+    "lastModified": "2026-12-31",
+    "contentHash": "935b228a7d74ff2cd2816d265ae3836d6acee2fd"
   },
   {
     "id": "guesty-6965337d2def930014e919c6",
