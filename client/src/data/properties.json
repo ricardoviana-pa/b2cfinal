@@ -11765,6 +11765,41 @@
     "areaSquareFeet": 538.195521,
     "reviews": [
       {
+        "rating": 1,
+        "text": "This was the worst Airbnb experience we have ever had. On the first night, the apartment was freezing at just 16°C. The advertised \"heating\" was only the AC's warm fan function, which failed to warm the space even after running all night.\nWhat was most unacceptable was the lack of adequate bedding. Enough warm bedding should be a basic standard, not something guests must request. Even after we complained, the host only sent two blankets the next day—despite us being four guests across three beds",
+        "guestDisplayName": "Wing Han",
+        "guestName": "Wing Han",
+        "guestPhoto": null,
+        "guestLocation": null,
+        "date": "2027-01-01T06:12:45.304Z",
+        "categories": [
+          {
+            "name": "cleanliness",
+            "score": 3
+          },
+          {
+            "name": "accuracy",
+            "score": 2
+          },
+          {
+            "name": "checkin",
+            "score": 4
+          },
+          {
+            "name": "communication",
+            "score": 2
+          },
+          {
+            "name": "location",
+            "score": 2
+          },
+          {
+            "name": "value",
+            "score": 1
+          }
+        ]
+      },
+      {
         "rating": 4,
         "text": "Bien",
         "guestDisplayName": "Elodie",
@@ -12685,8 +12720,8 @@
         "categories": []
       }
     ],
-    "averageRating": 4.41,
-    "reviewCount": 27,
+    "averageRating": 4.29,
+    "reviewCount": 28,
     "lastModified": "2026-12-29",
     "contentHash": "ca6d815f5738caf408389691618eb59d85b31a1e"
   },
