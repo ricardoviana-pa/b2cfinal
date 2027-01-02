@@ -270,16 +270,17 @@ export const bookingRouter = router({
       if (!quote) return quote;
       // Cobrável já (partner-pay.ts): o painel troca o pedido pelo pagamento.
       const { partnerQuotePayable } = await import("../services/partner-pay");
-      // payMode "hold": o valor fica retido no cartão e só é cobrado na captura.
+      // payMode "charge": cobrado na reserva (desde 18 dez 2026; antes "hold").
       // payVersion sobe quando a sessão do Stripe muda: diz que versão está em produção.
-      return { ...quote, payable: partnerQuotePayable(quote), payMode: "hold" as const, payVersion: 2 };
+      return { ...quote, payable: partnerQuotePayable(quote), payMode: "charge" as const, payVersion: 3 };
     }),
 
   /** Casa parceira: abre o pagamento de 100% da estadia (Stripe Checkout). */
   partnerPayStart: publicProcedure
     .input(z.object({
-      email: z.string().email().max(320),
-      name: z.string().trim().min(1).max(255),
+      // Opcionais: o painel já não os pede, o Stripe pede-os.
+      email: z.string().email().max(320).optional(),
+      name: z.string().trim().min(1).max(255).optional(),
       phone: z.string().max(50).optional(),
       message: z.string().max(5000).optional(),
       property: z.string().min(1).max(200),

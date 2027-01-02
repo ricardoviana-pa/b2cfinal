@@ -1,6 +1,19 @@
 /**
- * Casas parceiras (Tripwix): retenção de 100% da estadia no cartão, no
- * momento do pedido, e cobrança só quando a casa confirma.
+ * Casas parceiras (Tripwix): o hóspede paga a estadia logo, no momento da
+ * reserva, numa página do Stripe.
+ *
+ * Cobrança imediata (decisão do Ricardo, 18 dez 2026: "tem de dar para
+ * comprar e pagar logo"). Substitui a retenção de 13 nov: o valor é cobrado
+ * na hora e a equipa confirma a casa com a Tripwix depois. Se a casa não
+ * confirmar, devolve-se no Dashboard do Stripe (perde-se a comissão do
+ * Stripe dessa cobrança, que a retenção evitava). Pedidos antigos que ainda
+ * estejam "held" continuam a funcionar como antes (captura ou cancelamento).
+ *
+ * Menos atrito (mesma decisão): o painel não pede nome nem email; o Stripe
+ * pede email, nome do titular e telefone, e o pedido recebe-os quando o
+ * pagamento entra (fillContactFromSession).
+ *
+ * Histórico:
  *
  * Porquê (13 nov 2026): a Tripwix confirma cada estadia em até 48 h. O site
  * só guardava um pedido, sem pagamento, e o hóspede ia-se embora enquanto se
@@ -13,8 +26,9 @@
  * A retenção dura poucos dias (Visa ~5, os outros ~7): HOLD_DAYS é o prazo
  * que se diz à equipa.
  *
- * Estados do pedido (metadata.payment): started → held → paid, ou
- * held → released; depois de pago, partially_refunded / refunded.
+ * Estados do pedido (metadata.payment): started → paid (cobrança imediata);
+ * nos pedidos antigos, started → held → paid ou held → released; depois de
+ * pago, partially_refunded / refunded.
  *
  * Como funciona:
  * - O painel da casa parceira, quando a estadia é cobrável, abre uma sessão
@@ -96,8 +110,9 @@ export function partnerQuotePayable(quote: PartnerQuote | null | undefined, now 
 
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const payInput = z.object({
-  email: z.string().email().max(320),
-  name: z.string().trim().min(1).max(255),
+  /** Opcionais: sem eles o Stripe pede-os na página de pagamento. */
+  email: z.string().email().max(320).optional(),
+  name: z.string().trim().min(1).max(255).optional(),
   phone: z.string().max(50).optional(),
   message: z.string().max(5000).optional(),
   property: z.string().min(1).max(200),
@@ -126,15 +141,15 @@ const CHECKOUT_LOCALES: Record<string, Stripe.Checkout.SessionCreateParams.Local
 };
 
 const SUBMIT_NOTE: Record<string, string> = {
-  pt: "O valor não é cobrado agora: fica retido no seu cartão e só é cobrado quando confirmarmos a casa, em até 48 horas. Se não for possível confirmar, a retenção é libertada e nada é cobrado.",
-  en: "Your card is not charged now: the amount is held on your card and only charged once we confirm the home, within 48 hours. If we cannot confirm it, the hold is released and nothing is charged.",
-  es: "El importe no se cobra ahora: queda retenido en su tarjeta y solo se cobra cuando confirmemos la casa, en un máximo de 48 horas. Si no es posible confirmarla, la retención se libera y no se cobra nada.",
-  fr: "Le montant n'est pas débité maintenant : il est bloqué sur votre carte et débité seulement lorsque nous confirmons la maison, sous 48 heures. Si nous ne pouvons pas la confirmer, le montant est libéré et rien n'est débité.",
-  it: "L'importo non viene addebitato ora: resta bloccato sulla carta e viene addebitato solo quando confermiamo la casa, entro 48 ore. Se non è possibile confermarla, l'importo viene sbloccato e nulla viene addebitato.",
-  de: "Der Betrag wird jetzt nicht abgebucht: Er wird auf Ihrer Karte vorgemerkt und erst abgebucht, wenn wir das Haus bestätigen, innerhalb von 48 Stunden. Können wir es nicht bestätigen, wird die Vormerkung aufgehoben und nichts abgebucht.",
-  nl: "Het bedrag wordt nu niet afgeschreven: het wordt op uw kaart gereserveerd en pas afgeschreven wanneer wij het huis bevestigen, binnen 48 uur. Lukt dat niet, dan vervalt de reservering op uw kaart en wordt er niets afgeschreven.",
-  sv: "Beloppet dras inte nu: det reserveras på ditt kort och dras först när vi bekräftar huset, inom 48 timmar. Går det inte att bekräfta hävs reservationen på kortet och inget dras.",
-  fi: "Summaa ei veloiteta nyt: se varataan kortiltasi ja veloitetaan vasta, kun vahvistamme talon, 48 tunnin kuluessa. Jos emme voi vahvistaa sitä, katevaraus vapautetaan eikä mitään veloiteta.",
+  pt: "O valor é cobrado agora. Confirmamos a sua reserva por email em até 48 horas; se a casa não puder ser confirmada, devolvemos o valor na totalidade.",
+  en: "You are charged now. We confirm your booking by email within 48 hours; if the home cannot be confirmed, we refund you in full.",
+  es: "El importe se cobra ahora. Confirmamos su reserva por email en un máximo de 48 horas; si no es posible confirmar la casa, le devolvemos el importe íntegro.",
+  fr: "Le montant est débité maintenant. Nous confirmons votre réservation par e-mail sous 48 heures ; si la maison ne peut pas être confirmée, nous vous remboursons intégralement.",
+  it: "L'importo viene addebitato ora. Confermiamo la prenotazione via email entro 48 ore; se non è possibile confermare la casa, la rimborsiamo per intero.",
+  de: "Der Betrag wird jetzt abgebucht. Wir bestätigen Ihre Buchung innerhalb von 48 Stunden per E-Mail; kann das Haus nicht bestätigt werden, erstatten wir den vollen Betrag.",
+  nl: "Het bedrag wordt nu afgeschreven. We bevestigen uw boeking binnen 48 uur per e-mail; kan het huis niet worden bevestigd, dan betalen we het volledige bedrag terug.",
+  sv: "Beloppet dras nu. Vi bekräftar din bokning via e-post inom 48 timmar; om huset inte kan bekräftas återbetalar vi hela beloppet.",
+  fi: "Summa veloitetaan nyt. Vahvistamme varauksesi sähköpostitse 48 tunnin kuluessa; jos taloa ei voida vahvistaa, palautamme koko summan.",
 };
 
 /** "noite/noites" e "hóspede/hóspedes" na linha da estadia da página do Stripe, na língua do hóspede. */
@@ -232,8 +247,10 @@ export async function startPartnerPayment(raw: unknown): Promise<{ url: string; 
     payment: "started" satisfies PartnerPaymentState, paymentAmount: String(quote!.total),
     paymentStartedAt: new Date().toISOString(),
   };
+  // Sem email ainda (o Stripe pede-o): a coluna não aceita nulo, fica vazia
+  // até o pagamento entrar.
   const saved = await db.createLead({
-    email: input.email, name: input.name, phone: input.phone, message: input.message,
+    email: input.email ?? "", name: input.name, phone: input.phone, message: input.message,
     source: "partner-home-request", metadata,
   });
   console.info(`[Partner pay] started lead=${saved.id} property=${property.slug} amount=${quote!.total}`);
@@ -254,7 +271,9 @@ export async function startPartnerPayment(raw: unknown): Promise<{ url: string; 
       // Só cartão (inclui Apple Pay e Google Pay): resposta imediata, sem
       // métodos que confirmam dias depois.
       payment_method_types: ["card"],
-      customer_email: input.email,
+      ...(input.email ? { customer_email: input.email } : {}),
+      // O telefone é para a chegada; o nome vem do titular do cartão.
+      phone_number_collection: { enabled: true },
       client_reference_id: `partner-lead-${saved.id}`,
       locale: CHECKOUT_LOCALES[lang] ?? "auto",
       line_items: [{
@@ -268,7 +287,7 @@ export async function startPartnerPayment(raw: unknown): Promise<{ url: string; 
           },
         },
       }],
-      // "Reservar" no botão em vez de "Pagar": o valor fica retido, não é cobrado agora.
+      // "Reservar" no botão: é a reserva da casa, paga agora.
       submit_type: "book",
       custom_text: { submit: { message: SUBMIT_NOTE[lang] ?? SUBMIT_NOTE.en } },
       // Sempre em euros: sem conversão de moeda (com taxa) na página do Stripe,
@@ -276,9 +295,7 @@ export async function startPartnerPayment(raw: unknown): Promise<{ url: string; 
       adaptive_pricing: { enabled: false },
       metadata: flowMeta,
       payment_intent_data: {
-        // Retenção: o cartão é autorizado agora e só se cobra na captura,
-        // feita no Dashboard quando a casa confirma. Cancelar não tem custo.
-        capture_method: "manual",
+        // Cobrança imediata (captura automática, o padrão do Stripe).
         metadata: flowMeta,
         description: `Partner stay PA-${saved.id} · ${property.name} · ${input.checkin} → ${input.checkout}`,
       },
@@ -289,13 +306,15 @@ export async function startPartnerPayment(raw: unknown): Promise<{ url: string; 
   } catch (err: any) {
     console.error(`[Partner pay] Stripe session failed lead=${saved.id}:`, err?.message);
     // O pedido fica guardado: a equipa recebe-o como um pedido normal.
-    await notifyPartnerPayment(saved.id, "started").catch(() => {});
+    if (input.email) await notifyPartnerPayment(saved.id, "started").catch(() => {});
     throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "PARTNER_PAY_FAILED" });
   }
   if (!session.url) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "PARTNER_PAY_FAILED" });
   await db.updateLead(saved.id, { metadata: { ...metadata, paymentSessionId: session.id } }).catch(() => {});
-  // A equipa sabe já que há um hóspede a pagar; se não pagar, é um pedido para recuperar.
-  void notifyPartnerPayment(saved.id, "started").catch(() => {});
+  // A equipa sabe já que há um hóspede a pagar; se não pagar, é um pedido para
+  // recuperar. Sem email ainda não há a quem escrever: o aviso só serve quando
+  // o pagamento entrar (o aviso "COBRADO").
+  if (input.email) void notifyPartnerPayment(saved.id, "started").catch(() => {});
   return { url: session.url, leadId: saved.id };
 }
 
@@ -434,6 +453,8 @@ export async function handlePartnerPaymentSucceeded(pi: PiLike): Promise<"paid" 
   const metadata = { ...(lead.metadata || {}) };
   const first = !metadata.payment || metadata.payment === "started" || metadata.payment === "held" || metadata.payment === "expired";
   const wasHeld = metadata.payment === "held";
+  // Também na repetição sem email: o aviso ao hóspede precisa dele.
+  if (first || !lead.email) await fillContactFromSession(leadId, lead, metadata);
   if (first) {
     metadata.payment = "paid" satisfies PartnerPaymentState;
     metadata.paymentIntentId = pi.id;
@@ -456,6 +477,29 @@ export async function handlePartnerPaymentSucceeded(pi: PiLike): Promise<"paid" 
     throw new Error("PARTNER_NOTIFY_FAILED");
   }
   return first ? "paid" : "already";
+}
+
+/**
+ * O hóspede deu o email, o nome e o telefone na página do Stripe: passam para
+ * o pedido antes dos emails, que precisam deles. Só preenche o que falta.
+ * Melhor esforço: se o Stripe não responder, os emails saem na mesma (o da
+ * equipa tem o link do pagamento, onde estão os contactos).
+ */
+async function fillContactFromSession(leadId: number, lead: { email?: string | null; name?: string | null; phone?: string | null }, metadata: Record<string, string>): Promise<void> {
+  if (lead.email && lead.name && lead.phone) return;
+  if (!metadata.paymentSessionId) return;
+  try {
+    const session = await (await stripeClient()).checkout.sessions.retrieve(metadata.paymentSessionId);
+    const c = session.customer_details;
+    const patch: { email?: string; name?: string; phone?: string } = {};
+    if (!lead.email && c?.email) patch.email = c.email.slice(0, 320);
+    if (!lead.name && c?.name) patch.name = c.name.slice(0, 255);
+    if (!lead.phone && c?.phone) patch.phone = c.phone.slice(0, 50);
+    if (!Object.keys(patch).length) return;
+    await db.updateLead(leadId, patch);
+  } catch (err: any) {
+    console.error(`[Partner pay] contact from Stripe failed lead=${leadId}:`, err?.message);
+  }
 }
 
 /**

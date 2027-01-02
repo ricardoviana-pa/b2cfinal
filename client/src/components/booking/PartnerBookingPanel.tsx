@@ -260,12 +260,15 @@ export function PartnerBookingPanel({
   async function submit(e?: React.SyntheticEvent) {
     e?.preventDefault();
     if (submitting.current || sent) return;
-    // What the <form> did before sending: the browser's own message on the
-    // first required field still missing (or an email it cannot read).
-    for (const field of [nameRef.current, emailRef.current]) {
-      if (field && !field.reportValidity()) return;
+    // Paying asks for nothing here: the Stripe page takes the email, the
+    // cardholder's name and the phone. The request (no payment) still needs
+    // them, with the browser's own message on the first one missing.
+    if (!(payable && quote)) {
+      for (const field of [nameRef.current, emailRef.current]) {
+        if (field && !field.reportValidity()) return;
+      }
+      if (!name.trim() || !email.trim()) return;
     }
-    if (!name.trim() || !email.trim()) return;
     submitting.current = true;
     setSubmitError('');
     if (payable && quote) {
@@ -274,7 +277,8 @@ export function PartnerBookingPanel({
       pushDL({ event: 'partner_payment_start', property_id: propertySlug, value: quote.total, currency: 'EUR' });
       try {
         const { url } = await payStart.mutateAsync({
-          name: name.trim(), email: email.trim(), phone: phone.trim() || undefined, message: message.trim() || undefined,
+          name: name.trim() || undefined, email: email.trim() || undefined,
+          phone: phone.trim() || undefined, message: message.trim() || undefined,
           property: propertySlug, checkin: checkIn, checkout: checkOut, guests,
           shownTotal: quote.total, locale: lang, returnPath: window.location.pathname,
         });
@@ -346,7 +350,7 @@ export function PartnerBookingPanel({
           </div>
           <p className="text-white text-[18px]" style={{ fontFamily: 'var(--font-display)' }}>
             {paid
-              ? (onHold ? t('partnerBooking.heldTitle', 'Amount held on your card') : t('partnerBooking.paidTitle', 'Payment charged'))
+              ? (onHold ? t('partnerBooking.heldTitle', 'Amount held on your card') : t('partnerBooking.paidTitle', 'Payment received'))
               : t('partnerBooking.payChecking', 'Checking your payment…')}
           </p>
         </div>
@@ -360,7 +364,7 @@ export function PartnerBookingPanel({
                   })
                 : t('partnerBooking.paidBody', {
                     amount: formatQuotedEur(Number(paid.total) || 0, lang),
-                    defaultValue: 'We have charged {{amount}} to your card for your stay. Our team will send you the confirmation with the details.',
+                    defaultValue: 'We have received {{amount}} for your stay. We are confirming the booking with the home and will send you the confirmation with the details within 48 hours. If it cannot be confirmed, we refund you in full.',
                   })}
             </p>
             <div className="bg-black/[0.02] p-4 space-y-1">
@@ -742,6 +746,10 @@ export function PartnerBookingPanel({
               that the panel was 857 px tall (four empty fields under a price
               nobody had asked for yet) and rolled inside the card. */}
           {checkIn && checkOut ? (<>
+          {/* Pay now (18 Dec 2026): no details here, straight to the Stripe
+              page, which asks for them. Hidden while the price loads too, so
+              the form does not flash before a payable total arrives. */}
+          {!payable && !isFetching && (<>
           <div className="flex items-center gap-2 pt-1">
             <div className="w-5 h-5 rounded-full bg-black flex items-center justify-center shrink-0">
               <User className="w-2.5 h-2.5 text-white" />
@@ -784,6 +792,7 @@ export function PartnerBookingPanel({
               className="w-full rounded-lg border border-black/15 bg-white px-3 py-2 body-sm text-black placeholder:text-pa-stone focus:ring-1 focus:ring-black focus:border-black outline-none transition-colors"
             />
           </div>
+          </>)}
 
           {/* No computador o botão, o erro do envio e a nota ficam no rodapé
               fixo do cartão; no HTML ficam aqui, logo a seguir aos campos (a
@@ -808,7 +817,7 @@ export function PartnerBookingPanel({
           <button
             type="button"
             onClick={submit}
-            disabled={busy}
+            disabled={busy || (datesValid && isFetching)}
             data-partner-cta={payable ? 'pay' : 'request'}
             className="pa-action pa-reserve-cta w-full min-h-[52px] px-8 text-xs font-medium tracking-[0.15em] uppercase bg-black text-white hover:bg-black/85 transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           >
@@ -826,7 +835,7 @@ export function PartnerBookingPanel({
 
           <p className="text-[13px] text-pa-stone text-center leading-relaxed">
             {payable
-              ? t('partnerBooking.payNote', 'Your card is not charged now. The amount is held on your card, on a secure Stripe page, and only charged once we confirm the home, within 48 hours. If we cannot confirm it, the hold is released and nothing is charged.')
+              ? t('partnerBooking.payNote', 'You pay now on a secure Stripe page. We confirm your booking by email within 48 hours; if the home cannot be confirmed, we refund you in full.')
               : t('partnerBooking.noCharge', 'No payment now — our concierge confirms availability and the final total first.')}
           </p>
           </ReserveCtaSlot>

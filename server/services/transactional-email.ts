@@ -2624,6 +2624,10 @@ export async function sendPartnerPaymentEmail(data: {
   const guestTold = Object.entries(m).some(([k, v]) => k.startsWith("refundedGuestNotification") && v === "accepted");
   // Só o alojamento foi cobrado: a limpeza e a caução, se a casa as tiver, vêm depois.
   const feesOpen = m.quoteStatus !== "complete";
+  // Cobrança imediata (desde 18 dez 2026): pago na reserva, a casa ainda por
+  // confirmar. Os pedidos antigos passaram por "retido" e só foram cobrados
+  // depois de a casa confirmar (heldAt preenchido).
+  const paidOnBooking = !m.heldAt;
   const dashboard = m.paymentIntentId ? `https://dashboard.stripe.com/payments/${encodeURIComponent(m.paymentIntentId)}` : "";
 
   let title: string, intro: string;
@@ -2636,8 +2640,8 @@ export async function sendPartnerPaymentEmail(data: {
     if (notice === "started") {
       title = `Casa parceira #${data.id} · pagamento iniciado`;
       intro = m.paymentSessionId
-        ? `O hóspede abriu a página de pagamento para reter ${held} no cartão. Se o email "RETIDO" não chegar em 30 minutos, não concluiu: contactar e tratar como um pedido normal.`
-        : `O hóspede quis reservar com ${held} retidos no cartão, mas a página de pagamento não abriu. Nada foi retido nem cobrado: contactar e tratar como um pedido normal.`;
+        ? `O hóspede abriu a página de pagamento de ${held}. Se o email "COBRADO" não chegar em 30 minutos, não concluiu: contactar e tratar como um pedido normal.`
+        : `O hóspede quis reservar e pagar ${held}, mas a página de pagamento não abriu. Nada foi cobrado: contactar e tratar como um pedido normal.`;
     } else if (notice === "held") {
       title = `RETIDO · casa parceira #${data.id}`;
       intro = `O hóspede tem ${held} retidos no cartão. Ainda NÃO foi cobrado. Confirmar a estadia com a Tripwix. `
@@ -2649,7 +2653,12 @@ export async function sendPartnerPaymentEmail(data: {
         + (m.overlapWith ? ` ATENÇÃO: já existe outro valor retido ou cobrado para noites desta estadia (${m.overlapWith}). Só uma das reservas pode ficar: cancelar a outra.` : "");
     } else if (notice === "paid") {
       title = `COBRADO · casa parceira #${data.id}`;
-      intro = `Foram cobrados ${paid} ao hóspede (captura no Stripe). O hóspede recebeu um email a dizer que o valor foi cobrado; a confirmação com os detalhes da estadia segue por nós. Uma devolução a partir de agora já perde a comissão do Stripe.`
+      intro = (paidOnBooking
+        ? `O hóspede reservou e pagou ${paid} no site. A casa AINDA NÃO está confirmada: confirmar a estadia com a Tripwix já. `
+          + `Se a casa confirmar: escrever ao hóspede com a confirmação e os detalhes. `
+          + `Se a casa não confirmar: devolver o valor no Stripe (link abaixo, "Reembolsar"); o hóspede é avisado por email automaticamente. A devolução perde a comissão do Stripe desta cobrança. `
+          + `O hóspede foi informado de que confirmamos por email em até 48 horas e de que, sem confirmação, devolvemos tudo.`
+        : `Foram cobrados ${paid} ao hóspede (captura no Stripe). O hóspede recebeu um email a dizer que o valor foi cobrado; a confirmação com os detalhes da estadia segue por nós. Uma devolução a partir de agora já perde a comissão do Stripe.`)
         + feesTeam
         + (m.overlapWith ? ` ATENÇÃO: já existe outro pagamento para noites desta estadia (${m.overlapWith}). Só uma das reservas pode ficar: devolver a outra.` : "");
     } else if (notice === "released") {
@@ -2668,10 +2677,16 @@ export async function sendPartnerPaymentEmail(data: {
       : `We have placed a hold of ${held} on your card. Nothing has been charged yet. We are confirming your stay with the home and will reply within 48 hours. If we confirm, the amount is charged; if we cannot confirm it, the hold is released and nothing is charged.`)
       + feesGuest;
   } else if (notice === "paid") {
-    title = pt ? "O valor da sua estadia foi cobrado" : "Your stay has been charged";
-    intro = (pt
-      ? `Cobrámos ${paid} no seu cartão pela sua estadia. A nossa equipa envia-lhe a confirmação com os detalhes.`
-      : `We have charged ${paid} to your card for your stay. Our team will send you the confirmation with the details.`)
+    title = paidOnBooking
+      ? (pt ? "Recebemos o pagamento da sua reserva" : "We have received your booking payment")
+      : (pt ? "O valor da sua estadia foi cobrado" : "Your stay has been charged");
+    intro = (paidOnBooking
+      ? (pt
+        ? `Recebemos ${paid} pela sua estadia. Estamos a confirmar a reserva com a casa e enviamos-lhe a confirmação com os detalhes em até 48 horas. Se não for possível confirmar, devolvemos o valor na totalidade.`
+        : `We have received ${paid} for your stay. We are confirming the booking with the home and will send you the confirmation with the details within 48 hours. If it cannot be confirmed, we refund you in full.`)
+      : (pt
+        ? `Cobrámos ${paid} no seu cartão pela sua estadia. A nossa equipa envia-lhe a confirmação com os detalhes.`
+        : `We have charged ${paid} to your card for your stay. Our team will send you the confirmation with the details.`))
       + feesGuest;
   } else if (notice === "released") {
     title = pt ? "Libertámos o valor retido no seu cartão" : "We have released the hold on your card";

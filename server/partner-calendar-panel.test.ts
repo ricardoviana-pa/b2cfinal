@@ -201,11 +201,15 @@ describe("the partner panel's button: pay now when the server says the stay can 
     text: textOf(html.match(/<button[^>]*data-partner-cta[^>]*>([\s\S]*?)<\/button>/)?.[1] ?? ""),
   });
 
-  it("payable: 'Reserve now' with the total, and the note says the amount is held, not charged, until the home is confirmed", () => {
+  it("payable: 'Reserve now' with the total, charged now, refunded in full if the home is not confirmed, and no form (18 dez 2026)", () => {
     const { html } = panel({ ...stay, quote: { ...QUOTE, payable: true } });
     expect(cta(html)).toEqual({ mode: "pay", text: "Reserve now · €5,565" });
-    expect(en.partnerBooking.payNote).toContain("not charged now");
-    expect(en.partnerBooking.payNote).toContain("hold is released");
+    expect(en.partnerBooking.payNote).toContain("You pay now");
+    expect(en.partnerBooking.payNote).toContain("refund you in full");
+    expect(en.partnerBooking.payNote).not.toContain("hold");
+    // Straight to Stripe: the Stripe page asks for the email, the name and the phone.
+    expect(html).not.toMatch(/<input[^>]*type="email"/);
+    expect(textOf(html)).not.toContain(en.partnerBooking.guestInfo);
     expect(textOf(html)).toContain(en.partnerBooking.payNote);
     expect(textOf(html)).toContain(en.partnerBooking.payFeesPending);
     expect(textOf(html)).not.toContain(en.partnerBooking.noCharge);
